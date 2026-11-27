@@ -1,0 +1,18 @@
+{
+  "status": "candidate_not_collected",
+  "candidate_start": "2024-11-19",
+  "candidate_end_inclusive": "2026-11-18",
+  "publisher_oids": ["009", "011", "015"],
+  "section": "economy_candidate_pending_access_check",
+  "sampling": {
+    "equal_time_blocks": 8,
+    "articles_per_publisher_per_block": 9,
+    "target_articles": 216,
+    "manual_gold_target": 36,
+    "split_unit": "event_cluster",
+    "candidate_issues": ["금리", "반도체 수출", "부동산 정책"]
+  },
+  "live_collection_enabled": false,
+  "paid_llm_calls_enabled": false,
+  "embedding_enabled": false
+}
