@@ -212,7 +212,7 @@ NewsContext/
 | PWA | vite-plugin-pwa, Web App Manifest, Service Worker | 설치·정적 파일 캐시·업데이트 안내 |
 | 프런트엔드 환경·검증 | Node.js, npm, Vitest, Playwright | 의존성 고정·화면 검사·브라우저 시나리오 검증 |
 | 검증 | pytest, Ruff | 핵심 데이터 계약·복구 시나리오·정적 검사 |
-| 개발 인프라 | 로컬 PostgreSQL(구동 방식 미정, Docker는 승인 필요), PostgreSQL 클라이언트 도구, Git | dump·복원 및 변경 이력 관리. Supabase 콘솔은 공개 데모(향후)에서만 사용 |
+| 개발 인프라 | 로컬 PostgreSQL 17(Docker 컨테이너 `newscontext-pg`, 2026-12-03 구축), PostgreSQL 클라이언트 도구, Git | dump·복원 및 변경 이력 관리. Supabase 콘솔은 공개 데모(향후)에서만 사용 |
 | 운영 기록 | Python logging, 실행별 지표 저장 | 실패 단계·토큰·비용·지연 추적 |
 
 Python은 3.11 이상을 초기 후보로 두고 전체 의존성 호환성을 확인한 뒤 버전을 고정합니다. Node.js는 선택한 Vite 버전이 지원하는 LTS를 검증해 고정합니다. LLM은 공급자 연결 계층으로 분리합니다. 화면은 React PWA로 구현하며 Streamlit은 사용하지 않습니다. 기본 검색은 PostgreSQL의 조건·키워드 및 그래프 테이블의 제한된 관계 탐색이며, 사용자 변경 지시에 따라 **필요한 구간의 임베딩을 조건부 허용**합니다. 별도 벡터 서버보다 기존 PostgreSQL의 pgvector를 우선 사용하고 품질·용량 검증 후 기능별 활성화합니다. [임베딩 설계](docs/embedding-retrieval.md)
@@ -272,7 +272,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 ### PostgreSQL 및 dump 백업 방침
 
-관계형 저장소의 정본은 **로컬 PostgreSQL**입니다(로컬 본체 우선, 2026-11-13 결정). Supabase Free PostgreSQL은 공개 데모(향후)의 export 대상으로만 쓰며 MVP에서 접속하지 않습니다. 로컬 PostgreSQL의 버전·구동 방식(설치형 또는 Docker, Docker는 사용자 승인 필요)과 사용할 확장(pg_trgm·pg_bigm 가용성)은 구현 전 확인합니다. 앱·Worker는 psycopg 3로 연결하고 기존 MariaDB SQL은 PostgreSQL 문법·자료형으로 변환합니다. 업무 테이블은 `newscontext` 스키마에 모으고 FK 없이 PK·고유 인덱스·일반 인덱스만 생성합니다. PWA는 FastAPI만 호출하고 DB 접속 정보는 서버에서만 사용합니다.
+관계형 저장소의 정본은 **로컬 PostgreSQL**입니다(로컬 본체 우선, 2026-11-13 결정). Supabase Free PostgreSQL은 공개 데모(향후)의 export 대상으로만 쓰며 MVP에서 접속하지 않습니다. 로컬 PostgreSQL은 17 버전을 Docker 컨테이너 `newscontext-pg`(볼륨 `newscontext-pgdata`, 127.0.0.1:5432)로 구동합니다(2026-12-03). 사용할 확장(pg_trgm·pg_bigm 가용성)은 구현 전 확인합니다. 앱·Worker는 psycopg 3로 연결하며, 기존 MariaDB의 `articles` 484,297건은 PostgreSQL 문법·자료형으로 변환해 이관을 마쳤습니다(건수·본문/제목 길이 합계 일치 확인, 원본 MariaDB는 유지). 업무 테이블은 `newscontext` 스키마에 모으고 FK 없이 PK·고유 인덱스·일반 인덱스만 생성합니다. PWA는 FastAPI만 호출하고 DB 접속 정보는 서버에서만 사용합니다.
 
 **공개 데모(향후) 메모:** Supabase에 적재할 때는 Supabase 관리 스키마의 기존 제약을 변경하지 않고, Auth·Storage·Realtime·Data API를 쓰지 않으며 업무 스키마를 Data API에 노출하지 않습니다. Supabase Connect 화면의 실제 접속 문자열을 사용합니다. 지속 실행 서버·Worker는 직접 연결 또는 네트워크에 맞는 session pooler를 선택하고, dump·마이그레이션은 직접 연결이나 session pooler를 사용합니다. 백업에 transaction pooler를 사용하지 않습니다. TLS를 사용하고 인증서 검증 설정은 배포 환경에서 확인합니다. [공식 접속 안내](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
@@ -644,13 +644,13 @@ TP·FP·FN과 판정 규칙을 함께 기록하며 분모가 0인 precision/reca
 
 | 참조 | 확인한 내용 | 이 프로젝트 적용 |
 |---|---|---|
-| `D:\_GIT\ML\01.Lesson\11.AI_Agent\MiniPrj\src\db` | create_tables.py, mariadb.py의 테이블·접속·트랜잭션 구조 | 기사 식별 키와 연결 구조 활용; DROP TABLE 초기화를 데이터 보존형 마이그레이션으로 변경 |
+| `D:\_GIT\ML\01.Lesson\11.AI_Agent\MiniPrj\src\db` | create_tables.py, mariadb.py의 테이블·접속·트랜잭션 구조(MariaDB 기반) | 기사 식별 키와 연결 구조 활용; PostgreSQL(psycopg 3)로 재작성(`src/db/postgres.py`), DROP TABLE 초기화를 데이터 보존형으로 변경 |
 | `D:\_GIT\ML\01.Lesson\11.AI_Agent\MiniPrj\src\crawler` | load_news.py, load_news_2.py의 수집 함수·요청 간격·중복 검사 | 목록·본문·정규화 구조 활용; 버전·정정·재개 처리 추가 |
 | `D:\_GIT\ML\00.Docs\00.PDF_지식그래프\Research_News\backup` | 요구사항, KG 계약, 신뢰성, 저장, 평가 문서 | 질문 중심 온톨로지, 근거·주장·사건 분리, 안정 ID, 검토·복구·평가 원칙 반영 |
 | [LangChain 공식 문서](https://docs.langchain.com/oss/python/langchain/overview) | 모델·도구·에이전트 구성 역할 | 구조화 추출 계층 설계 참고 |
 | [LangGraph 공식 문서](https://docs.langchain.com/oss/python/langgraph/overview) | 상태·노드·분기·영속 실행 역할 | 처리 워크플로와 검토·재개 설계 참고 |
 
-참조 폴더의 학습 예제를 운영 검증이 끝난 구현으로 간주하지 않습니다. 이 기획서는 참조 자료를 바탕으로 작성한 신규 설계이며, DB 생성·뉴스 수집·LLM 호출·그래프 적재는 아직 실행하지 않았습니다.
+참조 폴더의 학습 예제를 운영 검증이 끝난 구현으로 간주하지 않습니다. 이 기획서는 참조 자료를 바탕으로 작성한 신규 설계이며, PostgreSQL 구축과 기존 기사 데이터 이관은 완료했지만, 크롤러의 PostgreSQL 쓰기 경로 실검증·LLM 호출·그래프 적재는 아직 실행하지 않았습니다.
 
 ## 라이선스
 

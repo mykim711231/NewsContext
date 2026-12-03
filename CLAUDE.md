@@ -21,7 +21,7 @@ uv run pytest -q                                 # 테스트
 uv run ruff check .                              # 린트
 uv run python -m src.db.create_tables            # articles 생성(데이터 보존)
 uv run python -m src.crawler.load_news --oid 015 --base-date 20261020
-uv run python -m src.db.migrate_mariadb_to_postgres --dry-run
+uv run python -m src.db.migrate_mariadb_to_postgres --dry-run   # 이관 완료, 재실행 안전(ON CONFLICT)
 ```
 턴 종료 전 자동 검증: `.claude/verify.json` (ruff + pytest)
 
@@ -36,9 +36,10 @@ uv run python -m src.db.migrate_mariadb_to_postgres --dry-run
 
 ## 함정 / 제약
 - `.env`, `.env.example`은 읽지도 고치지도 않는다.
-- 로컬 PostgreSQL 서버 미설치(2026-12-03 확인). 이관 실행은 서버 준비 후 가능.
+- PostgreSQL은 Docker(`newscontext-pg`, 볼륨 `newscontext-pgdata`, 127.0.0.1:5432)로 실행. 접속 정보는 gitignore된 `.env.local`.
+- Windows 콘솔(cp949)에서 이모지 출력이 깨지므로 `PYTHONUTF8=1`로 실행.
 - `create_tables --reset`은 `--confirm articles`와 (행이 있으면) `--force-nonempty` 필요.
 
 ## 현재 단계
-- 지금: MariaDB(articles 484,297건) → PostgreSQL 이관 준비 완료, 서버 대기.
-- 다음: PostgreSQL 준비 → create_tables → migrate → 건수 검증 → 문서 갱신.
+- 지금: MariaDB → PostgreSQL 이관 완료(articles 484,297건, 건수·길이 합계 일치). 원본 MariaDB는 유지 중.
+- 다음: README §10 등 MariaDB 문서 갱신 → 크롤러 PostgreSQL 쓰기 실검증 → 기사 버전/해시 스키마.
