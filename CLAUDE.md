@@ -28,6 +28,7 @@ uv run python -m src.db.migrate_mariadb_to_postgres --dry-run   # 이관 완료,
 ## 구조 (코드에서 안 보이는 것만)
 - `README.md`: 단계명·상태값 정본. 충돌하면 README가 우선.
 - `docs/`: 설계 문서. `archive/`는 읽지 않는다.
+- `docs/통합-기획서.md`: README+설계서2 통합 요약본. 정본 아님([신규 제안] 포함), 전체 흐름 파악용.
 - `src/db/postgres.py`: PG* 환경변수로 접속, 비밀번호 기본값 없음.
 
 ## 컨벤션 · 결정
