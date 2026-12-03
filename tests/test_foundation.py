@@ -56,7 +56,7 @@ def test_archive_roundtrip_and_dedup(tmp_path):
 
 
 def test_archive_corruption_rejected_without_overwrite(tmp_path):
-    digest = write_blob(tmp_path, TEXT.encode())
+    write_blob(tmp_path, TEXT.encode())
     path = next(tmp_path.rglob("*.gz"))
     changed = gzip.compress(b"tampered")
     path.write_bytes(changed)

@@ -1,0 +1,44 @@
+# NewsContext
+mode: work   <!-- work | study -->
+> 경제 뉴스를 수집·온톨로지/KG화해 근거 인용형 심층 리서치 보고서를 만드는 AI Agent.
+
+## 목적 / 범위
+- 목표: Crawler → Part A(온톨로지·KG) → Part B(보고서) 파이프라인을 1인 6주 범위로 검증하고 공개 데모까지 간다.
+- Non-goals: Neo4j 도입(보류), 임의 SQL·외부 웹 검색 도구, 자동 공개.
+
+## 스택
+| 영역 | 기술 | 선택 이유 |
+|---|---|---|
+| 정본 저장소 | 로컬 PostgreSQL (`newscontext`, `langgraph` 스키마), psycopg 3 | 2026-11-13 결정. KG도 그래프 테이블로 |
+| 수집 | requests + BeautifulSoup (네이버 뉴스) | 2초 지연, 403/429/503 즉시 중단 |
+| 오케스트레이션 | LangGraph (설계 단계) | docs/agent-runtime-design.md |
+| 도구 | uv, pytest, ruff | |
+
+## 명령어
+```bash
+uv sync --group migrate                          # 의존성 (migrate 그룹은 MariaDB 이관용)
+uv run pytest -q                                 # 테스트
+uv run ruff check .                              # 린트
+uv run python -m src.db.create_tables            # articles 생성(데이터 보존)
+uv run python -m src.crawler.load_news --oid 015 --base-date 20261020
+uv run python -m src.db.migrate_mariadb_to_postgres --dry-run
+```
+턴 종료 전 자동 검증: `.claude/verify.json` (ruff + pytest)
+
+## 구조 (코드에서 안 보이는 것만)
+- `README.md`: 단계명·상태값 정본. 충돌하면 README가 우선.
+- `docs/`: 설계 문서. `archive/`는 읽지 않는다.
+- `src/db/postgres.py`: PG* 환경변수로 접속, 비밀번호 기본값 없음.
+
+## 컨벤션 · 결정
+- 정본 규칙·결정은 README와 docs/implementation-decisions.md.
+- 커밋 작성자·원격 계정은 AGENTS.md(`mykim711231`)를 따른다.
+
+## 함정 / 제약
+- `.env`, `.env.example`은 읽지도 고치지도 않는다.
+- 로컬 PostgreSQL 서버 미설치(2026-12-03 확인). 이관 실행은 서버 준비 후 가능.
+- `create_tables --reset`은 `--confirm articles`와 (행이 있으면) `--force-nonempty` 필요.
+
+## 현재 단계
+- 지금: MariaDB(articles 484,297건) → PostgreSQL 이관 준비 완료, 서버 대기.
+- 다음: PostgreSQL 준비 → create_tables → migrate → 건수 검증 → 문서 갱신.

@@ -1,0 +1,1 @@
+{ "commands": ["uv run ruff check .", "uv run pytest -q --basetemp=.pytest_tmp"], "timeoutSec": 180 }

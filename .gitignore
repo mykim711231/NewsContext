@@ -28,3 +28,8 @@ backups/
 *.dump.partial
 .pgpass
 pgpass.conf
+
+# Claude Code local state
+.claude/worktrees/
+.claude/settings.local.json
+.pytest_tmp/

@@ -7,13 +7,28 @@ name = "newscontext"
 version = "0.1.0"
 description = "Offline evidence and archive foundation for NewsContext"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.10,<3"]
+dependencies = [
+    "pydantic>=2.10,<3",
+    "psycopg[binary]>=3.2,<4",
+    "requests>=2.32,<3",
+    "beautifulsoup4>=4.12,<5",
+    "python-dotenv>=1.0,<2",
+]
 
 [project.scripts]
 newscontext-pilot = "newscontext.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "ruff>=0.6"]
+# MariaDB → PostgreSQL 일회성 이관에만 필요. 이관 후 제거 가능.
+migrate = ["pymysql>=1.1,<2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
