@@ -139,7 +139,7 @@ NewsContext/
 │  │  ├─ graph.py                  # StateGraph 조립·분기·검토·재개
 │  │  └─ checkpoints.py            # 영속 체크포인트 설정
 │  ├─ graph/
-│  │  ├─ writer.py                 # PostgreSQL 그래프 테이블 멱등 적재·주장 상태 갱신
+│  │  ├─ writer.py                 # PostgreSQL 그래프 테이블 멱등 적재·주장 상태 이벤트 추가
 │  │  └─ queries.py                # 매개변수 고정 SQL 조회(hop·행 수 상한, snapshot 필터)
 │  ├─ research/
 │  │  ├─ contracts.py              # 연구 질문·보고서·필드별 인용 계약
@@ -292,7 +292,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 지식그래프 모델(엔티티·관계·주장·근거·snapshot)은 유지하되, **저장은 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블**로 합니다. 별도 그래프 DB(Neo4j Community·AuraDB)는 MVP에서 쓰지 않습니다. 근거: MVP 조회는 hop·행 수 상한이 있는 1~2 hop 탐색이고, 그래프는 PostgreSQL 정본에서 재구축 가능한 파생 데이터이므로 두 저장소 간 이중 쓰기·정합성 대조·별도 백업 비용을 들일 이유가 아직 없습니다.
 
-- **테이블(설계안):** 노드 테이블(엔티티·사건·주장·근거 등 `node_type`, 정규 ID, 속성 JSONB, 유효 기간), 관계 테이블(`src_id`, `dst_id`, `rel_type`, 근거 ID, 유효 기간, 상태), snapshot membership 테이블(`kg_snapshot_id` ↔ 노드·관계 ID). 다른 테이블과 마찬가지로 FK 없이 프로그램에서 논리 참조를 검사하고, 고유 제약·조회 인덱스는 SQL 마이그레이션으로 만듭니다.
+- **테이블(설계안):** 노드 테이블(엔티티·사건·주장·근거 등 `node_type`, 정규 ID, 속성 JSONB, 유효 기간), 관계 테이블(`src_id`, `dst_id`, `rel_type`, 근거 ID, 유효 기간, 상태), `kg_snapshot_items`(`kg_snapshot_id` ↔ 노드·관계 버전 ID, 스냅샷 시점의 유효 Claim 상태 포함). Claim 상태는 `claim_status_events`(추가 전용)에 쌓고 Claim 버전은 수정하지 않습니다. 다른 테이블과 마찬가지로 FK 없이 프로그램에서 논리 참조를 검사하고, 고유 제약·조회 인덱스는 SQL 마이그레이션으로 만듭니다.
 - **조회:** `graph/queries.py`의 매개변수 고정 SQL(조인 또는 깊이 상한을 둔 재귀 CTE)만 사용하며 hop 수·행 수 상한과 `kg_snapshot_id` 필터를 항상 적용합니다. 공개 사용자 입력으로 SQL을 조립하지 않습니다. Part B와 LangGraph 노드는 SQL을 직접 쓰지 않고 그래프 도구 함수(예: 이웃 조회, 경로 조회, 주장·근거 조회)를 호출하므로 저장소를 바꿔도 호출부는 유지됩니다.
 - **적재:** 검증된 추출 결과를 같은 PostgreSQL 트랜잭션 안에서 멱등 upsert합니다. 원문·작업 상태와 그래프가 한 DB에 있으므로 부분 실패 시 롤백되고, 백업도 같은 dump에 포함됩니다.
 - **분석:** Community Detection 등 그래프 알고리즘이 필요하면 snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 계산하고 결과를 다시 테이블에 저장합니다. 새 라이브러리 도입은 사용 시점에 승인을 받습니다.
@@ -317,9 +317,15 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 | analysis_contract_reviews | review_id, analysis_contract_version, content_hash, decision, reason | 분석 계약 승인·변경 검토 |
 | kg_snapshots | kg_snapshot_id, project_id, analysis_contract_version, ontology_version, manifest_hash, status | Part A building/validating/ready/withdrawn/failed 인계 자료 |
 | kg_snapshot_items | kg_snapshot_id, item_type, item_version_id, content_hash | 원문·Claim·근거·적재 버전을 고정하는 논리 manifest |
+| claim_status_events | event_id, claim_version_id, status(`active`/`superseded`/`retracted`), reason, created_at | Claim 상태 이력; 추가 전용(설계안, 2026-12-03 확정) |
+| claim_quantities | claim_version_id, subject_entity_ref, metric_code(null 허용), label_raw, value_raw, value_norm, unit_norm, qualifier, period_start, period_end, basis | 수치·지표 구조화 부속 테이블; Metric 노드는 두지 않음(설계안) |
+| metric_dictionary | metric_code, 표준명, 허용 단위, 별칭, dictionary_version | 지표 정규화 사전; 미해결 지표는 검토 큐(설계안) |
+| entity_mentions | mention_id, article_version_id, start, end, surface, mention_type, entity_ref(null 허용), link_method, link_confidence, resolver_version | 기사 속 표기와 Entity 사이의 언급 층(설계안) |
+| entity_aliases | alias, entity_ref, valid_from, valid_to, source | 약어·별칭 사전; 모호 별칭은 연결하지 않음(설계안) |
+| time_expressions | expr_id, article_version_id, start, end, raw, type, anchor_at, interval_start, interval_end, granularity, resolution_method, ambiguity_flag, resolver_version | 상대·비표준 시간 표현의 결정적 해소 결과(설계안) |
 | research_jobs | job_id, question, scope_json, cutoff_at, analysis_contract_version, ontology_version, kg_snapshot_id, status | Part B 보고서 생성·예산·재개 관리 |
 | report_versions | report_version_id, report_id, version, job_id, content_json, markdown, content_hash, status | 초안·검토·공개 버전과 생성 설정 보존 |
-| report_citations | citation_id, report_version_id, statement_id, claim_id, evidence_id, article_version_id | 보고서 문장과 불변 원문 근거의 논리 참조·인덱스 |
+| report_citations | citation_id, report_version_id, statement_id, claim_version_id, evidence_id, article_version_id | 보고서 문장과 불변 원문 근거의 논리 참조·인덱스 |
 | embedding_profiles | profile_version, provider, model_revision, dimensions, metric, normalization, status | 선택 임베딩 공간·모델·재색인 버전 계약 |
 | text_chunks / text_embeddings | source_type, source_version_id, chunk_hash, offset, profile_version, vector, status | 조건부 검색 후보, 원문·snapshot 논리 참조; pgvector 명시적 마이그레이션 |
 | search_index_manifests | search_index_manifest_id, kg_snapshot_id 또는 승인 스키마 범위, profile_version, manifest_hash, status | KG와 별도인 검색 파생물 버전; 재색인 시 새 버전 생성 |
@@ -355,17 +361,25 @@ Claim ─ABOUT→ Event ─ACTOR→ Entity
 | 노드 | 주요 속성 | 규칙 |
 |---|---|---|
 | Document | source_id, version_id, content_hash, published_at | 로컬 PostgreSQL 원문 버전과 연결 |
-| Entity | entity_id, type, canonical_name, aliases | 기업·기관·업종·기사에 언급된 지수 등 대상 |
+| Entity | entity_id, type, kind(`named`/`anonymized`), canonical_name, scope_version_id(가명만) | 기업·기관·업종·기사에 언급된 지수 등 대상. 별칭은 `entity_aliases`, 기사 속 표기는 `entity_mentions`로 분리. 가명 Entity는 문서 범위이며 `canonical_id`가 없음 |
 | Event | event_id, kind, event_time_start/end, time_precision | 경제 사건·발표·계획·시장 반응 보도를 구별 |
 | Issue | issue_id, topic, scope | 기사/사건을 연결하는 이슈; 자동 인과 단정 금지 |
-| Claim | claim_id, field_values, status, schema_version, extractor_version | 추출된 보도 내용을 보존; 충돌하는 값은 덮어쓰지 않음 |
-| Evidence | evidence_id, field_path, quote, start, end, content_hash | 주장 필드별 원문 근거 연결 |
+| Claim | claim_key, claim_version_id, field_values, schema_version, extractor_version | 추출된 보도 내용을 보존; 충돌하는 값은 덮어쓰지 않음. 버전은 불변이고 상태는 `claim_status_events`에 둠 |
+| Evidence | evidence_id, article_version_id, field_path(Claim 쪽 필드), quote, start, end, content_hash, support_label | 주장 필드별 원문 근거 연결. 위치는 `content`만 가리키며, `support_label`은 `supports`/`contradicts`/`unclear`, null은 미판정 |
 
 시장의 관측 보도·전망·해석은 서로 다른 주장으로 저장하고 target·direction·metric·기사 내 value/unit·reported_period를 기록합니다. 기사에 없는 수익률은 계산·생성하지 않습니다. 수치·단위는 원문과 정규값을 함께 보존하고 `%`와 `%포인트`를 구별합니다. 명시된 원인 설명은 발화자·양태·부정 여부와 함께 `REPORTED_CAUSE`로 표현하며 실제 인과효과로 승격하지 않습니다.
 
 기관 식별은 표준명·별칭 사전부터 시작합니다. 동명 기관은 자동 병합하지 않습니다. 사건은 기사 내부 후보 ID로 시작하며 기관·사건일·종류·수치를 비교한 뒤 병합합니다. 날짜나 기관이 불명확하면 별도 후보로 유지합니다. 주장 충돌이 해소되지 않은 사건은 단일 확정값으로 노출하지 않습니다.
 
-`claim_id`는 원문 버전·내용 해시·추출 버전·정규화된 주장으로 안정 해시를 생성합니다. 다른 기사의 동일 사건을 판단하는 `event_id`와 분리합니다. 근거 offset은 정규화된 원문의 Python 코드포인트 기준 `[start, end)`로 고정하며 `content[start:end] == quote`를 검사합니다. 문자열 일치 외에 해당 근거가 수치·주체·날짜를 지지하는지도 평가합니다.
+`claim_key`는 논리 주장(정규화된 주장 내용)의 안정 해시이고, `claim_version_id`는 원문 버전·내용 해시·추출 버전이 더해진 불변 버전 ID입니다. 둘 다 다른 기사의 동일 사건을 판단하는 `event_id`와 분리합니다. 근거 offset은 정규화된 원문의 Python 코드포인트 기준 `[start, end)`로 고정하며 `content[start:end] == quote`를 검사하고, 쓰기 시점에 해시가 다르면 쓰기를 거부합니다(FK가 없으므로 프로그램 검사). 제목은 `articles.title`에 있고 버전 관리되지 않아 Evidence는 `content`만 가리킵니다.
+
+**함의 판정(단계형):** ① 결정적 검사(offset·해시 일치, 부정·전망 표지 정규식), ② 추출기와 다른 모델·프롬프트가 `support_label` 산출, ③ `contradicts`·`unclear` 전수와 표본의 사람 검수. 비용은 미측정이므로 보고서 조립 시 인용되는 Claim만 지연 판정하고 평가 표본은 전수 판정합니다.
+
+**수치·지표:** Metric은 노드로 만들지 않고 `claim_quantities`와 버전이 있는 `metric_dictionary`로 정규화합니다. 사전에 없는 지표는 `metric_code = null`로 저장하고 검토 큐로 보냅니다.
+
+**언급 층과 해소기:** 기사 속 표기는 `entity_mentions`(`mention_type`: `named`/`abbrev`/`nickname`/`anonymized`/`neologism`)에 먼저 저장하고 Entity에 연결합니다. 모호한 별칭(삼성, 현대 등)은 연결하지 않고 언급만 남기며, 사전에 없는 별칭은 자동 병합하지 않고 후보 큐로 보냅니다. 신조어는 Entity 노드로 만들지 않습니다. 가명(A검사·A양·B군 등)은 같은 기사 안에서만 병합하고 문서 간 비교·허브 통계·Issue 소속에서 기본 제외하며, 다른 기사나 외부 정보를 이용한 재식별은 금지합니다. 시간 표현은 LLM이 원문 표현·오프셋·유형만 추출하고, 코드의 결정적 해소기가 `published_at`(KST) 기준 반개구간 UTC `[start, end)`와 `granularity`로 변환합니다. 모호한 표현은 넓은 구간과 낮은 granularity에 모호 플래그를 달며, 구간이 `available_at` 이후로 끝나면 사실이 아니라 전망으로 취급합니다. 해소기 버전을 기록합니다.
+
+**관계 보강(설계안):** Event–Entity는 `role`을 가진 Participation 관계로 표현하고, Claim은 Event·Entity·`claim_quantities` 중 하나에는 반드시 연결합니다. Issue 소속은 `IN_ISSUE`로 표현합니다. 근거와 세부는 [통합 기획서 §3.3.1](docs/01-통합-기획서[기획].md)을 참고합니다.
 
 ## 6. 기능별 구현 계획
 
@@ -405,7 +419,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 보고서 버전(`report_versions.status`) | draft / needs_revision / approved / published / withdrawn | approved에서 명시적 publish로만 published |
 | KG snapshot(`kg_snapshots.status`) | building / validating / ready / withdrawn / failed | Part B는 ready만 사용 |
 
-**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 해당 기사 이전 주장 상태 갱신, `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
+**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 해당 기사 이전 주장의 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
 
 | 함수 유형 | 대표 함수 | 설계 규칙 |
 |---|---|---|
@@ -486,7 +500,7 @@ load_version → filter_topic → split_text → extract → validate
 
 상태에는 `job_id`, 원문 버전, 후보, 검증 오류, 스키마·프롬프트·모델 버전, 재시도 횟수, 사용 토큰, 경과시간을 둡니다. 일시 오류 재시도와 의미 수정 재호출은 별도로 집계하고 최대 횟수·총 토큰·총 시간을 제한합니다. 승인 시 후보 해시를 저장하고 후보가 변경되면 재검토합니다.
 
-영속 checkpointer와 동일 실행 식별자로 재개합니다. 그래프 테이블 반영과 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 그래프 쓰기는 멱등 upsert로 구성합니다. 트랜잭션이 실패하면 롤백 후 같은 작업을 재실행합니다. 정정 시 이전 주장은 `superseded` 또는 `retracted`로 관리하고 일반 조회에서 제외합니다.
+영속 checkpointer와 동일 실행 식별자로 재개합니다. 그래프 테이블 반영과 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 그래프 쓰기는 멱등 upsert로 구성합니다. 트랜잭션이 실패하면 롤백 후 같은 작업을 재실행합니다. 정정 시 이전 주장은 `claim_status_events`에 `superseded` 또는 `retracted` 이벤트를 추가하는 방식으로 관리하고(Claim 버전 자체는 불변), 일반 조회는 유효 상태가 `active`인 Claim만 대상으로 합니다. 기사 버전이 바뀌면 그 버전에서 나온 Claim에 `superseded` 이벤트를 추가하고 재추출 큐에 넣습니다.
 
 체크포인트는 **로컬 PostgreSQL의 `langgraph` 스키마**로 통일합니다. 공개 데모(향후)는 Worker를 실행하지 않으므로 체크포인트를 쓰지 않습니다. `langgraph-checkpoint-postgres`의 `PostgresSaver`를 사용하고 비동기 경로에는 `AsyncPostgresSaver`를 적용합니다. 라이브러리 연결의 search_path를 전용 스키마로 고정하고 초기화 단계에서 `setup()`을 실행하도록 설계합니다. 설치 버전의 실제 테이블·인덱스·FK 미생성 및 스키마 적용을 통합 검사로 확인합니다. 직접 psycopg 연결을 생성할 때 필요한 autocommit·row factory 설정도 해당 버전에 맞춰 검증합니다. 연결은 직접 연결 또는 session pooler를 사용하며 체크포인트 상태에 DB 연결 객체를 저장하지 않습니다. [공식 영속성 안내](https://docs.langchain.com/oss/python/langgraph/persistence)
 
@@ -636,7 +650,7 @@ TP·FP·FN과 판정 규칙을 함께 기록하며 분모가 0인 precision/reca
 | 뉴스 접근 제한·HTML 변경 | 출처별 활성화 설정, 오류 감지, 고정 HTML 회귀 검증 |
 | 잘못된 사건·보도 반응·수치·시간 추출 | 관측/전망/해석 구분, 필드별 근거, 결정적 검증과 사람 검토 |
 | 기관·사건 과잉 병합 | 모호한 항목은 보류하고 병합 이력·취소 경로 확보 |
-| 기사 정정 후 오래된 주장 노출 | 원문 버전 분리와 이전 주장 상태 갱신 |
+| 기사 정정 후 오래된 주장 노출 | 원문 버전 분리와 이전 주장의 상태 이벤트 추가 |
 | RDB·그래프 간 부분 완료 | 작업 상태·멱등 키·재처리 및 대조 작업으로 복구 |
 | 모델 비용 증가 | 주제 필터·결과 캐시·입력 길이·호출 횟수·실행 예산 제한 |
 
