@@ -4,11 +4,11 @@
 
 최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 공개 사용자는 보고서를 조회하고 생성·재작성은 로컬 관리자와 Worker가 수행합니다.
 
-> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](corpus-feasibility.md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md), 2026-11-17 Neo4j 제외 결정). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다. `Supabase 공개 사본`과 `Render`는 공개 데모(향후) 구성이며, 공개용 export 단계가 로컬 정본에서 선별 적재합니다.
+> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md), 2026-11-17 Neo4j 제외 결정). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다. `Supabase 공개 사본`과 `Render`는 공개 데모(향후) 구성이며, 공개용 export 단계가 로컬 정본에서 선별 적재합니다.
 
 공개 데모(향후)도 그래프를 Supabase PostgreSQL의 그래프 테이블에 두며 AuraDB는 쓰지 않습니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 개발 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
 
-아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](reference-implementation-plan.md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
+아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](11-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
 
 배포 모드는 로컬 관리(`local_admin`, MVP)와 공개 조회 데모(`public_demo`, 향후)로 나눕니다. 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker에서만 실행합니다. 공개 데모의 Render에서는 PWA 정적 파일과 읽기 전용 FastAPI만 제공하고 생성·변경 API를 등록하지 않습니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
 
@@ -520,7 +520,7 @@ sequenceDiagram
     Reset-->>Admin: 초기화 결과·새 작업 ID
 ```
 
-삭제는 사전 dump 검증이 성공한 뒤에만 시작합니다([백업·복원](backup-restore.md)). 삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
+삭제는 사전 dump 검증이 성공한 뒤에만 시작합니다([백업·복원](13-backup-restore[운영].md)). 삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
 
 범위 fence는 장시간 row lock과 다릅니다. Worker 종료·그래프 정리를 기다리는 동안 DB 트랜잭션을 열어두지 않습니다. 단계별로 짧게 잠금·상태를 확인하며 공개 포인터를 먼저 철회하고 삭제된 근거를 참조하는 보고서가 노출되지 않게 합니다. checkpoint는 지원되는 삭제 절차로 정리하고, 초기화 완료 전 늦게 도착한 작업 쓰기는 실행 토큰과 reset 세대로 거부합니다. 원문·감사 기록과 다른 보고서가 참조하는 공유 근거는 보존합니다.
 
@@ -572,7 +572,7 @@ sequenceDiagram
 
 ## 12. 하위: PostgreSQL 정본 정기 dump·별도 보관
 
-> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다. Supabase는 공개 데모(향후) export 대상이며 백업하지 않습니다([backup-restore](backup-restore.md)).
+> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다. Supabase는 공개 데모(향후) export 대상이며 백업하지 않습니다([backup-restore](13-backup-restore[운영].md)).
 
 ```mermaid
 sequenceDiagram
@@ -685,7 +685,7 @@ sequenceDiagram
     Note over Flow,Check: 유사도로 자동 병합·사실 확정·snapshot 외 근거 사용 금지
 ```
 
-Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready snapshot과 cutoff로 제한합니다. 원본 GraphRAG/ToG/EDC의 vector 도입 여부와 제품 adapter는 [소스 감사](source-audit.md)에서 구분합니다.
+Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready snapshot과 cutoff로 제한합니다. 원본 GraphRAG/ToG/EDC의 vector 도입 여부와 제품 adapter는 [소스 감사](12-source-audit[감사기록].md)에서 구분합니다.
 
 검색 index manifest는 KG snapshot과 별도로 생성하고 Part B 실행에 profile과 함께 고정합니다. 재색인·모델 변경은 기존 KG/보고서 입력을 덮어쓰지 않습니다. source_type을 포함한 고유 키와 부모 검증·초기화 fencing으로 vector의 고아 참조·늦은 쓰기를 막습니다.
 

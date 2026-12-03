@@ -8,13 +8,13 @@
 
 기사 단위 검색에서 한 걸음 나아가 “어떤 기관이 언제 무엇을 했으며, 어느 기사가 이를 뒷받침하는가?”를 확인할 수 있도록 합니다. 원문 저장과 지식그래프(노드·관계 테이블) 모두 로컬 PostgreSQL이 담당하고 LangChain과 LangGraph를 이용해 추출·검증·재처리 흐름을 구성합니다.
 
-최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 관리자가 검토·공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/report-output.md)를 기준으로 합니다.
+최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 관리자가 검토·공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/08-report-output[설계].md)를 기준으로 합니다.
 
 주요 사용자는 경제 뉴스를 조사하는 학습자와 리서치 담당자입니다. MVP는 개발자 로컬 환경의 본체(수집·Part A·Part B·관리자 조작)를 먼저 구현합니다. 포트폴리오용 공개 조회 데모는 **향후 구현**이며 `.env`를 `public_demo`로 설정하는 시점부터 착수합니다(2026-11-13 사용자 결정).
 
 **저장소 기준(2026-11-17 정리):** 정본(source of truth)은 **로컬 PostgreSQL**(원문·버전·작업 이력·체크포인트·지식그래프)과 로컬 파일 archive입니다. **별도 그래프 DB(Neo4j)는 MVP에서 쓰지 않습니다**(2026-11-17 결정, [그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정)). Supabase·Render는 공개 데모용 export 대상으로만 쓰며 MVP 범위가 아닙니다. 이 문서와 하위 문서에서 Supabase·Render를 언급하는 절은 별도 표기가 없어도 `public_demo`(향후) 설계 메모로 읽습니다. 하위 문서에 남은 Neo4j·Aura·Cypher 언급은 이 결정 이전의 설계이며, MVP에서는 PostgreSQL 그래프 테이블과 고정 SQL 조회로 읽습니다.
 
-대상 corpus는 네이버의 매일경제·서울경제·한국경제 **2년치 뉴스**를 후보로 검토합니다. 정확한 기간·섹션·실제 접근 가능성·전체 기사량은 표본으로 먼저 확인합니다. 임베딩은 선행 필수 기능이 아니라 **임베딩 없는 KG·보고서의 성과와 검색 누락을 측정한 뒤** 도입 여부를 결정합니다. 2년 전량의 무료 DB 적재는 보장하지 않으며 선별된 활성 분석 집합으로 MVP를 시작합니다. 저장 구조는 **로컬 본체(전량 원문·전체 파이프라인) / 공개 데모(선별 이슈·링크·요약·근거만)로 분리**하기로 확정했습니다(세부 항목은 미결). 수집량·용량·시간의 가정과 실험 단계, 분리안은 [corpus 타당성 검토](docs/corpus-feasibility.md)에 정리했습니다.
+대상 corpus는 네이버의 매일경제·서울경제·한국경제 **2년치 뉴스**를 후보로 검토합니다. 정확한 기간·섹션·실제 접근 가능성·전체 기사량은 표본으로 먼저 확인합니다. 임베딩은 선행 필수 기능이 아니라 **임베딩 없는 KG·보고서의 성과와 검색 누락을 측정한 뒤** 도입 여부를 결정합니다. 2년 전량의 무료 DB 적재는 보장하지 않으며 선별된 활성 분석 집합으로 MVP를 시작합니다. 저장 구조는 **로컬 본체(전량 원문·전체 파이프라인) / 공개 데모(선별 이슈·링크·요약·근거만)로 분리**하기로 확정했습니다(세부 항목은 미결). 수집량·용량·시간의 가정과 실험 단계, 분리안은 [corpus 타당성 검토](docs/03-corpus-feasibility[검증계획].md)에 정리했습니다.
 
 | 구분 | MVP 범위 | 후속 확장 |
 |---|---|---|
@@ -27,7 +27,7 @@
 
 기사만으로 실제 인과효과나 투자 판단을 확정하지 않습니다. 기사에 없는 날짜·의도·관계는 추측해 채우지 않으며, 불명확한 값은 미확정으로 남깁니다.
 
-분석 개념은 **Temporal Analysis / Context Awareness / Logical Reasoning / Knowledge Discovery / Causal Relation Analysis / Causal Inference**의 여섯 축으로 정의합니다. 앞의 다섯 축은 뉴스 기반 분석의 구현 범위로 단계적으로 접근하고, Causal Inference는 별도 관측·개입 데이터와 식별 가정이 필요한 후속 연구로 둡니다. 구현 방법·근거 수준·평가 기준은 [연구 접근과 분석 개념](docs/research-approach.md)에 정리했습니다. Temporal Analysis는 우선 뉴스 사건의 시간 변화이며 수치 시계열 예측을 뜻하지 않습니다.
+분석 개념은 **Temporal Analysis / Context Awareness / Logical Reasoning / Knowledge Discovery / Causal Relation Analysis / Causal Inference**의 여섯 축으로 정의합니다. 앞의 다섯 축은 뉴스 기반 분석의 구현 범위로 단계적으로 접근하고, Causal Inference는 별도 관측·개입 데이터와 식별 가정이 필요한 후속 연구로 둡니다. 구현 방법·근거 수준·평가 기준은 [연구 접근과 분석 개념](docs/02-research-approach[연구].md)에 정리했습니다. Temporal Analysis는 우선 뉴스 사건의 시간 변화이며 수치 시계열 예측을 뜻하지 않습니다.
 
 ### 핵심 사용자 시나리오
 
@@ -48,7 +48,7 @@
 | 2. Part A | LLM 기반 온톨로지 설계·KG 구축·검증 | 질문/분석 계약 → 온톨로지 후보·승인 → 기사 추출 → 근거 검증 → 정합화 → KG 적재 → manifest 확정 | 승인 분석 계약·온톨로지·검증된 KG·ready snapshot |
 | 3. Part B | Part A KG 기반 심층 보고서 작성 | 계약·snapshot·개별 질문 확인 → 근거 탐색·비교 → 분석 → 작성 → 인용 검증 → 검토·공개 | 근거 기반 심층 보고서·Markdown·실행 이력 |
 
-Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/part-a-planning.md)를 따릅니다.
+Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/06-part-a-planning[설계].md)를 따릅니다.
 
 Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 승인 계약으로 KG에 추가합니다. Part B가 KG의 근거 부족이나 스키마 미지원을 발견하면 Part A에 보완 요청을 남기며 KG를 자동 수정하지 않습니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 승인·추출 주장 검토는 Part A에서, 보고서 승인·공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
 
@@ -175,24 +175,24 @@ NewsContext/
 │  └─ reports/                     # 품질·비용·실패 유형 보고서
 ├─ data/                           # 재생성 가능한 로컬 캐시, Git 제외
 └─ docs/
-   ├─ backup-restore.md            # dump 백업·별도 보관·복원 검증 절차
-   ├─ sequences.md                 # 대단위·하위 기능별 시퀀스 다이어그램
-   ├─ ci-cd.md                     # GitHub 형상관리·검증(Render 배포는 향후)
-   ├─ part-a-planning.md            # LLM 온톨로지·KG 구축을 위한 Part A 설계
-   ├─ report-output.md              # Part B 심층 보고서 출력·검토·공개 계약
-   ├─ research-approach.md          # 여섯 연구 축·근거 수준·분석 범위
-   ├─ tech-stack-analysis.md        # 기술별 역할·제약·통합 검증
-   ├─ reference-implementation-plan.md # 논문 18편→참조 구현·실험·학습 계획
-   ├─ source-audit.md               # GitHub 실제 파일·함수·license 확인 기록
-   ├─ embedding-retrieval.md        # 조건부 임베딩·pgvector·용량·재색인 설계
-   └─ corpus-feasibility.md         # 2년·3매체 수집·용량·기준선 성과·임베딩 판정·로컬/공개 분리(§8)
+   ├─ 13-backup-restore[운영].md            # dump 백업·별도 보관·복원 검증 절차
+   ├─ 10-sequences[다이어그램].md                 # 대단위·하위 기능별 시퀀스 다이어그램
+   ├─ 14-ci-cd[운영].md                     # GitHub 형상관리·검증(Render 배포는 향후)
+   ├─ 06-part-a-planning[설계].md            # LLM 온톨로지·KG 구축을 위한 Part A 설계
+   ├─ 08-report-output[설계].md              # Part B 심층 보고서 출력·검토·공개 계약
+   ├─ 02-research-approach[연구].md          # 여섯 연구 축·근거 수준·분석 범위
+   ├─ 04-tech-stack-analysis[분석].md        # 기술별 역할·제약·통합 검증
+   ├─ 11-reference-implementation-plan[계획].md # 논문 18편→참조 구현·실험·학습 계획
+   ├─ 12-source-audit[감사기록].md               # GitHub 실제 파일·함수·license 확인 기록
+   ├─ 07-embedding-retrieval[설계].md        # 조건부 임베딩·pgvector·용량·재색인 설계
+   └─ 03-corpus-feasibility[검증계획].md         # 2년·3매체 수집·용량·기준선 성과·임베딩 판정·로컬/공개 분리(§8)
 ```
 
 데이터 모델(ERD·ID·시간 규칙)은 이 README의 5장에 있으며 별도 `data-model.md`는 아직 만들지 않았습니다. 설계 결정 이력은 별도 `decisions.md` 없이 각 문서의 확정 표기와 `archive/` 스냅샷으로 추적합니다.
 
 ## 4. 필요 기술 스택
 
-경제뉴스만으로 이슈·보도된 단기 시장 반응을 분석하는 역할·대안·무료 환경 제약·검증 우선순위는 [기술 스택 심층 분석](docs/tech-stack-analysis.md)에 정리했습니다. Part A에서 KG를 구축하고 Part B가 보고서를 작성하는 책임 분리를 기준으로 의존성·권한·실행 진입점을 구성합니다.
+경제뉴스만으로 이슈·보도된 단기 시장 반응을 분석하는 역할·대안·무료 환경 제약·검증 우선순위는 [기술 스택 심층 분석](docs/04-tech-stack-analysis[분석].md)에 정리했습니다. Part A에서 KG를 구축하고 Part B가 보고서를 작성하는 책임 분리를 기준으로 의존성·권한·실행 진입점을 구성합니다.
 
 | 영역 | 기술 | 사용 목적 및 선택 이유 |
 |---|---|---|
@@ -215,13 +215,13 @@ NewsContext/
 | 개발 인프라 | 로컬 PostgreSQL 17(Docker 컨테이너 `newscontext-pg`, 2026-12-03 구축), PostgreSQL 클라이언트 도구, Git | dump·복원 및 변경 이력 관리. Supabase 콘솔은 공개 데모(향후)에서만 사용 |
 | 운영 기록 | Python logging, 실행별 지표 저장 | 실패 단계·토큰·비용·지연 추적 |
 
-Python은 3.11 이상을 초기 후보로 두고 전체 의존성 호환성을 확인한 뒤 버전을 고정합니다. Node.js는 선택한 Vite 버전이 지원하는 LTS를 검증해 고정합니다. LLM은 공급자 연결 계층으로 분리합니다. 화면은 React PWA로 구현하며 Streamlit은 사용하지 않습니다. 기본 검색은 PostgreSQL의 조건·키워드 및 그래프 테이블의 제한된 관계 탐색이며, 사용자 변경 지시에 따라 **필요한 구간의 임베딩을 조건부 허용**합니다. 별도 벡터 서버보다 기존 PostgreSQL의 pgvector를 우선 사용하고 품질·용량 검증 후 기능별 활성화합니다. [임베딩 설계](docs/embedding-retrieval.md)
+Python은 3.11 이상을 초기 후보로 두고 전체 의존성 호환성을 확인한 뒤 버전을 고정합니다. Node.js는 선택한 Vite 버전이 지원하는 LTS를 검증해 고정합니다. LLM은 공급자 연결 계층으로 분리합니다. 화면은 React PWA로 구현하며 Streamlit은 사용하지 않습니다. 기본 검색은 PostgreSQL의 조건·키워드 및 그래프 테이블의 제한된 관계 탐색이며, 사용자 변경 지시에 따라 **필요한 구간의 임베딩을 조건부 허용**합니다. 별도 벡터 서버보다 기존 PostgreSQL의 pgvector를 우선 사용하고 품질·용량 검증 후 기능별 활성화합니다. [임베딩 설계](docs/07-embedding-retrieval[설계].md)
 
 ### 논문·GitHub 참조 구현 방침
 
 Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정의/정합화 + Text2KGBench의 분리 평가**를 기본 참조로 사용합니다. AutoSchemaKG·KGGen·OntoExtend 및 산출물 중심 다중 역할 설계는 비교 실험과 확장 후보로 둡니다. Part B는 **ToG식 제한 경로 탐색 + GraphRAG식 부분 분석/종합 + MIRAI식 시간 제한 도구 계약**을 현재 LangChain·LangGraph로 재구성합니다.
 
-참조할 파일·함수, 적용/변형/보류 범위, 원본 과제와 우리 평가의 차이, 라이선스·의존성, 1~11주 학습 순서를 [참조 구현 계획](docs/reference-implementation-plan.md)과 [소스 감사](docs/source-audit.md)에 정의했습니다. AutoSchemaKG의 잘못된 arXiv 링크와 Text2KGBench 저장소도 교정했습니다. 외부 repo 전체를 제품 의존성에 추가하거나 원 논문의 성능을 우리 성능으로 기재하지 않습니다.
+참조할 파일·함수, 적용/변형/보류 범위, 원본 과제와 우리 평가의 차이, 라이선스·의존성, 1~11주 학습 순서를 [참조 구현 계획](docs/11-reference-implementation-plan[계획].md)과 [소스 감사](docs/12-source-audit[감사기록].md)에 정의했습니다. AutoSchemaKG의 잘못된 arXiv 링크와 Text2KGBench 저장소도 교정했습니다. 외부 repo 전체를 제품 의존성에 추가하거나 원 논문의 성능을 우리 성능으로 기재하지 않습니다.
 
 #### 환경변수 목록 (단일 기준표, 2026-11-17 정리)
 
@@ -232,16 +232,16 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 | `APP_MODE` | `local_admin` | `public_demo` | 프로필 선택. 유일한 프로필 변수이며 `APP_ENV`는 쓰지 않음 |
 | `DATABASE_URL` | 필수: 로컬 PostgreSQL | 필수: Supabase 읽기 전용 역할 | |
 | `DATABASE_BACKUP_URL` | 선택: dump 전용 접속(비우면 `DATABASE_URL`) | 사용 안 함 | |
-| `BACKUP_DIR` | 필수: dump 1차 보관 경로 | 사용 안 함 | [backup-restore](docs/backup-restore.md) |
+| `BACKUP_DIR` | 필수: dump 1차 보관 경로 | 사용 안 함 | [backup-restore](docs/13-backup-restore[운영].md) |
 | `BACKUP_COPY_DIR` | 필수: 별도 장치 사본 경로 | 사용 안 함 | 위치는 미정(corpus §8.3) |
 | `BACKUP_STATE_DIR` | 필수: 마지막 정상 백업·실패 기록 경로 | 사용 안 함 | |
 | `BACKUP_RETENTION_DAYS` | 선택: 기본 14 | 사용 안 함 | |
 | `ARCHIVE_DIR` | 필수: 로컬 원문 파일 archive 경로 | 사용 안 함 | 이름 잠정, archive 형식 미정(corpus §8.3) |
 | `LLM_PROVIDER` 및 공급자별 `*_MODEL`·`*_API_KEY`·`*_BASE_URL` | 필수(아래 표) | 주입하지 않음 | |
 | `ADMIN_API_TOKEN` | 필수 | 주입하지 않음 | 관리자 로그인 비교값 |
-| `EMBEDDING_ENABLED` | 선택: 기본 `false` | 사용 안 함 | [임베딩 설계](docs/embedding-retrieval.md) |
+| `EMBEDDING_ENABLED` | 선택: 기본 `false` | 사용 안 함 | [임베딩 설계](docs/07-embedding-retrieval[설계].md) |
 | `EMBEDDING_DIMENSIONS` | `EMBEDDING_ENABLED=true`일 때 필수 | 사용 안 함 | |
-| `PUBLIC_DEMO_PROJECT_ID` | 사용 안 함(export 단계 설정은 YAML) | 필수 | [CI/CD](docs/ci-cd.md) |
+| `PUBLIC_DEMO_PROJECT_ID` | 사용 안 함(export 단계 설정은 YAML) | 필수 | [CI/CD](docs/14-ci-cd[운영].md) |
 | `PORT` | 사용 안 함 | Render가 주입 | |
 
 참조 코드의 개발용 기본 계정은 복사하지 않고 비밀값은 Git에서 제외합니다.
@@ -268,7 +268,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 | 공개 DB 쓰기 자격 증명 | export 단계에서만 사용, 일반 Worker에는 주지 않음 | 없음 |
 | archive 경로 | 로컬 파일 archive 경로 | 없음 |
 
-로컬 전용 변수와 export 대상 접속값은 `public_demo` 환경에 복사하지 않으며, `.env.example`을 그대로 배포 설정으로 쓰지 않습니다. 공개용 export 단계의 허용 필드·사전 검사·상한값은 [corpus-feasibility §8.2](docs/corpus-feasibility.md)에 정의하고, 상한값은 설정 파일(YAML)로 관리합니다. 변수명은 위 환경변수 목록을 따르며, `config.py` 구현 중 바꾸면 그 표부터 고칩니다.
+로컬 전용 변수와 export 대상 접속값은 `public_demo` 환경에 복사하지 않으며, `.env.example`을 그대로 배포 설정으로 쓰지 않습니다. 공개용 export 단계의 허용 필드·사전 검사·상한값은 [corpus-feasibility §8.2](docs/03-corpus-feasibility[검증계획].md)에 정의하고, 상한값은 설정 파일(YAML)로 관리합니다. 변수명은 위 환경변수 목록을 따르며, `config.py` 구현 중 바꾸면 그 표부터 고칩니다.
 
 ### PostgreSQL 및 dump 백업 방침
 
@@ -278,7 +278,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 **Free 운영 백업은 직접 정기적으로 dump 파일을 만들어 별도 보관하는 방식**으로 구성합니다. 플랫폼의 자동 백업·복구 기능에 의존하지 않습니다. 일 1회(Asia/Seoul 03:00)를 초기 정책으로 두고 Windows 작업 스케줄러 또는 서버 스케줄러가 백업 스크립트를 실행하도록 구현합니다. 개발용 삭제·재생성이나 스키마 변경 전에는 추가 dump를 만듭니다. 현재 문서는 정책만 정의하며 실제 스케줄 등록은 하지 않습니다. MVP의 dump 대상은 로컬 PostgreSQL입니다. 공개 데모(향후)의 Supabase DB는 로컬 정본에서 다시 export할 수 있으므로 별도 백업 대상으로 두지 않습니다.
 
-기본 경로는 PostgreSQL `pg_dump`의 custom format으로 `newscontext`와 `langgraph` 스키마의 구조·데이터·시퀀스를 한 snapshot에 저장하고 `pg_restore`로 복원하는 방식입니다. 역할·서버 설정·클러스터 전체를 복제하는 백업으로 간주하지 않습니다. 사용한 확장·외부 의존성·권한 설정은 마이그레이션과 운영 문서로 관리하고 복원 대상에 준비합니다. 지식그래프 테이블은 `newscontext` 스키마에 있으므로 이 dump에 함께 포함됩니다. 로컬 파일 archive는 포함되지 않으며, 그 백업은 [백업·복원 계획](docs/backup-restore.md)에서 다룹니다(현재 미설계).
+기본 경로는 PostgreSQL `pg_dump`의 custom format으로 `newscontext`와 `langgraph` 스키마의 구조·데이터·시퀀스를 한 snapshot에 저장하고 `pg_restore`로 복원하는 방식입니다. 역할·서버 설정·클러스터 전체를 복제하는 백업으로 간주하지 않습니다. 사용한 확장·외부 의존성·권한 설정은 마이그레이션과 운영 문서로 관리하고 복원 대상에 준비합니다. 지식그래프 테이블은 `newscontext` 스키마에 있으므로 이 dump에 함께 포함됩니다. 로컬 파일 archive는 포함되지 않으며, 그 백업은 [백업·복원 계획](docs/13-backup-restore[운영].md)에서 다룹니다(현재 미설계).
 
 파일은 `newscontext_YYYYMMDD_HHMMSS.dump`로 구분하고 서버 시간대가 달라도 파일명·기록 시간대가 명확하도록 합니다. 완료 전에는 임시 파일로 저장한 뒤 성공 시 최종 이름으로 변경합니다. 실행 로그·SHA-256·파일 크기·스키마/코드 버전·도구 버전·접속 대상 식별자를 기록하고 비밀번호는 명령줄·로그에 노출하지 않습니다. 도구는 서버 버전과 호환되는 PostgreSQL 클라이언트를 고정합니다.
 
@@ -286,7 +286,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 월 1회 및 백업 절차 변경 시 격리된 PostgreSQL 검증 환경에서 `pg_restore`를 수행해 테이블·행 수·인덱스·논리 참조와 Crawler/Part A 조회 및 체크포인트 재개를 검사합니다. 운영 DB를 대상으로 자동 덮어쓰기 복원하지 않습니다. 백업 실패·별도 복사 실패·복원 검증 실패는 운영 화면에 기록합니다. 일 1회 정책은 마지막 정상 dump 이후 변경분을 잃을 수 있으므로 중요한 개발 변경 전 추가 백업을 사용합니다. PostgreSQL 체크포인트와 지식그래프 테이블은 같은 dump에 포함되어 한 시점으로 복원됩니다. KG는 보존된 원문·추출 결과로도 재구축할 수 있습니다.
 
-백업 함수 흐름은 `load_backup_config → verify_target → dump_database → verify_archive → copy_backup → record_success → prune_old_backups`로 구성합니다. `verify_archive`의 목록 확인·해시 검사는 실제 복원 검증을 대체하지 않습니다. 상세 운영 절차는 [백업·복원 계획](docs/backup-restore.md)에 정리합니다.
+백업 함수 흐름은 `load_backup_config → verify_target → dump_database → verify_archive → copy_backup → record_success → prune_old_backups`로 구성합니다. `verify_archive`의 목록 확인·해시 검사는 실제 복원 검증을 대체하지 않습니다. 상세 운영 절차는 [백업·복원 계획](docs/13-backup-restore[운영].md)에 정리합니다.
 
 ### 그래프 저장 방침 (PostgreSQL 테이블, 2026-11-17 결정)
 
@@ -296,7 +296,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 - **조회:** `graph/queries.py`의 매개변수 고정 SQL(조인 또는 깊이 상한을 둔 재귀 CTE)만 사용하며 hop 수·행 수 상한과 `kg_snapshot_id` 필터를 항상 적용합니다. 공개 사용자 입력으로 SQL을 조립하지 않습니다. Part B와 LangGraph 노드는 SQL을 직접 쓰지 않고 그래프 도구 함수(예: 이웃 조회, 경로 조회, 주장·근거 조회)를 호출하므로 저장소를 바꿔도 호출부는 유지됩니다.
 - **적재:** 검증된 추출 결과를 같은 PostgreSQL 트랜잭션 안에서 멱등 upsert합니다. 원문·작업 상태와 그래프가 한 DB에 있으므로 부분 실패 시 롤백되고, 백업도 같은 dump에 포함됩니다.
 - **분석:** Community Detection 등 그래프 알고리즘이 필요하면 snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 계산하고 결과를 다시 테이블에 저장합니다. 새 라이브러리 도입은 사용 시점에 승인을 받습니다.
-- **Neo4j 재도입 조건:** 다음 중 하나가 측정으로 확인될 때만 PostgreSQL을 정본으로 둔 채 Neo4j를 파생 조회 저장소로 추가합니다. (a) [기술 스택 분석](docs/tech-stack-analysis.md)의 핵심 그래프 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 이때 neo4j-graphrag-python 채택 여부도 함께 다시 판단합니다(현재 보류).
+- **Neo4j 재도입 조건:** 다음 중 하나가 측정으로 확인될 때만 PostgreSQL을 정본으로 둔 채 Neo4j를 파생 조회 저장소로 추가합니다. (a) [기술 스택 분석](docs/04-tech-stack-analysis[분석].md)의 핵심 그래프 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 이때 neo4j-graphrag-python 채택 여부도 함께 다시 판단합니다(현재 보류).
 - **공개 데모(향후):** 그래프 테이블도 export 대상에 포함해 Supabase PostgreSQL 한 곳에 선별 적재합니다. AuraDB는 사용하지 않습니다.
 
 ## 5. 데이터 설계
@@ -369,7 +369,7 @@ Claim ─ABOUT→ Event ─ACTOR→ Entity
 
 ## 6. 기능별 구현 계획
 
-전체 처리와 하위 기능의 호출 순서는 [시퀀스 다이어그램](docs/sequences.md)에 정리합니다. 아래 함수 이름은 구현할 계약이며 현재 실행 코드는 아닙니다.
+전체 처리와 하위 기능의 호출 순서는 [시퀀스 다이어그램](docs/10-sequences[다이어그램].md)에 정리합니다. 아래 함수 이름은 구현할 계약이며 현재 실행 코드는 아닙니다.
 
 ### 함수 중심 파이프라인 설계
 
@@ -397,7 +397,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 
 #### 단계명·상태값 정본
 
-위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/part-a-planning.md)·[보고서 출력](docs/report-output.md)·[시퀀스](docs/sequences.md)·[기술 스택 분석](docs/tech-stack-analysis.md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 검토 interrupt)만 각 문서에서 설명합니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
+위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/06-part-a-planning[설계].md)·[보고서 출력](docs/08-report-output[설계].md)·[시퀀스](docs/10-sequences[다이어그램].md)·[기술 스택 분석](docs/04-tech-stack-analysis[분석].md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 검토 interrupt)만 각 문서에서 설명합니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
 
 | 대상 | 상태값 | 비고 |
 |---|---|---|
@@ -405,7 +405,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 보고서 버전(`report_versions.status`) | draft / needs_revision / approved / published / withdrawn | approved에서 명시적 publish로만 published |
 | KG snapshot(`kg_snapshots.status`) | building / validating / ready / withdrawn / failed | Part B는 ready만 사용 |
 
-**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 해당 기사 이전 주장 상태 갱신, `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/sequences.md)).
+**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 해당 기사 이전 주장 상태 갱신, `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
 
 | 함수 유형 | 대표 함수 | 설계 규칙 |
 |---|---|---|
@@ -429,14 +429,14 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 |---|---|---|
 | 모델 초기화 | `from langchain.chat_models import init_chat_model` | 설정에서 공급자·모델을 읽어 실행 시작 시 구성 |
 | 고정 추출 | `model.with_structured_output(CandidateBatch)` | 도구 선택이 필요 없는 MVP의 기본 추출 경로 |
-| 도구 사용 에이전트 | `from langchain.agents import create_agent` | Part B 추가 근거 탐색의 제한된 읽기 도구 Agent에 사용([실행 구조 설계](docs/agent-runtime-design.md)); Part A 추출에는 쓰지 않음 |
+| 도구 사용 에이전트 | `from langchain.agents import create_agent` | Part B 추가 근거 탐색의 제한된 읽기 도구 Agent에 사용([실행 구조 설계](docs/09-agent-runtime-design[설계].md)); Part A 추출에는 쓰지 않음 |
 | 에이전트 구조화 출력 | `response_format`, `ProviderStrategy`, `ToolStrategy` | 공급자 기능에 맞게 선택; 결과는 `structured_response`에서 읽음 |
 | 프로세스 조립 | `StateGraph`, `START`, `END`, 함수 노드·조건부 edge | 신규 처리 흐름의 기본 구현 |
 | 검토·재개 | `interrupt`, `Command(resume=...)`, 영속 checkpointer | 같은 `thread_id`로 재개; 승인 대상 해시 검증 |
 | 상태 계약 | `TypedDict` 실행 상태, Pydantic 업무 데이터 | 노드는 상태를 직접 수정하지 않고 변경분 반환 |
 | 확장 | `Send`와 reducer | 문단 병렬 추출이 필요할 때만 도입; 병합·중복 규칙을 먼저 정의 |
 
-상태 필드·노드 분기·도구 레지스트리·하네스 정의는 [실행 구조 설계](docs/agent-runtime-design.md)에 둡니다.
+상태 필드·노드 분기·도구 레지스트리·하네스 정의는 [실행 구조 설계](docs/09-agent-runtime-design[설계].md)에 둡니다.
 
 고정 추출은 [모델 API](https://docs.langchain.com/oss/python/langchain/models#structured-output)를 사용하며, 에이전트가 필요한 경우에는 [구조화 출력 API](https://docs.langchain.com/oss/python/langchain/structured-output)를 적용합니다. 출력 타입 검증 이후에도 근거·단위·참조 검증은 별도 업무 함수가 수행합니다. 공급자별 지원 방식과 모델의 도구·구조화 출력 동시 지원 여부는 통합 검사로 확인합니다.
 
@@ -538,7 +538,7 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 
 초기화는 `APP_MODE=local_admin`에서 관리자 인증 후 실행하며 `public_demo`에서는 라우트를 등록하지 않습니다. `POST /admin/part-a/reset-preview`는 삭제 범위·참조 관계를 계산하고, `POST /admin/part-a/reset`은 명시된 대상·연결 Part B 포함 여부·재생성 옵션으로 실행합니다. 미리보기와 실행 사이 대상이 바뀌면 재계산을 요구합니다. 관리자 조작·초기화 작업 이력은 삭제 범위에서 제외합니다.
 
-함수 흐름은 `plan_part_a_reset → lock_reset_scope → stop_and_wait_jobs → backup_before_reset → verify_reset_backup → delete_linked_part_b → delete_part_a_data → verify_reset → enqueue_part_a_rebuild`로 구성합니다. 대상 작업이 멈춘 뒤 사전 dump를 만들고 dump 검증(파일 생성·크기·`pg_restore --list` 목록 확인)이 성공해야 삭제를 시작합니다. 사전 백업이나 검증이 실패하면 삭제하지 않고 잠금을 풀며, dump 경로·해시는 초기화 작업 이력에 기록합니다([백업·복원](docs/backup-restore.md)). 연결 Part B가 없으면 해당 삭제 단계는 건너뜁니다. PostgreSQL에는 FK가 없으므로 자식→부모 순서(그래프 테이블 포함)를 프로그램에서 제어하고, 부분 실패는 초기화 작업 단계 이력을 이용해 재실행합니다. 전체 삭제와 검증이 성공하기 전에는 재생성을 시작하지 않습니다. 초기화가 완료될 때까지 대상 범위는 일반 조회·실행에서 제외합니다.
+함수 흐름은 `plan_part_a_reset → lock_reset_scope → stop_and_wait_jobs → backup_before_reset → verify_reset_backup → delete_linked_part_b → delete_part_a_data → verify_reset → enqueue_part_a_rebuild`로 구성합니다. 대상 작업이 멈춘 뒤 사전 dump를 만들고 dump 검증(파일 생성·크기·`pg_restore --list` 목록 확인)이 성공해야 삭제를 시작합니다. 사전 백업이나 검증이 실패하면 삭제하지 않고 잠금을 풀며, dump 경로·해시는 초기화 작업 이력에 기록합니다([백업·복원](docs/13-backup-restore[운영].md)). 연결 Part B가 없으면 해당 삭제 단계는 건너뜁니다. PostgreSQL에는 FK가 없으므로 자식→부모 순서(그래프 테이블 포함)를 프로그램에서 제어하고, 부분 실패는 초기화 작업 단계 이력을 이용해 재실행합니다. 전체 삭제와 검증이 성공하기 전에는 재생성을 시작하지 않습니다. 초기화가 완료될 때까지 대상 범위는 일반 조회·실행에서 제외합니다.
 
 완료 기준은 사전 dump 검증 실패 시 삭제 중단, 선택/전체 초기화, 승인 버전 삭제, 원문 보존, 연결 Part B 정리, 공유 그래프 보존, 삭제 중 실패 후 재개, 운영 모드 차단, 같은 입력을 이용한 재생성입니다.
 
@@ -592,7 +592,7 @@ Service Worker 새 버전은 업데이트 가능 안내 후 사용자가 적용�
 
 GitHub Actions는 PR과 `main` push에서 Python 정적 검사·핵심 테스트·React 타입 검사·화면 테스트·PWA 빌드를 실행합니다. 외부 DB·LLM 자격 증명 없이 fixture와 테스트 대역으로 검증하고, 별도 격리 환경의 통합 검증 결과를 추가로 관리합니다. 필수 검사가 누락·실패하면 성공으로 처리하지 않습니다.
 
-MVP 단계에서는 GitHub Actions 검증까지만 구성하고 자동 배포는 하지 않습니다. 공개 데모(향후)에서는 Render가 GitHub의 `main` 브랜치를 연결하고 **After CI Checks Pass**로 자동 배포합니다. GitHub Actions가 검증하고 Render가 해당 커밋을 빌드·배포하는 단일 경로로 구성하며 deploy hook으로 중복 배포하지 않습니다. `public_demo`에서 PWA와 읽기 전용 API를 배포하고 Worker·백업·DB 마이그레이션은 자동 배포에 포함하지 않습니다. 배포 설정·검증·복구 계획은 [CI/CD 문서](docs/ci-cd.md)에 정리합니다.
+MVP 단계에서는 GitHub Actions 검증까지만 구성하고 자동 배포는 하지 않습니다. 공개 데모(향후)에서는 Render가 GitHub의 `main` 브랜치를 연결하고 **After CI Checks Pass**로 자동 배포합니다. GitHub Actions가 검증하고 Render가 해당 커밋을 빌드·배포하는 단일 경로로 구성하며 deploy hook으로 중복 배포하지 않습니다. `public_demo`에서 PWA와 읽기 전용 API를 배포하고 Worker·백업·DB 마이그레이션은 자동 배포에 포함하지 않습니다. 배포 설정·검증·복구 계획은 [CI/CD 문서](docs/14-ci-cd[운영].md)에 정리합니다.
 
 ## 7. 개발 순서와 예상 일정
 
@@ -659,7 +659,7 @@ Apache License 2.0 ([LICENSE](LICENSE)). 기사 본문·말뭉치 등 외부 데
 
 ## 2026-11-19 결정 사항 및 구현 범위
 
-[구현 착수 결정 기록](docs/implementation-decisions.md)에 로컬 PostgreSQL 기준, 후보 표본, 최소 스키마, archive·평가·백업 진입 조건을 정리했습니다. 실제 수집·LLM 호출·DB 생성·자동 백업은 아직 실행하지 않았습니다.
+[구현 착수 결정 기록](docs/05-implementation-decisions[결정기록].md)에 로컬 PostgreSQL 기준, 후보 표본, 최소 스키마, archive·평가·백업 진입 조건을 정리했습니다. 실제 수집·LLM 호출·DB 생성·자동 백업은 아직 실행하지 않았습니다.
 
 ```powershell
 uv sync --python 3.12

@@ -14,7 +14,7 @@ Part A는 Part B가 보고서를 작성할 수 있는 지식 기반을 만드는
 
 ## 2. 요구사항과 업무 질문
 
-경제뉴스만으로 이슈·기업·기관·업종·사건·기사에 보도된 반응을 표현하고 가격 원천은 수집하지 않습니다. 임베딩은 스키마·동일 대상 후보 검색에 조건부 도입하며 pgvector와 프로그램 검증을 사용합니다. [검색 설계](embedding-retrieval.md). 초기 업무 질문은 다음과 같습니다.
+경제뉴스만으로 이슈·기업·기관·업종·사건·기사에 보도된 반응을 표현하고 가격 원천은 수집하지 않습니다. 임베딩은 스키마·동일 대상 후보 검색에 조건부 도입하며 pgvector와 프로그램 검증을 사용합니다. [검색 설계](07-embedding-retrieval[설계].md). 초기 업무 질문은 다음과 같습니다.
 
 - 어떤 이슈가 어떤 기업·업종과 언제 연결되어 보도되었는가?
 - 기사에 관측된 움직임·전망·해석이 어떻게 표현되었는가?
@@ -26,7 +26,7 @@ Part A는 Part B가 보고서를 작성할 수 있는 지식 기반을 만드는
 
 ## 3. Part A 내부 흐름
 
-구현 참조는 [논문·GitHub 계획](reference-implementation-plan.md)의 A01~A08이며 실제 파일·license 확인은 [소스 감사](source-audit.md)를 따릅니다. LLMs4OL의 타입/계층/관계 분해, EDC의 Extract/Define/Canonicalize, CQ4OE·Text2KGBench의 분리 평가를 기본으로 둡니다. Multi-Agent·AutoSchemaKG·KGGen·OntoExtend는 후보 생성·역할 분리·정합화·기존 스키마 확장의 비교 실험입니다. OWL/SHACL 원형과 우리 property graph 계약을 동일하게 취급하지 않습니다.
+구현 참조는 [논문·GitHub 계획](11-reference-implementation-plan[계획].md)의 A01~A08이며 실제 파일·license 확인은 [소스 감사](12-source-audit[감사기록].md)를 따릅니다. LLMs4OL의 타입/계층/관계 분해, EDC의 Extract/Define/Canonicalize, CQ4OE·Text2KGBench의 분리 평가를 기본으로 둡니다. Multi-Agent·AutoSchemaKG·KGGen·OntoExtend는 후보 생성·역할 분리·정합화·기존 스키마 확장의 비교 실험입니다. OWL/SHACL 원형과 우리 property graph 계약을 동일하게 취급하지 않습니다.
 
 ### A1. 온톨로지·분석 계약 설계
 
@@ -108,4 +108,4 @@ A1 최소 온톨로지·분석 계약 → 고정 표본 추출 → 근거 검증
 
 필수 검증은 미승인 계약 차단, 인용 offset·의미 지지, 부정/전망 구분, 날짜·단위, 잘못된 병합, 재실행 중복, 동시 저장/삭제, snapshot 재현, ready 이전 B 진입 차단, 원문 정정 영향, 공개 보고서 참조 무결성입니다. 정량 품질은 사람 정답 표본과 baseline 비교로 평가하고 현재 수치 성능을 주장하지 않습니다.
 
-관련 문서: [보고서 출력](report-output.md), [분석 방법론](research-approach.md), [기술 스택](tech-stack-analysis.md), [시퀀스](sequences.md), [백업](backup-restore.md), [CI/CD](ci-cd.md).
+관련 문서: [보고서 출력](08-report-output[설계].md), [분석 방법론](02-research-approach[연구].md), [기술 스택](04-tech-stack-analysis[분석].md), [시퀀스](10-sequences[다이어그램].md), [백업](13-backup-restore[운영].md), [CI/CD](14-ci-cd[운영].md).

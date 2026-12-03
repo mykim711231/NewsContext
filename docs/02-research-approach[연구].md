@@ -8,7 +8,7 @@
 
 NewsContext는 경제뉴스에 표현된 이슈·사건·기업·업종·시장 반응을 시간과 근거를 가진 주장으로 구조화하고, 사건의 흐름·전후 맥락·규칙상 도출·잠재 연결·보도된 원인 설명을 탐색하는 플랫폼입니다.
 
-최종 산출물은 [심층 리서치 보고서](report-output.md)입니다. 아래 여섯 분석 축은 보고서의 시간·맥락·도출·가설·인과 설명·분석 한계를 구성합니다. 로컬 Agent가 근거를 선택·보완해 작성하고 공개 데모는 검토된 결과만 제공합니다.
+최종 산출물은 [심층 리서치 보고서](08-report-output[설계].md)입니다. 아래 여섯 분석 축은 보고서의 시간·맥락·도출·가설·인과 설명·분석 한계를 구성합니다. 로컬 Agent가 근거를 선택·보완해 작성하고 공개 데모는 검토된 결과만 제공합니다.
 
 경제뉴스만으로 추출한 시장 반응은 기사에 보도된 내용입니다. 실제 가격 변화를 독립 검증하거나 개입 효과를 계산하지 않습니다. “시장 변화를 인식”한다는 표현의 범위를 이 보도 기반 분석으로 고정합니다.
 
@@ -39,7 +39,7 @@ NewsContext는 경제뉴스에 표현된 이슈·사건·기업·업종·시장 
 
 MVP는 이슈/대상 ID·키워드·별칭으로 시작 노드를 찾고 날짜 범위와 제한된 1~2 hop 경로로 관련 기사·주장을 조회합니다. 같은 기간에 있다는 이유만으로 관련성을 확정하지 않고 공유 대상·사건·명시 관계를 표시합니다.
 
-기본은 구조화 검색·고정 SQL 그래프 조회이며 필요한 구간에는 임베딩을 조건부 허용합니다. 스키마·개체·기사 후보 검색의 pgvector 결과는 동일 snapshot·시간 범위·모델 profile로 제한합니다. GraphRAG의 원형 local search는 embedding 입력을 사용하고 global community map/reduce는 별도 경로이므로 둘을 구분합니다. 패키지 전체를 도입하기보다 ToG식 경로 탐색과 근거 묶음 종합을 LangGraph로 재구성합니다. [GraphRAG 개요](https://microsoft.github.io/graphrag/), [참조 구현 계획](reference-implementation-plan.md), [임베딩 설계](embedding-retrieval.md)
+기본은 구조화 검색·고정 SQL 그래프 조회이며 필요한 구간에는 임베딩을 조건부 허용합니다. 스키마·개체·기사 후보 검색의 pgvector 결과는 동일 snapshot·시간 범위·모델 profile로 제한합니다. GraphRAG의 원형 local search는 embedding 입력을 사용하고 global community map/reduce는 별도 경로이므로 둘을 구분합니다. 패키지 전체를 도입하기보다 ToG식 경로 탐색과 근거 묶음 종합을 LangGraph로 재구성합니다. [GraphRAG 개요](https://microsoft.github.io/graphrag/), [참조 구현 계획](11-reference-implementation-plan[계획].md), [임베딩 설계](07-embedding-retrieval[설계].md)
 
 Community Detection은 촘촘히 연결된 보도 주제를 묶는 보조 기능입니다. 군집은 실제 산업 분류·인과 집단의 정답이 아닙니다. 그래프 DB의 GDS 프로시저를 쓰지 않고 snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 알고리즘을 적용합니다. 데이터 충분성과 평가가 확보되면 Louvain 등의 방법을 비교합니다. [Neo4j Louvain 문서](https://neo4j.com/docs/graph-data-science/current/algorithms/louvain/)
 
@@ -132,7 +132,7 @@ Agent를 적용할 경우 Part A에는 표본 조회·스키마 검증·구조�
 
 ## 11. 구현 순서와 시연
 
-논문별 학습 순서·적용 노드·실험·도입 조건은 [참조 구현 계획](reference-implementation-plan.md)으로 추적합니다. Temporal/Event 모델은 EventKG, 보고서 맥락/경로는 GraphRAG·ToG, 보도 인과 추출은 Causal KG from News를 참조합니다. AnoT·BOCPD·TLogic는 선택적 탐색 실험, TGB·MIRAI는 과제에 맞춘 시간 분할/도구 평가 참조, 시계열 인과추론·Tigramite는 추가 수치 데이터가 필요한 보류 항목입니다. 논문 구현과 동일한 과제/데이터가 아니면 원형 재현으로 표현하지 않습니다.
+논문별 학습 순서·적용 노드·실험·도입 조건은 [참조 구현 계획](11-reference-implementation-plan[계획].md)으로 추적합니다. Temporal/Event 모델은 EventKG, 보고서 맥락/경로는 GraphRAG·ToG, 보도 인과 추출은 Causal KG from News를 참조합니다. AnoT·BOCPD·TLogic는 선택적 탐색 실험, TGB·MIRAI는 과제에 맞춘 시간 분할/도구 평가 참조, 시계열 인과추론·Tigramite는 추가 수치 데이터가 필요한 보류 항목입니다. 논문 구현과 동일한 과제/데이터가 아니면 원형 재현으로 표현하지 않습니다.
 
 MVP는 시간·맥락·보도된 원인 설명의 세 기능부터 구현합니다. 다음으로 승인된 규칙 추론과 연결 후보 탐색을 추가합니다. Community Detection·Rule Mining·Link Prediction은 표본과 정답 평가가 확보된 후 도입합니다. 인과추론은 별도 연구 확장으로 표시합니다.
 

@@ -16,11 +16,11 @@
 
 실제 예약 작업과 백업/복원 API·화면은 아직 구현되지 않았습니다. DB 스키마가 확정되면 백업 대상 테이블·제외 대상·확장 의존성 목록을 manifest로 고정합니다.
 
-임베딩을 활성화하면 업무 스키마의 embedding_profiles/text_chunks/text_embeddings와 vector 인덱스 정의도 dump 대상입니다. 복원 대상에 호환 pgvector extension을 먼저 준비하고 실제 차원·profile·모델 revision·chunk 해시·snapshot 소속과 검색을 검증합니다. extension 객체 자체와 외부 모델 가중치가 선택 스키마 dump만으로 복제된다고 가정하지 않습니다. 재생성 가능한 검색 파생물이라도 복원 직후 불완전한 index/profile을 정상으로 표시하지 않습니다. [임베딩 설계](embedding-retrieval.md)
+임베딩을 활성화하면 업무 스키마의 embedding_profiles/text_chunks/text_embeddings와 vector 인덱스 정의도 dump 대상입니다. 복원 대상에 호환 pgvector extension을 먼저 준비하고 실제 차원·profile·모델 revision·chunk 해시·snapshot 소속과 검색을 검증합니다. extension 객체 자체와 외부 모델 가중치가 선택 스키마 dump만으로 복제된다고 가정하지 않습니다. 재생성 가능한 검색 파생물이라도 복원 직후 불완전한 index/profile을 정상으로 표시하지 않습니다. [임베딩 설계](07-embedding-retrieval[설계].md)
 
 검색 index manifest와 KG snapshot은 별도 버전입니다. `search_index_manifest_id`·profile·보고서 실행 연결도 함께 복원하고, index를 재생성하면 새 manifest로 기록합니다. 복원 뒤 KG 내용이 같다는 이유로 다른 embedding profile을 과거 보고서의 검색 입력으로 대체하지 않습니다.
 
-참조 소스의 commit·license 기록과 모델/데이터 사용 범위는 [소스 감사](source-audit.md) 및 Git 설정에서 관리하고 백업 manifest에는 해당 버전·embedding profile을 연결합니다. 원형 재현의 FAISS·실험 파일은 제품 dump와 분리합니다.
+참조 소스의 commit·license 기록과 모델/데이터 사용 범위는 [소스 감사](12-source-audit[감사기록].md) 및 Git 설정에서 관리하고 백업 manifest에는 해당 버전·embedding profile을 연결합니다. 원형 재현의 FAISS·실험 파일은 제품 dump와 분리합니다.
 
 ## 구현할 백업 절차
 
@@ -74,9 +74,9 @@ LangGraph 체크포인트는 로컬 PostgreSQL의 `langgraph` 스키마에 저�
 
 체크포인트의 존재가 재개 가능성을 보장하지 않습니다. 코드·직렬화 형식·분석 계약·온톨로지·프롬프트·모델·근거 버전 호환성을 먼저 점검합니다. 과거 버전 도구를 사용할 수 없거나 외부 쓰기 이력이 불명확하면 자동 재개하지 않고 새 작업 생성 또는 수동 검토로 전환합니다. 완료 thread 정리는 지원되는 패키지 절차로 수행하고 검토 대기 상태는 보존합니다.
 
-(2026-11-17 그래프 저장 결정 반영: 지식그래프는 `newscontext` 스키마의 그래프 테이블에 있으므로 PostgreSQL dump에 함께 포함됩니다. 별도 그래프 DB 백업은 없습니다. 로컬 파일 archive 백업만 별도로 설계하며 아직 미설계입니다. [corpus-feasibility §8.2](corpus-feasibility.md)) Part A의 KG 재구축에 필요한 원문·승인 온톨로지·검증 결과·snapshot manifest는 PostgreSQL에 저장합니다. Part B는 승인된 KG snapshot을 읽어 보고서를 생성하고 KG 자체를 재구축하지 않습니다. 복원 후 실행 중으로 남은 작업은 실제 로컬 Worker 상태와 대조해 재시도 상태로 전환하고 중복 적재를 멱등 키로 막습니다. 업무 상태와 체크포인트가 별도 트랜잭션으로 기록될 수 있으므로 일치 여부를 확인합니다. 그래프 테이블은 업무 데이터와 같은 시점으로 복원되므로 별도 저장소 간 시점 차이는 생기지 않습니다. 복원 후 snapshot manifest와 그래프 membership의 논리 참조를 검사한 뒤 조회를 정상화하고, 불일치가 있으면 Part A 복구 경로로 재구축합니다. 재구축된 KG가 과거 snapshot과 동일하다고 입증할 수 없다면 새 snapshot으로 등록하고 연결된 보고서를 검토·재작성하기 전까지 공개하지 않습니다.
+(2026-11-17 그래프 저장 결정 반영: 지식그래프는 `newscontext` 스키마의 그래프 테이블에 있으므로 PostgreSQL dump에 함께 포함됩니다. 별도 그래프 DB 백업은 없습니다. 로컬 파일 archive 백업만 별도로 설계하며 아직 미설계입니다. [corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) Part A의 KG 재구축에 필요한 원문·승인 온톨로지·검증 결과·snapshot manifest는 PostgreSQL에 저장합니다. Part B는 승인된 KG snapshot을 읽어 보고서를 생성하고 KG 자체를 재구축하지 않습니다. 복원 후 실행 중으로 남은 작업은 실제 로컬 Worker 상태와 대조해 재시도 상태로 전환하고 중복 적재를 멱등 키로 막습니다. 업무 상태와 체크포인트가 별도 트랜잭션으로 기록될 수 있으므로 일치 여부를 확인합니다. 그래프 테이블은 업무 데이터와 같은 시점으로 복원되므로 별도 저장소 간 시점 차이는 생기지 않습니다. 복원 후 snapshot manifest와 그래프 membership의 논리 참조를 검사한 뒤 조회를 정상화하고, 불일치가 있으면 Part A 복구 경로로 재구축합니다. 재구축된 KG가 과거 snapshot과 동일하다고 입증할 수 없다면 새 snapshot으로 등록하고 연결된 보고서를 검토·재작성하기 전까지 공개하지 않습니다.
 
-**로컬 파일 archive 백업 초안 (2026-11-13, 미구현·미검증):** 그래프는 PostgreSQL dump에 포함되므로 별도 cold dump 절차가 필요 없습니다(2026-11-17 Neo4j 제외 결정). 로컬 파일 archive는 형식·사본 위치가 미정이므로([corpus-feasibility §8.3](corpus-feasibility.md)) 해시 manifest와 별도 디스크 사본 원칙만 정하고 세부는 결정 후 작성합니다. Docker로 구동할 경우 승인 후 named volume 또는 Windows 경로를 사용하며 dump는 Git에서 제외합니다.
+**로컬 파일 archive 백업 초안 (2026-11-13, 미구현·미검증):** 그래프는 PostgreSQL dump에 포함되므로 별도 cold dump 절차가 필요 없습니다(2026-11-17 Neo4j 제외 결정). 로컬 파일 archive는 형식·사본 위치가 미정이므로([corpus-feasibility §8.3](03-corpus-feasibility[검증계획].md)) 해시 manifest와 별도 디스크 사본 원칙만 정하고 세부는 결정 후 작성합니다. Docker로 구동할 경우 승인 후 named volume 또는 Windows 경로를 사용하며 dump는 Git에서 제외합니다.
 
 일 1회 백업은 마지막 성공 시점 이후 변경분의 유실 가능성을 가집니다. 중요한 개발용 초기화 전 추가 dump를 남기고 복원에 필요한 코드·마이그레이션·프롬프트·온톨로지 설정 버전도 기록합니다. 비밀값과 dump는 Git에서 제외합니다.
 

@@ -2,7 +2,7 @@
 
 검토일: 2026-11-13. 상태: 설계 검토이며 설치·벤치마크·실서비스 연결 결과가 아닙니다. 공식 문서의 현재 기능과 프로젝트 요구사항을 비교한 권고입니다. 정확한 패키지 버전은 통합 검증 후 lock 파일로 확정합니다.
 
-최종 출력은 [근거 기반 심층 리서치 보고서](report-output.md)로 확정했습니다. Part A가 생성·검증한 KG와 여섯 분석 축이 보고서의 근거를 공급합니다. Part B의 보고서 작성 Agent는 현재 LangChain·LangGraph 구성 안에 추가하고, 구조화 보고서를 정본으로 Markdown을 생성합니다. 문장별 인용 검증·버전·검토/공개 상태가 추가되며 PDF 라이브러리는 MVP 필수가 아닙니다.
+최종 출력은 [근거 기반 심층 리서치 보고서](08-report-output[설계].md)로 확정했습니다. Part A가 생성·검증한 KG와 여섯 분석 축이 보고서의 근거를 공급합니다. Part B의 보고서 작성 Agent는 현재 LangChain·LangGraph 구성 안에 추가하고, 구조화 보고서를 정본으로 Markdown을 생성합니다. 문장별 인용 검증·버전·검토/공개 상태가 추가되며 PDF 라이브러리는 MVP 필수가 아닙니다.
 
 ## 1. 판단 기준과 결론
 
@@ -14,7 +14,7 @@
 
 공개 데모(Render, 향후)는 조회만 수행하고 데이터 생성·관리·백업은 로컬에서 실행합니다. 최신 사용자 지시에 따라 임베딩은 필요한 기능에 조건부 도입하며 정본인 로컬 PostgreSQL의 pgvector를 우선 사용합니다. 업무 스키마에는 FK를 생성하지 않고 프로그램에서 참조를 검사합니다.
 
-논문·소스 기반 설계는 [참조 구현 계획](reference-implementation-plan.md), 실제 원본 파일·함수·license 확인은 [소스 감사](source-audit.md), vector profile·SQL·검색·차원/용량·재색인은 [임베딩 설계](embedding-retrieval.md)를 기준으로 보완합니다. 직접 원형 실행과 최신 LangChain/LangGraph 변형 구현은 별도 환경·상태로 관리합니다.
+논문·소스 기반 설계는 [참조 구현 계획](11-reference-implementation-plan[계획].md), 실제 원본 파일·함수·license 확인은 [소스 감사](12-source-audit[감사기록].md), vector profile·SQL·검색·차원/용량·재색인은 [임베딩 설계](07-embedding-retrieval[설계].md)를 기준으로 보완합니다. 직접 원형 실행과 최신 LangChain/LangGraph 변형 구현은 별도 환경·상태로 관리합니다.
 
 **현재 선택은 적합하나 데이터 계약·저장 경계·재현성이 기술 추가보다 우선**입니다. PostgreSQL 한 곳에 정본과 그래프 테이블을 두어 저장소 간 정합성 부담을 없애고, 그래프 DB는 측정 근거가 생길 때까지 보류합니다(8절).
 
@@ -199,14 +199,14 @@ pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저�
 
 | 공백 | 내용 | 조치 |
 |---|---|---|
-| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이나 Supabase 프로젝트에서 `pg_available_extensions` 조회 결과 0행(2026-11-13) → 공개 데모는 pg_trgm 유지, 로컬 PostgreSQL은 별도 선택. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 관리형 DB에서 부적합(로컬 PostgreSQL에서만 선택 가능). kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](source-audit.md)) |
+| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이나 Supabase 프로젝트에서 `pg_available_extensions` 조회 결과 0행(2026-11-13) → 공개 데모는 pg_trgm 유지, 로컬 PostgreSQL은 별도 선택. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 관리형 DB에서 부적합(로컬 PostgreSQL에서만 선택 가능). kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
 | 한국어 평가 | 금융 뉴스용 공개 한국어 NER·관계·이벤트 데이터셋을 찾지 못함 | 자체 20~40건 평가셋이 유일한 근거. 일정에 라벨링 시간 포함 |
 | 본문 추출 | requests+BS4만으로 출처별 파서를 직접 유지 | trafilatura와 고정 HTML로 비교 후 채택 판단 |
 | 로컬 Neo4j Community | (2026-11-17 보류) GPLv3, 사용자 DB 1개, dump는 서버 정지 상태에서만 가능 | 재도입 시에만 해당. 현재 그래프는 PostgreSQL dump에 포함 |
-| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](corpus-feasibility.md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: 2026.07.1 Community), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
+| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: 2026.07.1 Community), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
 | 환경 분리 | 로컬/공개 연결 프로필, 공개용 export 단계가 스택·환경변수에 미반영 | 실행 모드 `APP_MODE`(`local_admin`/`public_demo`)는 README·ci-cd에 이미 있음. 남은 것: 로컬 PostgreSQL 연결값을 `local_admin` 프로필에 명시하고 공개용 export 단계(manifest·행 상한 검사, 그래프 테이블 포함)를 설정 계약에 추가 |
 | 중복 기사 | 전재·근접 중복 판정 도구 미지정 | 후보: datasketch(MinHash-LSH, MIT는 2차 자료 기준), text-dedup(NEWS-COPY 벤치마크 보고), Gaoya(Rust, MIT). 뉴스 근접 중복 기준 예시는 trigram Jaccard ≥ 0.8. 임계값은 자체 평가셋으로 결정 |
-| 그래프 라이브러리 | neo4j-graphrag-python: 2026-11-13 도입 결정 → 2026-11-17 Neo4j 제외로 **보류** | Neo4j 재도입(8절 조건 a·b) 시 다시 판단([source-audit §3-1](source-audit.md)) |
+| 그래프 라이브러리 | neo4j-graphrag-python: 2026-11-13 도입 결정 → 2026-11-17 Neo4j 제외로 **보류** | Neo4j 재도입(8절 조건 a·b) 시 다시 판단([source-audit §3-1](12-source-audit[감사기록].md)) |
 | 버전 고정 | langgraph-checkpoint-postgres 3.1.1(미러 확인), neo4j-graphrag 1.14.1/1.18.0 상충(보류 중이므로 해당 없음) | 첫 통합 시 lock으로 확정 |
 | Windows 운영 | 로컬 스케줄러·pg_dump 클라이언트·UTF-8 경로 동작은 미검증 | 첫 백업 스크립트 구현 시 실측 |
 

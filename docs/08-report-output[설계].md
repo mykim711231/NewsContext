@@ -52,9 +52,9 @@ create_research_job → validate_part_a_handoff → freeze_kg_snapshot_and_scope
   → save_draft → human_review → publish_version → render_markdown
 ```
 
-계획·추가 도구 선택은 Agent가 수행하고 입력 고정·저장·검증·공개는 프로그램이 제어합니다. LangGraph는 상태·분기·수정 횟수·검토 대기·재개를 관리합니다. 승인된 기사/개체/기간/경로/근거 도구를 사용하고 필요시 pgvector 의미 검색을 결합합니다. 임베딩 결과도 동일 snapshot/cutoff/profile 범위로 제한하며 원문 의미 검증을 대체하지 않습니다. 조회 hop·기사 수·도구 횟수·토큰·시간을 제한합니다. [임베딩 설계](embedding-retrieval.md)
+계획·추가 도구 선택은 Agent가 수행하고 입력 고정·저장·검증·공개는 프로그램이 제어합니다. LangGraph는 상태·분기·수정 횟수·검토 대기·재개를 관리합니다. 승인된 기사/개체/기간/경로/근거 도구를 사용하고 필요시 pgvector 의미 검색을 결합합니다. 임베딩 결과도 동일 snapshot/cutoff/profile 범위로 제한하며 원문 의미 검증을 대체하지 않습니다. 조회 hop·기사 수·도구 횟수·토큰·시간을 제한합니다. [임베딩 설계](07-embedding-retrieval[설계].md)
 
-방법론은 [참조 구현 계획](reference-implementation-plan.md)의 B06 GraphRAG·B07 ToG·B10 MIRAI를 우선 적용합니다. ToG식 relation/entity 확장·prune를 검증된 읽기 도구로 재구현하고, GraphRAG식 근거 묶음별 부분 분석→상충 비교→종합을 작성 노드로 나눕니다. MIRAI식 cutoff는 요청별 불변 context로 구현하고 원본의 임의 코드 실행·전역 시간 설정·오래된 SDK를 복사하지 않습니다. 원래 forecasting 과제는 보고서 생성과 구분합니다.
+방법론은 [참조 구현 계획](11-reference-implementation-plan[계획].md)의 B06 GraphRAG·B07 ToG·B10 MIRAI를 우선 적용합니다. ToG식 relation/entity 확장·prune를 검증된 읽기 도구로 재구현하고, GraphRAG식 근거 묶음별 부분 분석→상충 비교→종합을 작성 노드로 나눕니다. MIRAI식 cutoff는 요청별 불변 context로 구현하고 원본의 임의 코드 실행·전역 시간 설정·오래된 SDK를 복사하지 않습니다. 원래 forecasting 과제는 보고서 생성과 구분합니다.
 
 임베딩을 쓰는 실행은 KG snapshot과 별도로 `search_index_manifest_id`·profile 버전을 고정하여 생성 이력에 포함합니다. 검색 index의 재생성은 기존 KG manifest를 변경하지 않고 새 검색 manifest·새 보고서 실행으로 연결합니다. embedding 비활성 실행은 lexical/graph 정책 버전을 기록합니다. 후보 쿼리는 snapshot·시간·프로젝트 범위를 DB에서 먼저 제한하고 결과도 재검증합니다.
 

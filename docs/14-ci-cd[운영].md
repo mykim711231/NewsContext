@@ -21,9 +21,9 @@
 
 ## 자동 검증
 
-논문·GitHub의 [참조 구현 계획](reference-implementation-plan.md)을 따라 source URL·commit·license/NOTICE·변형 범위·실험 ID를 기록합니다. 연구용 TLogic/MIRAI 등의 원본 의존성 환경은 제품 lock과 분리하고 원본 전체를 Render 이미지에 설치하지 않습니다. 실제 파일을 확인하지 않은 upstream 경로·license는 확정 재사용 대상으로 표시하지 않습니다.
+논문·GitHub의 [참조 구현 계획](11-reference-implementation-plan[계획].md)을 따라 source URL·commit·license/NOTICE·변형 범위·실험 ID를 기록합니다. 연구용 TLogic/MIRAI 등의 원본 의존성 환경은 제품 lock과 분리하고 원본 전체를 Render 이미지에 설치하지 않습니다. 실제 파일을 확인하지 않은 upstream 경로·license는 확정 재사용 대상으로 표시하지 않습니다.
 
-임베딩 변경은 [검색 설계](embedding-retrieval.md)의 기능별 gate로 검증합니다. 일반 PR은 embedding API를 호출하지 않고 고정/대역 벡터로 dimension/profile 검증·snapshot/cutoff 필터·중복 키·금지 FK·원문 chunk offset을 검사합니다. pgvector 통합은 extension이 준비된 격리 PostgreSQL에서 수행하며 remote 모델의 품질/비용 평가는 별도 로컬 실험으로 기록합니다. 공개 이미지에는 embedding 가중치·API 키·자동 재색인을 넣지 않고 `EMBEDDING_ENABLED=false` 상태에서 보고서 조회를 확인합니다.
+임베딩 변경은 [검색 설계](07-embedding-retrieval[설계].md)의 기능별 gate로 검증합니다. 일반 PR은 embedding API를 호출하지 않고 고정/대역 벡터로 dimension/profile 검증·snapshot/cutoff 필터·중복 키·금지 FK·원문 chunk offset을 검사합니다. pgvector 통합은 extension이 준비된 격리 PostgreSQL에서 수행하며 remote 모델의 품질/비용 평가는 별도 로컬 실험으로 기록합니다. 공개 이미지에는 embedding 가중치·API 키·자동 재색인을 넣지 않고 `EMBEDDING_ENABLED=false` 상태에서 보고서 조회를 확인합니다.
 
 추가 회귀 항목은 KG snapshot 불변·검색 manifest 별도 버전·DB 사전 필터와 사후 소속 검사·source_type별 고유 키·초기화 중 늦은 vector 저장 거부입니다. ANN 결과는 같은 필터의 정확 검색 baseline과 비교합니다.
 

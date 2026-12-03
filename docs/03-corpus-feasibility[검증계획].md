@@ -80,7 +80,7 @@ Crawler→Part A 온톨로지/KG→Part B 보고서 1~3편을 먼저 완성합�
 
 기준선 corpus·질문·split·LLM·전체 예산을 고정하고 lexical/graph 대비 schema retrieval·entity 후보·report retrieval를 각각 실험합니다. 개선 폭의 최소 기준·비용·용량 상한은 파일럿 이후 보류셋을 보기 전에 기록합니다. 근거 recall/질문 충족이 실질적으로 개선되고 주장 precision·병합·시간 누수 기준이 나빠지지 않는 기능만 채택합니다. 개선이 작거나 저장/비용 부담이 크면 보류합니다.
 
-결정 상태는 baseline_pending → baseline_measured → embedding_experiment_needed 또는 embedding_deferred → experiment_evaluated → selected_feature_enabled/deferred입니다. `EMBEDDING_ENABLED=false`를 유지하고 평가 전 전체 기사 embedding 작업을 만들지 않습니다. 실험 방법은 [임베딩 설계](embedding-retrieval.md), 논문 매핑은 [참조 구현 계획](reference-implementation-plan.md)을 따릅니다.
+결정 상태는 baseline_pending → baseline_measured → embedding_experiment_needed 또는 embedding_deferred → experiment_evaluated → selected_feature_enabled/deferred입니다. `EMBEDDING_ENABLED=false`를 유지하고 평가 전 전체 기사 embedding 작업을 만들지 않습니다. 실험 방법은 [임베딩 설계](07-embedding-retrieval[설계].md), 논문 매핑은 [참조 구현 계획](11-reference-implementation-plan[계획].md)을 따릅니다.
 
 ## 8. 확정: 로컬 본체 / 공개 데모 분리
 
