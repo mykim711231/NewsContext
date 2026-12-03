@@ -24,7 +24,7 @@ Part A는 온톨로지·KG 구축, Part B는 고정된 KG를 활용한 심층 �
 |---|---|---|---|---|
 | A01·1주 | [LLMs4OL, 2023](https://arxiv.org/abs/2307.16648) · [GitHub](https://github.com/HamedBabaei/LLMs4OL) | 용어 타입·계층·비계층 관계를 나눈 과제 | Part A `ontology/design.py`: 뉴스 도메인 타입/관계 후보를 별도 구조화 출력으로 생성 | 핵심 과제 정의 참조. 원 도메인 점수를 한국어 뉴스 점수로 사용하지 않음 |
 | A02·2주 | [Multi-Agent Ontology Generation, 2026](https://arxiv.org/abs/2604.23090) | Domain Expert→Manager→Coder→QA의 산출물 중심 설계와 선행 기획 | Part A 후보 설계→검증→수정 루프를 StateGraph 노드로 분리, 단일 호출 baseline과 비교 | 역할 분리 비교 실험. 원형 OWL/SPARQL·vector RAG 평가와 우리 property graph 평가 구분 |
-| A03·2주 | [AutoSchemaKG, 2025 preprint](https://arxiv.org/abs/2505.23628) · [GitHub](https://github.com/HKUST-KnowComp/AutoSchemaKG) | entity/event 추출과 conceptualization에 의한 스키마 유도 | `ontology/design.py`, `extraction/extractor.py`: 승인 스키마 밖 후보를 별도 큐에 축적·개념화 | 후보 발견 적용. 동적 스키마를 운영 그래프에 무승인 자동 반영하지 않음 |
+| A03·2주 | [AutoSchemaKG, 2025 preprint](https://arxiv.org/abs/2505.23628) · [GitHub](https://github.com/HKUST-KnowComp/AutoSchemaKG) | entity/event 추출과 conceptualization에 의한 스키마 유도 | `ontology/design.py`, `extraction/extractor.py`: 승인 스키마 밖 후보를 별도 큐에 축적·개념화 | 후보 발견 적용. 동적 스키마를 정본 그래프에 무승인 자동 반영하지 않음 |
 | A04·3주 | [CQ4OE, 2026](https://arxiv.org/abs/2609.26029) · [GitHub](https://github.com/oeg-upm/cq4oe-benchmark) | CQ와 타입·속성·공리의 provenance, 용어/구조 평가 분리 | `analysis/validation.py`, `evaluation/`: 질문→필요 타입/관계→실행 질의→정답/한계의 추적표 | 평가 설계 핵심. SQL 그래프 조회 기반 변형은 OWL benchmark 공식 재현으로 부르지 않음 |
 | A05·4주 | [EDC, 2024](https://arxiv.org/abs/2404.03868) · [GitHub](https://github.com/clear-nus/edc) | Extract→Define→Canonicalize와 관련 스키마 검색 | `extraction/`, `ontology/canonicalization.py`: 추출·관계 정의·표준화 분리, 필요시 embedding top-k | 우선 참조. 고정 승인 스키마 baseline과 개방 후보+정합화 비교; 근거·시간·양태 추가 |
 | A06·4주 | [KGGen, 2025](https://arxiv.org/abs/2502.09956) · [GitHub](https://github.com/stair-lab/kg-gen) | graph aggregation·개체/관계 cluster로 희소성 완화, MINE 평가 | `ontology/canonicalization.py`: 병합 후보 생성과 검토, `evaluation/` 유용성 과제 | 비교 실험. 과잉 병합·원문 근거 유실·시간 충돌을 별도 평가 |
@@ -50,7 +50,7 @@ Part A는 온톨로지·KG 구축, Part B는 고정된 KG를 활용한 심층 �
 
 **방법론 재설계**, **adapter 기반 부분 재사용**, **격리된 원형 재현**을 구분합니다. 기본은 방법론·출력 계약·평가 원칙을 읽고 최신 LangChain/LangGraph와 NewsContext의 저장소를 대상으로 재구성하는 방식입니다. 모든 원본 repo를 requirements에 추가하거나 원본 pipeline을 중첩 호출하지 않습니다.
 
-외부 코드를 복사하거나 설치하기 전 source URL·정확 commit/tag·파일 경로·코드/데이터/모델 license·NOTICE·의존성·실행 조건을 기록합니다. 공개 저장소 또는 논문 라이선스만으로 코드·데이터 전체의 재사용을 허용한다고 판단하지 않습니다. 미확인 항목은 코드 재사용 보류로 남깁니다. 원형 실험은 별도 의존성 환경에서 수행하고 공개 Render 이미지에 연구용 GPU·대형 모델·외부 benchmark를 포함하지 않습니다.
+외부 코드를 복사하거나 설치하기 전 source URL·정확 commit/tag·파일 경로·코드/데이터/모델 license·NOTICE·의존성·실행 조건을 기록합니다. 공개 저장소 또는 논문 라이선스만으로 코드·데이터 전체의 재사용을 허용한다고 판단하지 않습니다. 미확인 항목은 코드 재사용 보류로 남깁니다. 원형 실험은 별도 의존성 환경에서 수행하고 로컬 구현 산출물에 연구용 GPU·대형 모델·외부 benchmark를 포함하지 않습니다.
 
 구현 단계에 `configs/references.yaml`을 생성하여 `reference_id`, paper_url/version, repo_url, commit_sha, inspected_paths, license_status, adopted_elements, excluded_elements, embedding_requirement, target_modules, experiment_id, verification_status를 관리합니다. 현재 문서 확인은 commit 고정·실행 성공을 대신하지 않습니다.
 
@@ -83,9 +83,9 @@ Part A는 온톨로지·KG 구축, Part B는 고정된 KG를 활용한 심층 �
 
 ## 7. 학습 일정과 구현 일정의 관계
 
-제공된 1~11주는 **논문 읽기·원형 이해 순서**로 채택합니다. 기존 6주 개발 초안은 핵심 MVP 범위이며 논문 18편의 전체 재현까지 6주에 완료한다는 약속이 아닙니다. 각 주의 산출물은 읽기 요약이 아니라 source audit·적용/제외 판단·최소 실험 설계·작은 fixture입니다.
+제공된 1~11주는 **논문 읽기·원형 이해 순서**로 채택합니다. 기존 6주 구현 초안은 핵심 MVP 범위이며 논문 18편의 전체 재현까지 6주에 완료한다는 약속이 아닙니다. 각 주의 산출물은 읽기 요약이 아니라 source audit·적용/제외 판단·최소 실험 설계·작은 fixture입니다.
 
-개발 게이트는 G1(CQ·온톨로지) → G2(추출·근거·정합화) → G3(snapshot 인계) → G4(보고서 경로 탐색·작성) → G5(검색/역할 개선 비교) → G6(시간 규칙·이상/변화 탐색 실험)입니다. G1~G4를 먼저 완성하고 예측·causal inference 원형 재현은 후속 연구로 분리합니다.
+구현 게이트는 G1(CQ·온톨로지) → G2(추출·근거·정합화) → G3(snapshot 인계) → G4(보고서 경로 탐색·작성) → G5(검색/역할 개선 비교) → G6(시간 규칙·이상/변화 탐색 실험)입니다. G1~G4를 먼저 완성하고 예측·causal inference 원형 재현은 후속 연구로 분리합니다.
 
 ## 8. 완료 상태의 표현
 

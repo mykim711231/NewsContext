@@ -10,9 +10,9 @@
 
 프로세스는 **Crawler(뉴스 원문) → Part A(LLM 온톨로지·KG 구축/검증) → Part B(KG를 활용한 심층 보고서)**로 확정합니다. Part A는 분석 계약·온톨로지를 승인하고 원문에서 추출·검증·정합화·적재한 `kg_snapshot_id`를 발행합니다. Part B는 `analysis_contract_version`, `ontology_version`, `kg_snapshot_id`와 보고서 brief를 입력으로 사용합니다. 앱 안에 전문가 검색·전문가 카탈로그·팀 기획 시스템을 새로 만들지 않습니다. 전문 에이전트 검토는 이번 기획·설계 문서의 검토 방법이며 제품 기능과 구분합니다.
 
-> **저장소 기준(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다(2026-11-17 Neo4j 제외). Supabase·Render는 `APP_MODE=public_demo`(향후)의 export 대상으로만 남습니다([README 저장소 기준](../README.md)). 아래 7·11·12절의 Supabase 관련 한도·휴면 논의는 공개 데모 기준입니다.
+> **저장소 기준(2026-11-17 정리, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다(2026-11-17 Neo4j 제외). 공개 데모는 범위에서 제외하고 구현은 모두 로컬 `local_admin` 모드에서 이뤄집니다([README 저장소 기준](../README.md)). 공개 데모는 '비목표 — 필요하면 별도 결정으로 재도입'입니다.
 
-공개 데모(Render, 향후)는 조회만 수행하고 데이터 생성·관리·백업은 로컬에서 실행합니다. 최신 사용자 지시에 따라 임베딩은 필요한 기능에 조건부 도입하며 정본인 로컬 PostgreSQL의 pgvector를 우선 사용합니다. 업무 스키마에는 FK를 생성하지 않고 프로그램에서 참조를 검사합니다.
+데이터 생성·관리·백업은 로컬 PC에서 실행합니다. 최신 사용자 지시에 따라 임베딩은 필요한 기능에 조건부 도입하며 정본인 로컬 PostgreSQL의 pgvector를 우선 사용합니다. 업무 스키마에는 FK를 생성하지 않고 프로그램에서 참조를 검사합니다.
 
 논문·소스 기반 설계는 [참조 구현 계획](11-reference-implementation-plan[계획].md), 실제 원본 파일·함수·license 확인은 [소스 감사](12-source-audit[감사기록].md), vector profile·SQL·검색·차원/용량·재색인은 [임베딩 설계](07-embedding-retrieval[설계].md)를 기준으로 보완합니다. 직접 원형 실행과 최신 LangChain/LangGraph 변형 구현은 별도 환경·상태로 관리합니다.
 
@@ -20,17 +20,17 @@
 
 | 영역 | 권고 | 우선도 | 주요 비용·위험 |
 |---|---|---|---|
-| Python·uv | 유지; 검증한 Python minor 및 uv 버전 고정 | 필수 | 개발 PC·CI·이미지 버전 불일치 |
+| Python·uv | 유지; 검증한 Python minor 및 uv 버전 고정 | 필수 | 로컬 PC·CI 버전 불일치 |
 | requests·BeautifulSoup4 | 유지; 초기 수집은 동기·순차 | 필수 | HTML 변경·수집 허용 범위·시간 정보 누락 |
 | Pydantic·pydantic-settings | 유지; 데이터 계약과 실행 모드별 설정 검증 | 필수 | JSON 형식 통과를 사실 검증으로 오인 |
 | LangChain | 구조화 추출과 제한된 보고서 근거 탐색 Agent | 필수 | 공급자별 출력·도구·재시도 차이 |
 | LangGraph·PostgresSaver | 유지; 검토·재개·예산 분기에 사용 | 필수 | 체크포인트 증가·외부 쓰기 재실행 |
-| 로컬 PostgreSQL·psycopg 3 (공개 데모·향후: Supabase Free) | 유지; 업무 정본·작업 큐·체크포인트 저장 | 필수 | 로컬 디스크·백업 / 공개 데모는 연결 수·용량·휴면 |
+| 로컬 PostgreSQL·psycopg 3 | 유지; 업무 정본·작업 큐·체크포인트 저장 | 필수 | 로컬 디스크·백업·연결 수 |
 | 그래프 저장: PostgreSQL 그래프 테이블·고정 SQL (Neo4j·AuraDB 보류) | 변경(2026-11-17); 근거 연결과 제한된 관계 탐색 | 필수(모델), DB는 PostgreSQL | SQL 질의 복잡도·응답 시간 측정 |
 | FastAPI·Uvicorn | 유지; 조회 서버와 로컬 관리 모드 분리 | 필수 | 동기 I/O 혼용·권한 경계 |
 | React·TypeScript·Vite | 유지; PWA는 설치·정적 캐시에 한정 | 필수 | Python+JS 두 생태계 관리 |
-| Docker·GitHub Actions·Render | GitHub Actions는 MVP; Docker(사전 승인 필요)·Render는 공개 데모(향후), 공개 조회 이미지 최소화 | 배포 필수 | 이미지 비대화·콜드 스타트·검사 누락 |
-| pg_dump·pg_restore·로컬 스케줄러 | 유지; UI 수동 실행은 동일 함수 재사용 | 운영 필수 | PC 종료·불완전 파일·복원 미검증 |
+| Docker·GitHub Actions | GitHub Actions는 MVP 검증; Docker는 로컬 PostgreSQL 구동용(사전 승인 필요); 배포는 범위 제외 | 필수 | 검사 누락·skip 통과·로컬 볼륨 관리 |
+| pg_dump·pg_restore·로컬 스케줄러 | 유지; UI 수동 실행은 동일 함수 재사용 | 필수 | PC 종료·불완전 파일·복원 미검증 |
 | 전용 그래프 UI·검색 확장·외부 추적 | 실제 사용성·성능 문제 발생 시 도입 | 선택 | 프런트 복잡도·저장 공간·원문 외부 전송 |
 
 ## 2. Python과 함수형 처리
@@ -45,7 +45,7 @@ Part B: brief → pin_contract_and_snapshot → retrieve/compare → draft → v
 
 파싱 함수에 DB 연결을 전달하거나 validator 안에서 LLM을 재호출하지 않습니다. 재시도와 수정 호출은 조립 계층에서 보이도록 둡니다. 업무 실패는 `ValidationResult`, `Skipped`, `NeedsReview`처럼 분류된 결과로 반환하고 인프라 오류는 명시적 예외로 전달합니다. 파일 경로·현재 시각·실행 ID는 실행 경계에서 결정합니다.
 
-설정은 pydantic-settings로 실행 모드에 맞춰 검증합니다. `public_demo`에 LLM 키가 없다는 이유로 시작을 막아서는 안 되며, `local_admin`에서 선택한 공급자만 검증해야 합니다. `.env` 로딩은 pydantic-settings에 모으고 별도의 dotenv 로딩이 중복으로 환경변수를 덮어쓰지 않도록 합니다.
+설정은 pydantic-settings로 검증합니다. 실행 모드는 `local_admin` 하나이며, 선택한 공급자의 키만 검증하고 다른 공급자 키가 없다는 이유로 시작을 막지 않습니다. `.env` 로딩은 pydantic-settings에 모으고 별도의 dotenv 로딩이 중복으로 환경변수를 덮어쓰지 않도록 합니다.
 
 ## 3. Crawler: requests와 BeautifulSoup4
 
@@ -53,9 +53,9 @@ Part B: brief → pin_contract_and_snapshot → retrieve/compare → draft → v
 
 필수 저장 정보는 기사 키·정규 URL·제목·원문·발행 시각·수정 시각(있을 때)·수집 시각·원문 해시·정규화 버전입니다. 본문 offset 기준 텍스트를 고정하고 기사 수정 시 새 버전을 만듭니다. 발행 시각을 모르면 수집 시각으로 대체하지 않습니다.
 
-원문 없는 제목·이미지 설명을 완전한 기사로 처리하지 않습니다. 빈 페이지·반복 링크·최대 페이지로 순회를 종료하고 HTTP 오류와 본문 파싱 오류를 구별합니다. 고정 HTML fixture로 출처별 파서 회귀 검사를 합니다. 수집·공개 재배포의 허용 범위를 출처별로 확인하고 포트폴리오 공개 화면에는 허용 범위의 인용·출처 링크를 제공합니다.
+원문 없는 제목·이미지 설명을 완전한 기사로 처리하지 않습니다. 빈 페이지·반복 링크·최대 페이지로 순회를 종료하고 HTTP 오류와 본문 파싱 오류를 구별합니다. 고정 HTML fixture로 출처별 파서 회귀 검사를 합니다. 수집·재배포의 허용 범위를 출처별로 확인하고 포트폴리오 시연 화면에는 허용 범위의 인용·출처 링크를 제공합니다.
 
-Playwright 기반 수집은 JS 렌더링이 필수이고 허용된 출처에서만 별도 검토합니다. 현재 정적 HTML 수집에 브라우저 자동화를 추가하는 것은 운영 부담이 더 큽니다.
+Playwright 기반 수집은 JS 렌더링이 필수이고 허용된 출처에서만 별도 검토합니다. 현재 정적 HTML 수집에 브라우저 자동화를 추가하는 것은 관리 부담이 더 큽니다.
 
 ## 4. 가장 중요한 기술: 뉴스 분석 데이터 계약
 
@@ -99,25 +99,25 @@ Agent는 질문을 좁히고 필요한 도구를 선택하며 충분하지 않�
 
 Part A는 원문 version/hash 목록인 corpus manifest·추출/적재 batch·코드/모델/프롬프트를 고정합니다. Part B의 재개 계약은 `analysis_contract_version`, `ontology_version`, `kg_snapshot_id`, brief 해시, 코드·프롬프트·모델 버전을 함께 고정합니다. checkpoint에는 큰 원문·보고서 사본을 매번 넣지 않고 그 버전의 정본 ID를 넣습니다. 체크포인트에 참조된 정본을 먼저 삭제하면 재개가 깨지므로 삭제 정책도 함께 관리합니다. 같은 thread의 동시 재개를 job lease와 실행 토큰으로 차단하고, lease가 만료된 이전 Worker의 늦은 완료 쓰기는 현재 토큰 비교로 거부합니다.
 
-## 7. PostgreSQL(로컬 정본, 공개 데모는 Supabase)과 FK 없는 무결성
+## 7. PostgreSQL(로컬 정본)과 FK 없는 무결성
 
-선택 검색을 위해 vector extension과 명시적 embedding 테이블을 추가할 수 있습니다. LangChain embedding adapter로 벡터를 만들고 psycopg SQL/custom retriever로 조회합니다. 자동 FK·관리 테이블을 만드는 wrapper는 검토 전 도입하지 않습니다. 체크포인트·원문·vector가 같은 Free 용량을 사용하므로 profile별 행·인덱스·복원 의존성을 함께 측정합니다. product default로 외부 Chroma/FAISS 서비스를 추가하지 않습니다.
+선택 검색을 위해 vector extension과 명시적 embedding 테이블을 추가할 수 있습니다. LangChain embedding adapter로 벡터를 만들고 psycopg SQL/custom retriever로 조회합니다. 자동 FK·관리 테이블을 만드는 wrapper는 검토 전 도입하지 않습니다. 체크포인트·원문·vector가 같은 로컬 디스크 용량을 사용하므로 profile별 행·인덱스·복원 의존성을 함께 측정합니다. product default로 외부 Chroma/FAISS 서비스를 추가하지 않습니다.
 
-MVP는 로컬 PostgreSQL을 쓰고, 공개 데모(향후)의 Supabase는 관리형 PostgreSQL 저장소로만 사용합니다. 현재 Auth·Storage·Realtime까지 도입할 근거는 약하며 프런트는 FastAPI만 호출합니다. psycopg 3와 명시적 SQL이 PK·인덱스·트랜잭션을 설명하기 쉽고 현재 함수 중심 설계에 적합합니다. SQLAlchemy ORM은 필수로 추가하지 않습니다.
+저장소는 로컬 PostgreSQL 하나만 사용합니다. 현재 Auth·Storage·Realtime까지 도입할 근거는 약하며 프런트는 FastAPI만 호출합니다. psycopg 3와 명시적 SQL이 PK·인덱스·트랜잭션을 설명하기 쉽고 현재 함수 중심 설계에 적합합니다. SQLAlchemy ORM은 필수로 추가하지 않습니다.
 
 FK 미사용은 구현 부담을 DB에서 프로그램으로 옮기는 선택입니다. 저장 함수의 공통 부모 행 잠금·참조 검사·상태 전이를 모든 API·CLI·Worker에 적용해야 합니다. 관계 없는 `exists` 조회와 나중의 insert를 분리하면 경합이 생길 수 있습니다. 신규 부모 insert 경쟁은 고유 인덱스와 충돌 후 재조회로 처리합니다. deadlock은 일정한 잠금 순서와 제한된 재시도로 관리합니다.
 
-업무 transaction은 짧게 유지합니다. LLM·HTTP 응답을 기다리는 동안 row lock이나 DB 연결을 점유하지 않습니다. psycopg connection context의 commit/rollback을 명시적으로 사용하고 작은 connection pool로 시작합니다. 로컬 Worker·관리 API·체크포인터의 합산 연결 수를 관리합니다. 공개 데모(향후)에서는 앱 pool과 Supabase pooler의 역할이 다르며 Render 연결도 합산합니다. [psycopg pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)
+업무 transaction은 짧게 유지합니다. LLM·HTTP 응답을 기다리는 동안 row lock이나 DB 연결을 점유하지 않습니다. psycopg connection context의 commit/rollback을 명시적으로 사용하고 작은 connection pool로 시작합니다. 로컬 Worker·관리 API·체크포인터의 합산 연결 수를 관리합니다. [psycopg pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)
 
 작업 상태와 보고서 상태는 분리합니다. 작업은 queued/running/waiting_review/waiting_part_a/completed/failed/cancelled, 보고서 버전은 draft/needs_revision/approved/published/withdrawn으로 관리합니다(정본: [README 단계명·상태값](../README.md)). 코드에서 허용 전이를 검사하고 중복 요청 키·보고서 content_hash·인용 manifest를 승인에 묶습니다. `published` 포인터 갱신은 PostgreSQL의 한 트랜잭션으로 처리하며 독자에게 서로 다른 버전의 본문·인용·다운로드가 섞이지 않도록 `report_version_id`를 응답과 다운로드에 고정합니다.
 
 필수 인덱스는 기사 식별·원문 버전·프로젝트/상태/생성시각별 작업·참조 ID입니다. 사용하지 않는 JSONB 전체 GIN 인덱스를 미리 추가하지 않습니다. 키워드는 초기 ILIKE와 구조화 필터로 시작하고 느려지면 `pg_trgm` GIN을 측정합니다. 이는 임베딩이 아니라 문자 기반 인덱스이며 짧은 검색어·한국어 표현별 효율을 확인해야 합니다. [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)
 
-로컬 정본은 디스크 여유로 관리합니다. 공개 데모(향후) export는 Supabase 공식 Free 제공 DB 크기 500MB를 예산 기준으로 보고 원문 버전·인덱스·추출 결과·체크포인트를 합산합니다. 실제 disk 할당과 요금제 DB 크기 지표는 구분해서 모니터링합니다. 예를 들어 본문 20KB×5,000건은 단일 본문만 약 100MB인 계산이며 중간 결과와 인덱스를 포함한 실측 용량이 아닙니다. checkpoint는 작은 표본에서 먼저 측정해야 합니다. [Supabase 요금제](https://supabase.com/pricing)
+로컬 정본은 디스크 여유로 관리합니다. 원문 버전·인덱스·추출 결과·체크포인트·그래프 테이블의 용량을 합산해 측정하고 디스크 여유를 모니터링합니다. 예를 들어 본문 20KB×5,000건은 단일 본문만 약 100MB인 계산이며 중간 결과와 인덱스를 포함한 실측 용량이 아닙니다. checkpoint는 작은 표본에서 먼저 측정해야 합니다.
 
 ## 8. 그래프 저장: PostgreSQL 테이블 (Neo4j 보류, 2026-11-17)
 
-> 2026-11-17 결정: MVP는 별도 그래프 DB(Neo4j Community·AuraDB)를 쓰지 않고 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 공개 데모(향후)도 Supabase 한 곳에 export합니다. 상세와 재도입 조건은 [README 그래프 저장 방침](../README.md)에 있습니다.
+> 2026-11-17 결정: MVP는 별도 그래프 DB(Neo4j Community·AuraDB)를 쓰지 않고 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 상세와 재도입 조건은 [README 그래프 저장 방침](../README.md)에 있습니다.
 
 기본 검색·기사 목록은 PostgreSQL만으로 충분합니다. 그래프의 역할은 “같은 이슈에 연결된 여러 기업·업종·보도 근거”를 탐색하는 관계 질의입니다. 이 질의는 지식그래프 **모델**이 필요하다는 근거이지 별도 그래프 **DB**가 필요하다는 근거는 아닙니다.
 
@@ -129,17 +129,16 @@ Part A의 `kg_snapshot_id`는 DB의 물리 복사를 뜻하지 않습니다. Pos
 
 Part A가 적재 완료·참조·근거 대조를 통과한 snapshot만 ready로 발행하고 Part B는 ready snapshot만 읽습니다. 보고서 도구가 최신 그래프 전체를 조회해 과거 snapshot 밖 근거를 섞지 않도록 snapshot 필터를 공통 적용합니다. Part B에 필요한 근거가 없으면 A 재구축 요청 또는 한계 표시로 처리하며 자체 추출·KG 쓰기는 하지 않습니다. 이미 공개한 보고서의 출처 ID가 바뀌지 않아야 합니다.
 
-**Neo4j 재도입 조건(측정으로 확인될 때만):** (a) 위 핵심 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 재도입해도 PostgreSQL이 정본이고 Neo4j는 재구축 가능한 파생 저장소입니다. 공개 데모의 그래프 행 수는 Supabase Free 500MB 예산(7절)에 포함해 측정합니다.
-
+**Neo4j 재도입 조건(측정으로 확인될 때만):** (a) 위 핵심 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 재도입해도 PostgreSQL이 정본이고 Neo4j는 재구축 가능한 파생 저장소입니다.
 ## 9. FastAPI와 로컬 Worker
 
-단일 저장소에서 실행 진입점을 분리합니다: 공개 조회 앱, 로컬 관리 앱, 로컬 Worker, 백업 CLI. 공개 앱 시작 경로에서는 모델 초기화·LangGraph setup·작업 큐 처리·마이그레이션을 import 부작용으로 실행하지 않습니다. 의존성은 core/api와 processing 그룹으로 나누고 Render 이미지에는 조회에 필요한 부분만 설치합니다.
+단일 저장소에서 실행 진입점을 분리합니다: 로컬 관리 앱(API·화면), 로컬 Worker, 백업 CLI. 시작 경로에서는 모델 초기화·LangGraph setup·작업 큐 처리·마이그레이션을 import 부작용으로 실행하지 않습니다. 의존성은 core/api와 processing 그룹으로 나눕니다.
 
 동기 psycopg를 쓴다면 우선 FastAPI의 일반 `def` endpoint와 맞춥니다. `async def` 안에서 동기 DB 호출을 직접 실행해 event loop를 막지 않습니다. 비동기로 옮길 때는 DB·드라이버·checkpoint까지 경로를 맞춥니다. [FastAPI 동기·비동기](https://fastapi.tiangolo.com/async/)
 
 Worker는 PostgreSQL queue와 lease·heartbeat로 충분합니다. 작업 선점에 row lock·SKIP LOCKED를 사용하고 종료 후 재실행을 고려합니다. Redis·Celery·Kafka는 로컬 단일 Worker 규모에서 필수 아닙니다. 중지 요청은 안전한 단위 사이에서 확인하고 미응답 프로세스는 lease 만료 후 회수합니다.
 
-공개 앱은 읽기 전용 DB 역할과 demo project 범위, 제한된 pagination·쿼리 시간·최대 탐색 깊이를 적용합니다. 조회 실패를 실제 이슈가 없다는 빈 결과로 표시하지 않습니다. 운영 health와 외부 DB 상태는 구분합니다. 인증·삭제·복원 기능은 local_admin에만 존재해야 합니다.
+관리 API에도 제한된 pagination·쿼리 시간·최대 탐색 깊이를 적용합니다. 조회 실패를 실제 이슈가 없다는 빈 결과로 표시하지 않습니다. 상태 점검(health)과 외부 DB 상태는 구분합니다. 인증·삭제·복원 기능은 `local_admin` 구현에만 둡니다.
 
 ## 10. React PWA
 
@@ -147,31 +146,27 @@ React·TypeScript·Vite는 표·필터·타임라인·후보 비교·단계별 �
 
 graph UI는 선택 항목입니다. 이슈 중심 목록·타임라인·근거 패널로 먼저 효용을 검증하고 관계 탐색이 필요할 때 Cytoscape.js 같은 전용 라이브러리를 비교합니다. 선택 시 대량 노드 처리보다 소수 관계의 가독성·선택·근거 연결을 우선합니다.
 
-주 화면은 보고서 목록→본문→문장별 근거 패널→동일 버전 Markdown입니다. 타임라인·그래프는 보고서의 설명을 돕는 보조 화면입니다. 초안 미리보기는 local_admin에만 제공하고 본문 Markdown은 허용된 렌더링·링크 정책으로 처리합니다. 기사 원문이나 모델 출력에 포함된 HTML·명령문을 실행하지 않습니다.
+주 화면은 보고서 목록→본문→문장별 근거 패널→동일 버전 Markdown입니다. 타임라인·그래프는 보고서의 설명을 돕는 보조 화면입니다. 초안 미리보기는 로컬 관리 화면에만 제공하고 본문 Markdown은 허용된 렌더링·링크 정책으로 처리합니다. 기사 원문이나 모델 출력에 포함된 HTML·명령문을 실행하지 않습니다.
 
-Service Worker는 정적 파일만 캐시하고 API·관리 데이터·비밀값은 캐시하지 않습니다. 설치된 앱도 DB가 휴면이면 라이브 데이터를 읽을 수 없습니다. 오프라인에서는 입력 편집 손실 방지와 연결 안내만 제공하고 승인·삭제·재적재 요청을 큐에 쌓지 않습니다. API 계약 변경 시 업데이트 안내가 필요합니다.
+Service Worker는 정적 파일만 캐시하고 API·관리 데이터·비밀값은 캐시하지 않습니다. 설치된 앱도 로컬 DB가 중지되면 라이브 데이터를 읽을 수 없습니다. 오프라인에서는 입력 편집 손실 방지와 연결 안내만 제공하고 승인·삭제·재적재 요청을 큐에 쌓지 않습니다. API 계약 변경 시 업데이트 안내가 필요합니다.
 
-로컬 관리에서는 HttpOnly 세션·CSRF와 서버 인증을 적용하고 공개 빌드에는 관리 라우트를 숨기는 것에 더해 API 미등록을 적용합니다. 비밀값을 VITE_* 환경변수로 전달하지 않습니다. 같은 origin 배포는 CORS·인증 경계를 단순하게 합니다.
+로컬 관리 화면에는 HttpOnly 세션·CSRF와 서버 인증을 적용합니다. 비밀값을 VITE_* 환경변수로 전달하지 않습니다. 같은 origin 구성은 CORS·인증 경계를 단순하게 합니다.
 
-## 11. Render·GitHub·Docker
+## 11. GitHub·Docker (배포 제외)
 
-MVP는 GitHub 형상관리·Actions 검증까지만 구성합니다. 이하 Render 내용은 공개 데모(향후) 기준입니다. Render Free는 공개 조회 데모에 적합하고 생성 작업에는 맞지 않습니다. 15분 무요청 시 휴면하며 재시작·휴면 때 로컬 파일 변경분이 사라집니다. 읽기 API의 DB 오류·기동 지연·재시도 UI를 준비합니다. [Render Free](https://render.com/docs/free)
+MVP는 GitHub 형상관리·Actions 검증까지만 구성합니다. 배포(Render 등)는 범위에서 제외하며 공개 데모는 비목표입니다.
 
-Docker 다단계 빌드에서 React 정적 파일을 만들고 최종 이미지에는 최소 Python API·정적 파일만 남깁니다. 공개 서버에는 Ollama·크롤러 브라우저·모델 키가 필요 없습니다. 처음에는 단일 Uvicorn 프로세스로 메모리와 응답을 측정하고 worker 수를 늘려 메모리를 불필요하게 복제하지 않습니다.
-
-GitHub PR·main 검사 후 Render의 After CI Checks Pass로 배포합니다. CI는 Python·React·PWA·공개 쓰기 차단을 확인하고 운영 DB를 변경하지 않습니다. 필수 검사가 skip돼 통과하는 빈 workflow는 금지합니다. CI 성공은 Render 빌드·기동·조회 성공과 다르므로 배포 후 커밋 SHA·검색·근거 조회를 확인합니다.
+GitHub PR·main에서 CI가 Python·React·PWA 검사와 계약 호환성·비밀값 유출 검사를 수행하며 로컬 정본 DB를 변경하지 않습니다. 필수 검사가 skip돼 통과하는 빈 workflow는 금지합니다.
 
 ## 12. 백업·복원·무료 서비스 장애
 
-pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저장하고 로컬 영속 경로와 별도 저장소에 보관합니다. 로컬 작업 스케줄러는 PC가 켜져 있어야 하므로 누락 실행과 마지막 성공 시각을 확인합니다. GitHub Actions artifact나 Render 디스크를 유일한 백업으로 사용하지 않습니다.
+pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저장하고 로컬 영속 경로와 별도 저장소에 보관합니다. 로컬 작업 스케줄러는 PC가 켜져 있어야 하므로 누락 실행과 마지막 성공 시각을 확인합니다. GitHub Actions artifact를 유일한 백업으로 사용하지 않습니다.
 
-관리 화면의 백업·복원 기능은 후속 구현에서 CLI와 같은 함수를 호출하게 하고 목록·실행 이력은 로컬에서도 읽을 수 있어야 합니다. 대상 PostgreSQL이 접속 불가한 상태에서는 백업 실행이 실패하므로 DB 복구와 dump 복원을 구분합니다. 복원은 격리 검증 → 대상 확인 → 현재 상태 추가 백업 → Worker 정지 → 복원 → 참조 검사(그래프 테이블 포함) 순서입니다. 백업 대상은 로컬 PostgreSQL(정본)이며 Supabase는 로컬에서 재export하므로 백업하지 않습니다.
-
-(공개 데모·향후) Supabase의 7일 저활동 정책은 즉시 삭제가 아닌 일시 중지이며 현재 공식 재개 기간은 중지 후 1년입니다. 이 경우 Dashboard Resume를 먼저 수행하며 dump를 자동 덮어쓰지 않습니다. 모든 접속 실패를 휴면으로 판정하지 않습니다. [휴면 정책](https://supabase.com/docs/guides/platform/free-project-pausing)
+관리 화면의 백업·복원 기능은 후속 구현에서 CLI와 같은 함수를 호출하게 하고 목록·실행 이력은 로컬에서도 읽을 수 있어야 합니다. 대상 PostgreSQL이 접속 불가한 상태에서는 백업 실행이 실패하므로 DB 복구와 dump 복원을 구분합니다. 복원은 격리 검증 → 대상 확인 → 현재 상태 추가 백업 → Worker 정지 → 복원 → 참조 검사(그래프 테이블 포함) 순서입니다. 백업 대상은 로컬 PostgreSQL(정본)입니다.
 
 백업은 목록 확인만으로 완료하지 않고 격리 DB에 실제 복원해야 합니다. checkpoint 재개는 대응 코드·schema 버전과 맞춰 검증합니다. 그래프 테이블은 같은 dump에 포함되어 시점이 일치하며, manifest 대조 실패 시를 위한 재구축 경로는 유지합니다.
 
-개발 초기화는 조회 차단/공개 보고서 철회→신규 작업 차단→실행 토큰 무효화·Worker 종료 확인→checkpoint 정리→관련 결과/인용/비공유 그래프 삭제→Part A 계약 삭제→참조 검사 순서로 설계합니다. 장시간 DB row lock을 잡은 채 Worker 종료를 기다리지 않고 영속 reset 작업과 프로젝트 fence 상태를 사용합니다. 독립 저장소 사이 단계별 실패를 기록해 재개하며, 완료 전까지 해당 범위의 재생성을 시작하지 않습니다. 원문·감사·백업 이력과 다른 보고서가 참조하는 공유 근거는 보존합니다.
+Part A 초기화는 보고서 공개 포인터 보류/철회→신규 작업 차단→실행 토큰 무효화·Worker 종료 확인→checkpoint 정리→관련 결과/인용/비공유 그래프 삭제→Part A 계약 삭제→참조 검사 순서로 설계합니다. 장시간 DB row lock을 잡은 채 Worker 종료를 기다리지 않고 영속 reset 작업과 프로젝트 fence 상태를 사용합니다. 독립 저장소 사이 단계별 실패를 기록해 재개하며, 완료 전까지 해당 범위의 재생성을 시작하지 않습니다. 원문·감사·백업 이력과 다른 보고서가 참조하는 공유 근거는 보존합니다.
 
 ## 13. 검증·관측·포트폴리오 증거
 
@@ -184,8 +179,8 @@ pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저�
 | 근거 | 반복 인용·문단 offset·원문 수정 후 이전 근거 |
 | 무결성 | 부모 삭제와 자식 생성 경합·고유키 충돌·작업 상태 전이 |
 | 재개 | LLM 직후 중단·그래프 반영 직후 중단·승인 후보 변경 |
-| 운영 | DB 접속 실패·중지 후 재개·로컬 PC 종료·dump 복원 |
-| 공개 화면 | write API 미등록·API 비캐시·오류와 빈 결과 구분 |
+| 백업·복구 | DB 접속 실패·중지 후 재개·로컬 PC 종료·dump 복원 |
+| 관리 화면 | 인증 없는 쓰기 요청 거부·API 비캐시·오류와 빈 결과 구분 |
 | 보고서 | 승인 해시 변경·초안 비공개·본문/인용/다운로드 동일 버전·지원 안 되는 질문 |
 | 초기화 | 늦게 끝난 Worker 쓰기 거부·checkpoint 참조 정리·공유 근거 보존·철회 후 공개 차단 |
 
@@ -199,16 +194,16 @@ pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저�
 
 | 공백 | 내용 | 조치 |
 |---|---|---|
-| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이나 Supabase 프로젝트에서 `pg_available_extensions` 조회 결과 0행(2026-11-13) → 공개 데모는 pg_trgm 유지, 로컬 PostgreSQL은 별도 선택. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 관리형 DB에서 부적합(로컬 PostgreSQL에서만 선택 가능). kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
+| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이나 Supabase 프로젝트에서 `pg_available_extensions` 조회 결과 0행(2026-11-13) → 로컬 PostgreSQL에서 설치 가능 여부를 별도로 확인합니다. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 로컬 PostgreSQL에서만 선택 가능. kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
 | 한국어 평가 | 금융 뉴스용 공개 한국어 NER·관계·이벤트 데이터셋을 찾지 못함 | 자체 20~40건 평가셋이 유일한 근거. 일정에 라벨링 시간 포함 |
 | 본문 추출 | requests+BS4만으로 출처별 파서를 직접 유지 | trafilatura와 고정 HTML로 비교 후 채택 판단 |
 | 로컬 Neo4j Community | (2026-11-17 보류) GPLv3, 사용자 DB 1개, dump는 서버 정지 상태에서만 가능 | 재도입 시에만 해당. 현재 그래프는 PostgreSQL dump에 포함 |
 | 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: 2026.07.1 Community), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
-| 환경 분리 | 로컬/공개 연결 프로필, 공개용 export 단계가 스택·환경변수에 미반영 | 실행 모드 `APP_MODE`(`local_admin`/`public_demo`)는 README·ci-cd에 이미 있음. 남은 것: 로컬 PostgreSQL 연결값을 `local_admin` 프로필에 명시하고 공개용 export 단계(manifest·행 상한 검사, 그래프 테이블 포함)를 설정 계약에 추가 |
+| 환경 설정 | 로컬 PostgreSQL 연결 프로필이 스택·환경변수에 명시되지 않음 | 실행 모드는 `local_admin` 하나. 남은 것: PG* 환경변수 기반 로컬 연결값을 설정 계약에 명시 |
 | 중복 기사 | 전재·근접 중복 판정 도구 미지정 | 후보: datasketch(MinHash-LSH, MIT는 2차 자료 기준), text-dedup(NEWS-COPY 벤치마크 보고), Gaoya(Rust, MIT). 뉴스 근접 중복 기준 예시는 trigram Jaccard ≥ 0.8. 임계값은 자체 평가셋으로 결정 |
 | 그래프 라이브러리 | neo4j-graphrag-python: 2026-11-13 도입 결정 → 2026-11-17 Neo4j 제외로 **보류** | Neo4j 재도입(8절 조건 a·b) 시 다시 판단([source-audit §3-1](12-source-audit[감사기록].md)) |
 | 버전 고정 | langgraph-checkpoint-postgres 3.1.1(미러 확인), neo4j-graphrag 1.14.1/1.18.0 상충(보류 중이므로 해당 없음) | 첫 통합 시 lock으로 확정 |
-| Windows 운영 | 로컬 스케줄러·pg_dump 클라이언트·UTF-8 경로 동작은 미검증 | 첫 백업 스크립트 구현 시 실측 |
+| Windows 환경 | 로컬 스케줄러·pg_dump 클라이언트·UTF-8 경로 동작은 미검증 | 첫 백업 스크립트 구현 시 실측 |
 
 (2026-11-17) Neo4j는 보류되어 버전 확인 대상에서 제외합니다. 재도입 시 그 시점의 릴리스를 확인합니다.
 
@@ -218,9 +213,9 @@ pg_dump custom format으로 newscontext와 langgraph를 같은 snapshot에 저�
 2. Crawler·원문 버전·논리 참조 저장을 구현합니다.
 3. 기본 LLM 공급자 하나에서 Part A 분석 계약·KG snapshot과 Part B 보고서 최소 경로를 완성합니다.
 4. 로컬 PostgreSQL checkpoint·중단/재개·그래프 테이블 멱등 적재와 핵심 그래프 질의의 SQL 응답 시간을 검증합니다.
-5. 공개 조회 API와 PWA로 보고서→주장→원문 근거→동일 버전 Markdown 경로를 시연합니다.
-6. 로컬 관리자·삭제 재생성·백업 복원·CI/CD를 연결합니다.
+5. 관리 API와 PWA 화면으로 보고서→주장→원문 근거→동일 버전 Markdown 경로를 로컬에서 시연합니다.
+6. 로컬 관리 기능(삭제·재생성·백업 복원)과 CI 검증을 연결합니다.
 
 금리 변경은 경제 이슈 계약을 검증하는 예시 중 하나입니다. 구현 착수 시 계약에 지원하는 질문·미지원 질문과 보고서 절별 완료 기준을 명시하고 샘플 보고서부터 검증합니다. 관리자 백업·복원·분석 Agent를 포함한 모든 기능은 현재 설계이며 실제 구현이 아닙니다. 무료 서비스 접근성·LLM 모델 가용성·패키지 호환성은 첫 통합 실험에서 다시 확인합니다.
 
-완료된 포트폴리오는 서비스 URL뿐 아니라 아키텍처·실제 평가 보고서·실패 사례·복구 시연·배포 이력으로 설명합니다. 특히 근거 기반 추출, FK 없이 관리한 무결성, 중단 복구, 개발 초기화, 조회용 그래프 재구축을 설계 판단과 실험 결과로 연결하는 것이 핵심입니다.
+완료된 포트폴리오는 로컬 구현 기준으로 아키텍처·실제 평가 보고서·실패 사례·복구 시연·검증 이력으로 설명합니다. 특히 근거 기반 추출, FK 없이 관리한 무결성, 중단 복구, Part A 초기화, 조회용 그래프 재구축을 설계 판단과 실험 결과로 연결하는 것이 핵심입니다.

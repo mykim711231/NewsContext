@@ -2,34 +2,26 @@
 
 기획 단계의 목표 호출 흐름입니다. 함수 이름과 API는 구현 계약 초안이며, 대단위 흐름에서 하위 함수 호출로 내려가도록 구성했습니다. Mermaid를 지원하는 Markdown 뷰어에서 확인할 수 있습니다.
 
-최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 공개 사용자는 보고서를 조회하고 생성·재작성은 로컬 관리자와 Worker가 수행합니다.
+최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻하며, 외부 노출은 범위에서 제외했습니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
 
-> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md), 2026-11-17 Neo4j 제외 결정). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다. `Supabase 공개 사본`과 `Render`는 공개 데모(향후) 구성이며, 공개용 export 단계가 로컬 정본에서 선별 적재합니다.
-
-공개 데모(향후)도 그래프를 Supabase PostgreSQL의 그래프 테이블에 두며 AuraDB는 쓰지 않습니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 개발 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
+> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md), 2026-11-17 Neo4j 제외 결정). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
+그래프는 로컬 PostgreSQL의 그래프 테이블에 두며 AuraDB 등 별도 그래프 DB는 쓰지 않습니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
 
 아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](11-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
 
-배포 모드는 로컬 관리(`local_admin`, MVP)와 공개 조회 데모(`public_demo`, 향후)로 나눕니다. 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker에서만 실행합니다. 공개 데모의 Render에서는 PWA 정적 파일과 읽기 전용 FastAPI만 제공하고 생성·변경 API를 등록하지 않습니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
+실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. 공개 데모(`public_demo`, Render·Supabase·공개 export·공개 조회 API)는 2026-12-03 범위에서 제외했으며, 필요해지면 별도 결정으로 재도입합니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
 
 ```mermaid
 sequenceDiagram
-    actor Visitor as 공개 방문자
-    participant Render as Render PWA·조회 API (향후)
-    participant Pub as Supabase Free 공개 사본 (향후)
     participant Local as 로컬 관리자·Worker
     participant DB as 로컬 PostgreSQL 정본·그래프 테이블
     participant Backup as 로컬 예약 백업
     participant Disk as 로컬 영속 경로·별도 저장소
     Local->>DB: 원문·분석 계약·추출 결과·그래프 테이블·보고서·체크포인트 저장
-    Local->>Pub: 공개 범위 선별 export
-    Visitor->>Render: PWA 실행·데모 조회
-    Render->>Pub: 데모 범위 고정 읽기 쿼리
-    Render-->>Visitor: 공개 보고서·원문 근거·Markdown
     Backup->>DB: newscontext·langgraph 단일 snapshot dump
     DB-->>Backup: 백업 데이터
     Backup->>Disk: 정상 dump·별도 사본 보관
-    Note over Render,Disk: Render 로컬 디스크에 체크포인트·dump를 보관하지 않음. 백업 대상은 로컬 정본
+    Note over DB,Disk: 체크포인트·dump는 로컬 영속 경로에만 보관하며 백업 대상은 로컬 정본(그래프 테이블 포함)
 ```
 
 ## 1. 대단위: 뉴스 수집부터 심층 보고서 공개까지
@@ -47,9 +39,6 @@ sequenceDiagram
     participant A as Part A 온톨로지·KG 구축
     participant B as Part B 보고서 파이프라인
     participant KG as 로컬 PostgreSQL 그래프 테이블
-    participant Pub as Supabase 공개 사본 (향후)
-    participant Public as Render 공개 조회 API (향후)
-    actor Reader as 독자
     Admin->>API: 언론사·기간·페이지 범위 지정
     API->>DB: 수집 작업 등록
     Worker->>DB: 수집 작업 선점
@@ -86,13 +75,6 @@ sequenceDiagram
     API->>DB: approved 상태 저장
     Admin->>API: 승인 보고서 버전 공개
     API->>DB: published 포인터 원자적 변경
-    opt 공개 데모 (향후)
-        Worker->>Pub: published 버전·인용 원문 선별 export
-        Reader->>Public: 보고서 목록·상세 조회
-        Public->>Pub: 공개 버전·원문 인용만 조회
-        Pub-->>Public: 고정 report_version_id의 보고서·출처
-        Public-->>Reader: PWA 본문·근거·동일 버전 Markdown
-    end
 ```
 
 지원하지 않는 brief·미승인 계약·검증 실패·초안 상태는 공개로 진행하지 않습니다. 자료가 부족하면 분석 한계를 명시하거나 검토로 보류합니다. 이미 승인된 계약과 ready KG snapshot이 질문·기간을 지원하면 Part A를 반복하지 않고 Part B를 새 brief로 실행할 수 있습니다. Part A는 온톨로지·KG를 구축하는 단계이며 런타임 전문가 검색·팀 구성 기능을 뜻하지 않습니다.
@@ -138,7 +120,7 @@ Part A KG 구축에서 계약 밖 타입·관계가 발견되거나 Part B에서
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Operator as 운영자
+    actor Operator as 관리자
     participant CLI as 초기화 CLI
     participant Config as load_settings()
     participant Migration as apply_migrations()
@@ -232,7 +214,7 @@ sequenceDiagram
     else 본문 변경
         Save->>DB: 새 원문 버전 저장
         Save->>DB: latest_version_id 변경·재처리 필요 기록
-        Note over Save,DB: 이전 원문 보존. 그래프의 이전 주장은 정정 처리 작업에서 상태 갱신
+        Note over Save,DB: 이전 원문 보존. 그래프의 이전 주장은 정정 처리 작업이 상태 이벤트를 추가(append-only)해 대체
     end
     Save->>DB: COMMIT
     DB-->>Save: 저장 완료
@@ -351,7 +333,7 @@ sequenceDiagram
     Write->>DB: BEGIN
     Write->>DB: 현재 실행 토큰 확인
     Write->>DB: 고유 키로 Document·Entity·Event·Claim·Evidence 노드 upsert
-    Write->>DB: 관계 upsert·해당 기사 이전 주장 상태 갱신
+    Write->>DB: 관계 upsert·해당 기사 이전 주장에 상태 이벤트 추가
     Write->>DB: graph_batch 완료 기록
     alt DB 쓰기 오류 또는 토큰 불일치
         DB-->>Write: 오류
@@ -410,8 +392,8 @@ sequenceDiagram
     API-->>UI: 응답
     UI-->>User: 타임라인과 기사 연결
     User->>UI: 주장 근거 선택
-    UI->>API: GET /claims/{id}/evidence
-    API->>Query: get_claim_evidence(claim_id)
+    UI->>API: GET /claim-versions/{claim_version_id}/evidence
+    API->>Query: get_claim_evidence(claim_version_id)
     Query->>KG: Evidence·Document 참조 조회
     KG-->>Query: version_id·해시·offset·인용
     Query->>DB: 해당 원문 버전·URL 조회
@@ -472,12 +454,12 @@ sequenceDiagram
 
 검토 승인·거절은 6번 시퀀스로 연결됩니다. 중지 요청은 작업에 플래그를 기록하고 Worker가 안전한 처리 경계에서 확인합니다. 설정 조회는 비밀값을 반환하지 않습니다.
 
-## 10. 하위: 개발용 Part A 삭제 후 재작업
+## 10. 하위: Part A 삭제 후 재작업
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as 개발 관리자
+    actor Admin as 관리자
     participant API as 관리 API
     participant Reset as Part A 초기화 함수
     participant DB as 로컬 PostgreSQL
@@ -485,7 +467,7 @@ sequenceDiagram
     participant KG as 로컬 PostgreSQL 그래프 테이블
     participant Backup as 로컬 dump 백업
     Admin->>API: 삭제 대상·재생성 옵션으로 미리보기
-    API->>API: 관리자 인증·development 환경 확인
+    API->>API: 관리자 인증·로컬 실행 환경(local_admin) 확인
     API->>Reset: plan_part_a_reset(scope)
     Reset->>DB: 계약·온톨로지·KG snapshot·연결 작업/보고서/checkpoint 영향 조회
     Reset-->>Admin: 삭제 범위·공유 데이터 영향 표시
@@ -520,7 +502,7 @@ sequenceDiagram
     Reset-->>Admin: 초기화 결과·새 작업 ID
 ```
 
-삭제는 사전 dump 검증이 성공한 뒤에만 시작합니다([백업·복원](13-backup-restore[운영].md)). 삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
+삭제는 사전 dump 검증이 성공한 뒤에만 시작합니다([백업·복원](13-backup-restore[구현].md)). 삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
 
 범위 fence는 장시간 row lock과 다릅니다. Worker 종료·그래프 정리를 기다리는 동안 DB 트랜잭션을 열어두지 않습니다. 단계별로 짧게 잠금·상태를 확인하며 공개 포인터를 먼저 철회하고 삭제된 근거를 참조하는 보고서가 노출되지 않게 합니다. checkpoint는 지원되는 삭제 절차로 정리하고, 초기화 완료 전 늦게 도착한 작업 쓰기는 실행 토큰과 reset 세대로 거부합니다. 원문·감사 기록과 다른 보고서가 참조하는 공유 근거는 보존합니다.
 
@@ -547,7 +529,7 @@ sequenceDiagram
     alt 온라인
         PWA->>API: 작업·조회 데이터 요청 (캐시 제외)
         API-->>PWA: 최신 상태 (no-store)
-        opt local_admin 환경에서만 작업 등록
+        opt 로컬 관리 작업 등록
             PWA->>API: 인증된 실행 요청
             API-->>PWA: 작업 ID
             Worker->>Worker: 화면 종료와 독립적으로 작업 처리
@@ -572,7 +554,7 @@ sequenceDiagram
 
 ## 12. 하위: PostgreSQL 정본 정기 dump·별도 보관
 
-> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다. Supabase는 공개 데모(향후) export 대상이며 백업하지 않습니다([backup-restore](13-backup-restore[운영].md)).
+> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다. 외부 DB는 사용하지 않으므로 백업 대상이 아닙니다([backup-restore](13-backup-restore[구현].md)).
 
 ```mermaid
 sequenceDiagram
@@ -602,7 +584,7 @@ sequenceDiagram
     end
 ```
 
-월 1회 격리 DB에 실제 복원해 행 수·인덱스·논리 참조와 화면 조회를 확인합니다. 클라우드 백업과 별도로 보존하는 dump이며 실제 스케줄은 후속 구현 시 등록합니다.
+월 1회 격리 DB에 실제 복원해 행 수·인덱스·논리 참조와 화면 조회를 확인합니다. 위 정기 dump와 같은 방식으로 만든 사본을 대상으로 하며, 실제 스케줄은 후속 구현 시 등록합니다.
 
 ## 13. 하위: Part B 심층 리서치 보고서 생성·공개
 
@@ -617,9 +599,6 @@ sequenceDiagram
     participant DB as 로컬 PostgreSQL 원문·보고서·체크포인트
     participant KG as 로컬 PostgreSQL 그래프 테이블
     participant Check as 보고서 검증 함수
-    participant Pub as Supabase 공개 사본 (향후)
-    participant Render as 공개 PWA·조회 API (향후)
-    actor Reader as 독자
     Admin->>API: 질문·대상·기간·cutoff·계약·ready snapshot 지정
     API->>DB: research job 등록
     API-->>Admin: 작업 ID
@@ -644,18 +623,11 @@ sequenceDiagram
         Admin->>API: 승인 버전 공개
         API->>DB: published 포인터 변경
     end
-    opt 공개 데모 (향후)
-        Worker->>Pub: published 버전·인용 원문 선별 export
-        Reader->>Render: 공개 보고서 열람·Markdown 다운로드
-        Render->>Pub: published 포인터를 고정 report_version_id로 해석·해당 인용 조회
-        Pub-->>Render: 구조화 보고서·출처
-        Render-->>Reader: 보고서·근거 패널·고정 버전 Markdown 링크
-    end
 ```
 
-초안은 공개되지 않으며 배포 서버에서 LLM을 호출하지 않습니다. 재작성은 새 버전으로 처리하고 공개된 버전을 직접 덮어쓰지 않습니다. 결과가 불충분하면 한계를 표시하거나 공개를 보류합니다.
+초안은 공개되지 않으며 조회 경로에서 LLM을 호출하지 않습니다. 재작성은 새 버전으로 처리하고 공개된 버전을 직접 덮어쓰지 않습니다. 결과가 불충분하면 한계를 표시하거나 공개를 보류합니다.
 
-Part B는 KG를 추출·갱신하지 않습니다. 선택 snapshot에 근거가 부족하면 한계를 남기거나 별도 Part A 구축을 요청하고 그 결과는 새 보고서 작업에서 사용합니다. 독자가 조회한 `report_version_id`를 Markdown 링크에도 지정하여 조회 중 공개 포인터가 바뀌어도 본문·인용·다운로드가 같은 버전을 가리키게 합니다.
+Part B는 KG를 추출·갱신하지 않습니다. 선택 snapshot에 근거가 부족하면 한계를 남기거나 별도 Part A 구축을 요청하고 그 결과는 새 보고서 작업에서 사용합니다. PWA의 보고서 조회와 Markdown 다운로드 링크에도 `report_version_id`를 지정하여, 조회 중 published 포인터가 바뀌어도 본문·인용·다운로드가 같은 버전을 가리키게 합니다.
 
 ## 14. 하위: 조건부 임베딩 후보 검색
 
@@ -702,10 +674,10 @@ Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready sn
 | 7 적재·복구 | F09 | Part A 부분 실패·멱등성·ready snapshot 대조 |
 | 8 조회 | F10~F11 | 정확한 원문 버전·인용 추적 |
 | 9 관리자 | F10~F11 | 인증·허용 상태 변경·중복 방지·감사 기록 |
-| 10 개발 초기화 | F05·F08~F11 | 사전 dump 검증 실패 시 삭제 중단·승인 버전 삭제·연결 결과 정리·원문 보존·재생성 |
+| 10 Part A 초기화 | F05·F08~F11 | 사전 dump 검증 실패 시 삭제 중단·승인 버전 삭제·연결 결과 정리·원문 보존·재생성 |
 | 11 PWA | F11~F12 | 설치·오프라인 변경 차단·API 비캐시·업데이트·재접속 |
 | 12 dump 백업 | F12 | 성공 dump·별도 사본·보존·격리 복원 검증 |
 | 13 리서치 보고서 | F13·F10~F12 | 문장별 인용·상충·한계·검토·공개·버전별 다운로드 |
 | 14 임베딩 후보 | F14·F07·F13 | profile·차원·snapshot 필터·후보 검색 품질·의미 재검증 |
 
-공식 API 근거: [LangChain 모델](https://docs.langchain.com/oss/python/langchain/models), [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [interrupt와 재개](https://docs.langchain.com/oss/python/langgraph/interrupts). 실제 라이브러리 통합 검증과 구현은 후속 개발 단계에서 수행합니다.
+공식 API 근거: [LangChain 모델](https://docs.langchain.com/oss/python/langchain/models), [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [interrupt와 재개](https://docs.langchain.com/oss/python/langgraph/interrupts). 실제 라이브러리 통합 검증과 구현은 후속 구현 단계에서 수행합니다.
