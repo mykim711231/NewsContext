@@ -37,7 +37,7 @@ uv run python -m src.db.migrate_mariadb_to_postgres --dry-run   # 이관 완료,
 
 ## 함정 / 제약
 - `.env`, `.env.example`은 읽지도 고치지도 않는다.
-- PostgreSQL은 Docker(`newscontext-pg`, 볼륨 `newscontext-pgdata`, 127.0.0.1:5432)로 실행. 접속 정보는 gitignore된 `.env.local`.
+- PostgreSQL은 Docker(`newscontext-pg`, 볼륨 `newscontext-pgdata`, 127.0.0.1:5432)로 실행. 접속 정보는 gitignore된 `.env`(2026-12-07 정리). `.env.local`은 이전 호환용으로 보존.
 - Windows 콘솔(cp949)에서 이모지 출력이 깨지므로 `PYTHONUTF8=1`로 실행.
 - `create_tables --reset`은 `--confirm articles`와 (행이 있으면) `--force-nonempty` 필요.
 

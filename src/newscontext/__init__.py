@@ -1,1 +1,1 @@
-"""NewsContext offline foundation; production pipeline is not implemented yet."""
+"""NewsContext의 원문·근거·모델·실험 파이프라인 패키지. 전체 운영 시스템은 아직 미구현이다."""

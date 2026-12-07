@@ -1,6 +1,6 @@
 # 로컬 PostgreSQL (정본 저장소). 기존 컨테이너·볼륨 설정과 동일하게 구성.
-# 실행: docker compose --env-file .env.local up -d
-# 비밀번호는 저장소 밖(gitignore) .env.local 의 PGPASSWORD 를 사용한다.
+# 실행: docker compose --env-file .env up -d
+# 비밀번호는 저장소 밖(gitignore) .env 의 PGPASSWORD 를 사용한다.
 services:
   db:
     image: postgres:17
@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: newscontext
-      POSTGRES_PASSWORD: ${PGPASSWORD:?.env.local 에 PGPASSWORD 필요 (--env-file .env.local)}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?.env 에 PGPASSWORD 필요 (--env-file .env)}
     ports:
       - "127.0.0.1:5432:5432"   # 외부 접속 차단
     volumes:

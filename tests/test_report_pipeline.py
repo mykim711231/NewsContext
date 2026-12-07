@@ -1,0 +1,272 @@
+import copy
+import json
+
+import pytest
+from langchain_core.messages import AIMessage
+
+from newscontext.report_pipeline import (
+    SLOTS, Issue, Row, Source, Table, apply_patch, render_report, retrieve_candidates,
+    run_report, segment_sources, validate_table,
+)
+from newscontext.run_report import ReportCaller, load_sources
+
+
+SOURCES = (
+    Source(source_id="before", url="https://example.org/before", list_date="20250801",
+           content="장관은 다음달 발효될 예정이라고 말했다.\n장관은 협상을 긍정 평가했다.\n"),
+    Source(source_id="after", url="https://example.org/after", list_date="20250807",
+           content="7일 상호관세가 정식 시행됐다.\n이날 환율 종가는 1381.2원이다.\n"),
+)
+
+
+def empty_table():
+    """합성 빈 근거표를 만든다. 입력: 없음. 출력: 자료 부족 상태의 고정 8행 Table."""
+    return Table(rows=tuple(Row(row_id=key, status="insufficient", evidence_id=None,
+                               policy_scope="unspecified", reason="합성 원문에 자료 부족") for key in SLOTS))
+
+
+def changed(table, key, **updates):
+    """지정 행만 바꾼다. 입력: table 원본, key 행 ID, updates 변경 필드. 출력: 새 Table."""
+    return Table(rows=tuple(Row.model_validate(r.model_dump() | updates) if r.row_id == key else r
+                            for r in table.rows))
+
+
+def evidence():
+    """합성 원문을 검색용으로 준비한다. 입력: 없음. 출력: (구간 사전, 항목별 후보 사전)."""
+    segments = segment_sources(SOURCES)
+    return segments, retrieve_candidates(segments)
+
+
+def test_source_hash_span_and_candidate_followup():
+    """입력: 합성 원문. 출력: 없음. 원문 구간·버전 ID·후속 후보 포함을 검증한다."""
+    segments, candidates = evidence()
+    by_id = {s.source_id: s for s in SOURCES}
+    for item in segments.values():
+        assert by_id[item.source_id].content[item.start:item.end] == item.text
+    assert segments[candidates["observed"][0]].source_id == "after"
+    assert any(s.source_id == "before" for k,s in segments.items() if k in candidates["observed"])
+    altered = SOURCES[0].model_copy(update={"content": "다른 버전"})
+    assert set(segment_sources((altered,))).isdisjoint(segment_sources((SOURCES[0],)))
+
+
+def test_duplicate_source_rejected():
+    """입력: 중복 합성 원문. 출력: 없음. 중복 ID 거부를 검증한다."""
+    with pytest.raises(ValueError):
+        segment_sources((SOURCES[0], SOURCES[0]))
+
+
+def test_future_cannot_support_observed():
+    """입력: 예정 보도를 고른 표. 출력: 없음. 실제 시행 근거로 채택하지 못하는지 검증한다."""
+    segments, candidates = evidence()
+    key = next(k for k,s in segments.items() if "예정" in s.text)
+    table = changed(empty_table(), "observed", status="supported", evidence_id=key,
+                    policy_scope="reciprocal", time_quote="다음달")
+    assert "observed_support_requires_review" in {i.code for i in validate_table(table, segments, candidates)}
+
+
+@pytest.mark.parametrize("updates,code", [
+    ({"actor_quote": "없는 사람"}, "actor_not_in_context"),
+    ({"time_quote": "2025년 8월 1일"}, "time_not_in_context"),
+    ({"policy_scope": "automobile"}, "policy_scope_mismatch"),
+    ({"evidence_id": "made-up"}, "unknown_or_outside_candidates"),
+])
+def test_unsupported_fields(updates, code):
+    """입력: updates 잘못된 필드, code 기대 오류. 출력: 없음. 귀속·시점·범위·ID 오류를 검증한다."""
+    segments, candidates = evidence()
+    row = dict(status="supported", evidence_id=candidates["observed"][0],
+               time_quote="7일", policy_scope="reciprocal") | updates
+    table = changed(empty_table(), "observed", **row)
+    assert code in {i.code for i in validate_table(table, segments, candidates)}
+
+
+def test_patch_preserves_other_rows_and_fields():
+    """입력: 합성 표·부분 수정. 출력: 없음. 정상 값 보존·동일 값 허용·불법 변경 거부를 검증한다."""
+    table = empty_table()
+    issues = [Issue(row_id="notice", field="actor_quote", code="actor_required")]
+    payload = {"changes": [{"row_id": "notice", "updates": {"actor_quote": "장관"}}]}
+    updated = apply_patch(table, payload, issues)
+    assert updated.rows[0].actor_quote == "장관"
+    assert updated.rows[1:] == table.rows[1:]
+    echoed = {"changes": [{"row_id": "notice", "updates": {
+        "actor_quote": "장관", "evidence_id": None, "time_quote": ""}}]}
+    assert apply_patch(table, echoed, issues) == updated
+    for illegal in [
+        {"changes": [{"row_id": "order", "updates": {"actor_quote": "장관"}}]},
+        {"changes": [{"row_id": "notice", "updates": {"time_quote": "7일"}}]},
+        {"changes": [{"row_id": "notice", "updates": {"row_id": "order"}}]},
+    ]:
+        with pytest.raises(ValueError):
+            apply_patch(table, illegal, issues)
+
+
+def test_graph_repairs_only_bad_row_and_does_not_approve():
+    """입력: 합성 생성 함수. 출력: 없음. 오류 행 수정 후 검토 대기로 종료하는지 검증한다."""
+    segments, candidates = evidence()
+    future = next(k for k,s in segments.items() if "예정" in s.text)
+    initial = changed(empty_table(), "observed", status="supported", evidence_id=future,
+                      time_quote="다음달", policy_scope="reciprocal")
+    calls = []
+    def generate(request):
+        """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
+        calls.append(request["mode"])
+        if request["mode"] == "extract":
+            return initial.model_dump()
+        return {"changes": [{"row_id": "observed", "updates": {
+            "evidence_id": candidates["observed"][0], "time_quote": "7일"}}]}
+    result = run_report(generate, SOURCES)
+    assert calls == ["extract", "patch"]
+    assert result["state"]["status"] == "awaiting_human_review"
+    assert result["state"]["history"][0]["table"]["rows"][0] == result["state"]["table"]["rows"][0]
+    markdown = render_report(result, SOURCES)
+    assert "정식 시행됐다" in markdown and "의미 지지는 미검증" in markdown
+
+
+def test_no_change_and_regression_stop_early():
+    """입력: 무변경·다른 행 수정 응답. 출력: 없음. 조기 차단과 기존 표 보존을 검증한다."""
+    segments, candidates = evidence()
+    future = next(k for k,s in segments.items() if "예정" in s.text)
+    table = changed(empty_table(), "observed", status="supported", evidence_id=future,
+                    time_quote="다음달", policy_scope="reciprocal")
+    result = run_report(lambda r: table.model_dump() if r["mode"] == "extract" else {"changes": []}, SOURCES)
+    assert result["state"]["attempt"] == 2 and result["state"]["status"] == "blocked"
+    def malicious(request):
+        """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
+        if request["mode"] == "extract":
+            return table.model_dump()
+        return {"changes": [{"row_id": "agreement", "updates": {"reason": "다른 행 변경"}}]}
+    result = run_report(malicious, SOURCES)
+    assert result["state"]["status"] == "blocked"
+    assert result["state"]["table"] == table.model_dump(mode="json")
+
+
+def test_invalid_output_is_bounded_and_missing_table_renders():
+    """입력: 빈 모델 응답. 출력: 없음. 반복 상한과 생성 실패 표시를 검증한다."""
+    calls = []
+    def bad(request):
+        """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
+        calls.append(1)
+        return {}
+    result = run_report(bad, SOURCES, max_attempts=3)
+    assert len(calls) == 2 and result["state"]["status"] == "blocked"
+    assert "근거표 생성 실패" in render_report(result, SOURCES)
+
+
+def test_schema_failure_returns_actionable_field_path():
+    """입력: 잘못된 행 ID 응답. 출력: 없음. 필드 경로 피드백 후 재생성을 검증한다."""
+    requests = []
+    def model(request):
+        """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
+        requests.append(request)
+        if len(requests) == 1:
+            payload = empty_table().model_dump()
+            payload["rows"] = list(payload["rows"])
+            payload["rows"][0]["row_id"] = "evidence-id-instead-of-slot"
+            return payload
+        return empty_table().model_dump()
+    result = run_report(model, SOURCES)
+    assert "rows.0.row_id:literal_error" in requests[1]["issues"][0]["code"]
+    assert len(requests[1]["row_template"]) == 8
+    assert result["state"]["status"] == "awaiting_human_review"
+
+
+def test_loader_rejects_duplicate_and_hash_mismatch(tmp_path):
+    """입력: tmp_path 임시 폴더. 출력: 없음. 중복 ID와 파일 해시 불일치 거부를 검증한다."""
+    path = tmp_path / "sources.json"
+    item = dict(source_id="same", url="https://example.org", content="합성 본문")
+    path.write_text(json.dumps({"sources": [item, item]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="hash"):
+        load_sources(path, "invalid")
+    with pytest.raises(ValueError, match="duplicate"):
+        load_sources(path)
+
+
+def test_caller_reserves_before_io_and_caps_calls(tmp_path):
+    """입력: tmp_path 임시 폴더. 출력: 없음. 호출 전 예약 저장·호출/토큰 상한을 검증한다."""
+    class Model:
+        """모델 호출 테스트 대역. 입력: 테스트 요청. 출력: 정해진 응답 또는 의도한 예외."""
+        calls = 0
+        def invoke(self, messages):
+            """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 모의 응답 또는 테스트용 예외."""
+            assert json.loads((tmp_path/"calls.json").read_text())[0]["status"] == "reserved"
+            self.calls += 1
+            return AIMessage(content='{}')
+    model = Model()
+    caller = ReportCaller(model, tmp_path, "합성", max_calls=1)
+    request = {"mode": "extract"}
+    assert caller(request) == {}
+    with pytest.raises(ValueError, match="budget"):
+        caller(request)
+    assert model.calls == 1
+    caller = ReportCaller(model, tmp_path, "합성", token_budget=1)
+    with pytest.raises(ValueError, match="budget"):
+        caller(request)
+    assert model.calls == 1
+
+
+def test_historical_dates_are_not_fabricated():
+    """입력: 합성 실행 결과. 출력: 없음. 시간 미검증 안내와 렌더링의 입력 불변을 검증한다."""
+    result = run_report(lambda r: empty_table().model_dump(), SOURCES)
+    snapshot = copy.deepcopy(result)
+    report = render_report(result, SOURCES)
+    assert "당시 버전 가용시각" in report
+    assert result == snapshot
+
+
+def test_third_attempt_budget_is_enforced_even_while_improving():
+    """입력: 단계적으로 개선하는 응답. 출력: 없음. 개선 중에도 3회 상한을 지키는지 검증한다."""
+    segments, candidates = evidence()
+    future = next(k for k,s in segments.items() if "예정" in s.text)
+    table = changed(empty_table(), "observed", status="supported", evidence_id=future,
+                    policy_scope="automobile", time_quote="없는 날짜")
+    requests = []
+    def generate(request):
+        """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
+        requests.append(request["mode"])
+        if len(requests) == 1:
+            return table.model_dump()
+        if len(requests) == 2:
+            return {"changes": [{"row_id": "observed", "updates": {"time_quote": "다음달"}}]}
+        return {"changes": [{"row_id": "observed", "updates": {"policy_scope": "reciprocal"}}]}
+    result = run_report(generate, SOURCES, max_attempts=3)
+    assert len(requests) == 3
+    assert result["state"]["status"] == "blocked"
+    assert [len(h["issues"]) for h in result["state"]["history"]] == [3, 2, 1]
+
+
+def test_same_actor_and_insufficient_claim_are_flagged():
+    """입력: 동일 발언자·자료 부족과 주장이 섞인 표. 출력: 없음. 두 오류 탐지를 검증한다."""
+    segments, candidates = evidence()
+    key = candidates["assessment_a"][0]
+    table = empty_table()
+    for slot in ["assessment_a", "assessment_b"]:
+        table = changed(table, slot, status="partial", evidence_id=key, actor_quote="장관")
+    assert "distinct_actor_required" in {i.code for i in validate_table(table, segments, candidates)}
+    table = changed(empty_table(), "notice", actor_quote="장관")
+    assert "insufficient_with_claim" in {i.code for i in validate_table(table, segments, candidates)}
+
+
+def test_model_error_never_logs_error_body(tmp_path):
+    """입력: tmp_path 임시 폴더. 출력: 없음. 예외 본문의 민감값이 로그에 남지 않는지 검증한다."""
+    class Broken:
+        """모델 호출 테스트 대역. 입력: 테스트 요청. 출력: 정해진 응답 또는 의도한 예외."""
+        def invoke(self, messages):
+            """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 모의 응답 또는 테스트용 예외."""
+            raise RuntimeError("synthetic-secret-must-not-be-logged")
+    caller = ReportCaller(Broken(), tmp_path, "합성")
+    with pytest.raises(RuntimeError):
+        caller({"mode": "extract"})
+    log = (tmp_path/"calls.json").read_text()
+    assert "synthetic-secret" not in log and "failed_or_unknown" in log
+
+
+def test_request_time_limit_is_checked_before_model_call(tmp_path):
+    """입력: tmp_path 임시 폴더·주입 시계. 출력: 없음. 시간 초과 시 호출 전 중단을 검증한다."""
+    class Never:
+        """모델 호출 테스트 대역. 입력: 테스트 요청. 출력: 정해진 응답 또는 의도한 예외."""
+        def invoke(self, messages):
+            """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 모의 응답 또는 테스트용 예외."""
+            raise AssertionError("호출되면 안 됨")
+    times = iter([0, 181])
+    caller = ReportCaller(Never(), tmp_path, "합성", clock=lambda: next(times))
+    with pytest.raises(ValueError, match="budget"):
+        caller({"mode": "extract"})

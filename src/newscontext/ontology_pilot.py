@@ -1,0 +1,224 @@
+"""온톨로지 제안·검사·수정·검토 카드 시제품. DB 쓰기·승인·KG 구축은 하지 않는다."""
+import json
+from pathlib import Path
+from typing import Callable, Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from .contracts import sha256
+
+
+class Model(BaseModel):
+    """온톨로지 후보의 공통 형식. 입력: 하위 클래스 정의 필드. 출력: 추가 필드를 거부하는 Pydantic 객체."""
+    model_config = ConfigDict(extra="forbid")
+
+
+class Example(Model):
+    """정의에 첨부할 원문 사례. 입력: source_id 기사 키, quote 연속 인용문. 출력: 검토용 사례 객체."""
+    source_id: str
+    quote: str = Field(min_length=1)
+
+
+class TypeDefinition(Model):
+    """온톨로지 타입 후보.
+
+    입력: name 이름, meaning 의미, extract_when 기본 구축/질문 시점, examples 원문 사례.
+    출력: 형식을 검사한 타입 정의. 승인된 타입은 아니다."""
+    name: str = Field(min_length=1)
+    meaning: str = Field(min_length=1)
+    extract_when: Literal["base", "question"]
+    examples: list[Example] = Field(min_length=1, max_length=3)
+
+
+class RelationDefinition(Model):
+    """온톨로지 관계 후보.
+
+    입력: name/meaning 이름·의미, source_type/target_type 양 끝 타입, examples 원문 사례.
+    출력: 형식을 검사한 관계 정의. 타입 참조·인용 일치는 별도로 검사한다."""
+    name: str = Field(min_length=1)
+    meaning: str = Field(min_length=1)
+    source_type: str
+    target_type: str
+    examples: list[Example] = Field(min_length=1, max_length=3)
+
+
+class OntologyProposal(Model):
+    """최소 온톨로지 제안 묶음.
+
+    입력: rationale 제안 이유, types/relations 정의, supported_questions 지원 질문, limitations 한계.
+    출력: 개수·형식을 검사한 후보 객체. 의미 검증·승인은 포함하지 않는다."""
+    rationale: str = Field(min_length=1)
+    types: list[TypeDefinition] = Field(min_length=1, max_length=8)
+    relations: list[RelationDefinition] = Field(max_length=12)
+    supported_questions: list[str] = Field(min_length=1, max_length=5)
+    limitations: list[str] = Field(min_length=1)
+
+
+def load_inputs(root: Path) -> tuple[dict, dict[str, dict]]:
+    """고정 표본 manifest와 기사 파일을 읽고 대조한다.
+
+    입력: root manifest.json/articles.private.json이 있는 폴더.
+    출력: (manifest 사전, oid/article_id→기사 사전). 파일/본문 해시·구성원 불일치는 ValueError다."""
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    raw = (root / "articles.private.json").read_bytes()
+    if sha256(raw) != manifest["private_articles_file_sha256"]:
+        raise ValueError("input file hash mismatch")
+    rows = json.loads(raw)
+    articles = {r["oid"] + "/" + r["article_id"]: r for r in rows}
+    if len(rows) != len(articles) or len(rows) != len(manifest["articles"]):
+        raise ValueError("duplicate or missing input articles")
+    expected_ids = set()
+    for item in manifest["articles"]:
+        key = item["oid"] + "/" + item["article_id"]
+        expected_ids.add(key)
+        article = articles.get(key)
+        if article is None or sha256(article["content"].encode()) != item["content_sha256"]:
+            raise ValueError("article content hash mismatch")
+    if expected_ids != set(articles):
+        raise ValueError("manifest source membership mismatch")
+    return manifest, articles
+
+
+def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> list[str]:
+    """정의 중복·관계 타입 참조·인용 출처와 문구를 확인한다.
+
+    입력: proposal 후보 객체, articles 기사 키→원문 사전. 출력: 중복 제거한 정렬 오류 문자열 목록.
+    빈 목록도 의미 정확성·반례 충분성·사람 승인을 뜻하지 않는다."""
+    errors = []
+    names = [t.name for t in proposal.types]
+    if len(names) != len(set(names)):
+        errors.append("duplicate type name")
+    relations = [r.name for r in proposal.relations]
+    if len(relations) != len(set(relations)):
+        errors.append("duplicate relation name")
+    for relation in proposal.relations:
+        if relation.source_type not in names or relation.target_type not in names:
+            errors.append(f"unknown relation endpoint: {relation.name}")
+    for definition in [*proposal.types, *proposal.relations]:
+        for example in definition.examples:
+            article = articles.get(example.source_id)
+            if article is None:
+                errors.append(f"unknown source: {definition.name}/{example.source_id}")
+            elif example.quote not in article["content"]:
+                errors.append(f"quote mismatch: {definition.name}/{example.source_id}")
+    return sorted(set(errors))
+
+
+class PilotState(TypedDict):
+    """온톨로지 제안 반복 상태.
+
+    입력: attempt 시도 수, proposal 후보, errors 오류, history 검사 이력, status 실행 상태.
+    출력: LangGraph 노드가 주고받는 직렬화 가능한 사전."""
+    attempt: int
+    proposal: dict | None
+    errors: list[str]
+    history: list[dict]
+    status: str
+
+
+def run_loop(generate: Callable[[dict | None, list[str]], dict], articles: dict[str, dict],
+             max_attempts: int = 3, initial_state: PilotState | None = None) -> PilotState:
+    """제안→검사→필요한 수정을 제한된 횟수로 실행한다.
+
+    입력: generate(이전 후보, 오류→새 후보) 함수, articles 원문 사전,
+        max_attempts 최초 포함 상한(1~5), initial_state 이전 상태(선택).
+    출력: 종료 PilotState. 개선 없음·상한 도달 시 멈추고 검사 통과도 검토 대기다.
+    상한 위반은 ValueError이며 생성 함수 예외는 호출자에게 전달한다."""
+    if not 1 <= max_attempts <= 5:
+        raise ValueError("attempt limit must be between 1 and 5")
+    if initial_state and initial_state["attempt"] >= max_attempts:
+        raise ValueError("attempt budget is already exhausted")
+
+    def propose(state):
+        # 호출 예약은 생성 함수가 담당하고, 정상 반환한 시도 수는 아래에서 갱신한다.
+        """모델 후보를 요청한다. 입력: state 이전 후보·오류. 출력: 다음 시도 수와 후보 변경분. 호출 오류는 전파한다."""
+        candidate = generate(state["proposal"], state["errors"])
+        return {"attempt": state["attempt"] + 1, "proposal": candidate}
+
+    def check(state):
+        """후보를 검사하고 다음 분기를 정한다.
+
+        입력: state 후보·시도·이력. 출력: 오류·상태·누적 이력 변경분. 오류 개수의 감소로 개선 여부를 판단한다."""
+        try:
+            proposal = OntologyProposal.model_validate(state["proposal"])
+            errors = validate_proposal(proposal, articles)
+        except ValidationError as exc:
+            errors = sorted({f"schema: {e['loc']}: {e['type']}" for e in exc.errors()})
+        previous = state["history"][-1]["errors"] if state["history"] else None
+        improved = previous is not None and len(errors) < len(previous)
+        if not errors:
+            status = "awaiting_human_review"
+        elif previous is not None and not improved:
+            status = "stopped_no_improvement"
+        elif state["attempt"] >= max_attempts:
+            status = "stopped_attempt_limit"
+        elif state["attempt"] >= 3 and not improved:
+            status = "stopped_attempt_limit"
+        else:
+            status = "retry"
+        entry = {"attempt": state["attempt"], "errors": errors, "status": status}
+        return {"errors": errors, "status": status, "history": [*state["history"], entry]}
+
+    graph = StateGraph(PilotState)
+    graph.add_node("propose", propose)
+    graph.add_node("check", check)
+    graph.add_edge(START, "propose")
+    graph.add_edge("propose", "check")
+    graph.add_conditional_edges("check", lambda s: "propose" if s["status"] == "retry" else END)
+    initial = initial_state or {"attempt": 0, "proposal": None, "errors": [],
+                                "history": [], "status": "starting"}
+    return graph.compile().invoke(initial, {"recursion_limit": 16})
+
+
+def render_cards(result: dict, articles: dict[str, dict]) -> str:
+    """사람 검토에 필요한 후보·근거·오류·한계를 Markdown으로 구성한다.
+
+    입력: result 실행 결과, articles 기사 사전. 출력: 검토 카드 문자열.
+    인용 불일치도 표시하며 다른 출처를 자동 교체하거나 승인·KG 적재를 수행하지 않는다."""
+    lines = ["# 최소 온톨로지 후보 검토", "", f"실행 상태: {result['status']}",
+             f"생성 시도: {result['attempt']}", "",
+             "자동 검사는 구조·타입 참조·원문 문구 일치만 확인합니다.",
+             "의미 지지·반례 충분성은 미검증이며 사람 승인 전입니다. 베이스 KG에 적재하지 않았습니다.", ""]
+    if result["errors"]:
+        lines.extend(["## 미해결 검사 오류", *[f"- {e}" for e in result["errors"]], ""])
+    try:
+        proposal = OntologyProposal.model_validate(result["proposal"])
+    except ValidationError:
+        return "\n".join(lines)
+    lines.extend(["## 제안 이유", proposal.rationale, "", "## 미확인·한계",
+                  *[f"- {item}" for item in proposal.limitations], ""])
+    for definition in [*proposal.types, *proposal.relations]:
+        lines.extend([f"## 판단 대상: {definition.name}", "", definition.meaning,
+                      "", "변경 전: 이번 실험의 초기 제안으로 승인된 기존안 없음."])
+        if isinstance(definition, TypeDefinition):
+            lines.append(f"추출 시점 제안: {definition.extract_when}")
+        else:
+            lines.append(f"관계: {definition.source_type} → {definition.target_type}")
+        for example in definition.examples:
+            a = articles.get(example.source_id)
+            if a is None or example.quote not in a["content"]:
+                lines.extend(["", "**원문 검증 실패 — 이 예시는 근거로 사용할 수 없음**",
+                              f"AI가 지정한 출처: {example.source_id}",
+                              f"AI가 제시한 미검증 문구: {example.quote}"])
+                if a is not None:
+                    lines.extend([f"대조할 원문: {a['article_url']}",
+                                  f"지정 원문의 첫 구간: {a['content'][:220]}"])
+                alternatives = [key for key, item in articles.items() if example.quote in item["content"]]
+                if alternatives:
+                    lines.append("동일 문구가 있는 다른 출처(자동 교체 안 함): " + ", ".join(alternatives))
+                continue
+            start = a["content"].index(example.quote)
+            context = a["content"][max(0, start - 100):start + len(example.quote) + 100]
+            lines.extend(["", f"출처: {example.source_id}, 목록 날짜 {a['base_date']}",
+                          f"원문: {a['article_url']}", f"문구: {example.quote}", f"앞뒤 문맥: {context}",
+                          f"위치: [{start}, {start + len(example.quote)}) (동일 문구 최초 위치)",
+                          f"원문 SHA-256: {sha256(a['content'].encode())}"])
+        check_note = ("실행 전체에 미해결 오류가 있으므로 승인/적재 차단. 위 검사 결과 확인."
+                      if result["errors"] else "타입 참조·예시 원문 일치 통과. 의미 정확성은 미판정.")
+        lines.extend(["", "자동 검사: " + check_note,
+                      "확인 질문: 이 정의가 원문 의미를 보존하며 기존 정의와 불필요하게 겹치지 않는가?",
+                      "반례 점검: 발언/시행, 예정/발생, 한국/일본, 상호/품목별 관세를 혼동하지 않는가?",
+                      "영향: 승인 이후 추출 계약의 후보. 현재 DB·기존 보고서 변경 없음.",
+                      "판단: [ ] 승인  [ ] 거절  [ ] 보류 — 이유:", ""])
+    return "\n".join(lines)

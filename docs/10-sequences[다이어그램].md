@@ -1,5 +1,7 @@
 # NewsContext 시퀀스 다이어그램
 
+> **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../README.md)의 “현재 진행 기준”이다.
+
 기획 단계의 목표 호출 흐름입니다. 함수 이름과 API는 구현 계약 초안이며, 대단위 흐름에서 하위 함수 호출로 내려가도록 구성했습니다. Mermaid를 지원하는 Markdown 뷰어에서 확인할 수 있습니다.
 
 최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻하며, 외부 노출은 범위에서 제외했습니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
@@ -214,7 +216,7 @@ sequenceDiagram
     else 본문 변경
         Save->>DB: 새 원문 버전 저장
         Save->>DB: latest_version_id 변경·재처리 필요 기록
-        Note over Save,DB: 이전 원문 보존. 그래프의 이전 주장은 정정 처리 작업이 상태 이벤트를 추가(append-only)해 대체
+        Note over Save,DB: 이전 원문·주장 보존. 원문 변경·명시적 정정 관계 기록, 새 버전 추출 등록
     end
     Save->>DB: COMMIT
     DB-->>Save: 저장 완료
@@ -331,9 +333,9 @@ sequenceDiagram
     Pure-->>Flow: 안정 ID·매개변수 GraphBatch
     Flow->>Write: GraphBatch·실행 토큰
     Write->>DB: BEGIN
-    Write->>DB: 현재 실행 토큰 확인
+    Write->>DB: 현재 실행 토큰 확인·원문별 처리 범위 부모 행 잠금·목표 처리 번호 비교
     Write->>DB: 고유 키로 Document·Entity·Event·Claim·Evidence 노드 upsert
-    Write->>DB: 관계 upsert·해당 기사 이전 주장에 상태 이벤트 추가
+    Write->>DB: 관계·결과 이력 저장, 목표 번호 일치 및 검증/승인 통과 시 같은 원문의 대표 포인터 교체
     Write->>DB: graph_batch 완료 기록
     alt DB 쓰기 오류 또는 토큰 불일치
         DB-->>Write: 오류
@@ -353,7 +355,7 @@ sequenceDiagram
     end
 ```
 
-체크포인트 복구 위치에 따라 적재 노드가 생략되거나 재실행될 수 있습니다. 두 경우 모두 외부 저장 결과가 동일하도록 설계합니다. 그래프 테이블 쓰기와 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 멱등 쓰기를 유지합니다. 정정으로 교체하는 주장은 해당 원문 계보에 한정하고, 다른 기사의 유효한 근거를 제거하지 않습니다.
+체크포인트 복구 위치에 따라 적재 노드가 생략되거나 재실행될 수 있습니다. 두 경우 모두 외부 저장 결과가 동일하도록 설계합니다. 그래프 테이블 쓰기와 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 멱등 쓰기를 유지합니다. 정정 전·후 원문과 주장 이력은 함께 보존합니다. 대표 포인터 교체는 같은 원문·동일 처리 범위에만 적용하며 다른 원문 버전이나 다른 기사의 근거를 제거하지 않습니다. 목표 처리 번호 불일치는 결과 이력만 저장하고 대표 포인터는 유지합니다. 기존 snapshot은 변경하지 않습니다.
 
 ```mermaid
 sequenceDiagram
@@ -610,6 +612,11 @@ sequenceDiagram
         Tools->>KG: snapshot membership·기간·대상·제한된 경로 탐색
         Tools-->>Agent: 근거·상충 주장·불확실성
     end
+    opt 허용 원문에 있으나 KG에 미추출인 정보
+        Worker->>Check: 공용 함수로 필요한 부분만 추출·근거 검증
+        Check->>DB: 원문 버전·구간·검증 결과를 보고서 입력으로 보존
+    end
+    Worker->>DB: 사용 근거·추출 결과 입력 고정
     Agent->>Agent: 비교·분석·인용 연결된 초안 작성
     Agent->>Check: 구조화 보고서·인용 manifest
     Check->>DB: 원문·근거 해시 대조
@@ -627,7 +634,7 @@ sequenceDiagram
 
 초안은 공개되지 않으며 조회 경로에서 LLM을 호출하지 않습니다. 재작성은 새 버전으로 처리하고 공개된 버전을 직접 덮어쓰지 않습니다. 결과가 불충분하면 한계를 표시하거나 공개를 보류합니다.
 
-Part B는 KG를 추출·갱신하지 않습니다. 선택 snapshot에 근거가 부족하면 한계를 남기거나 별도 Part A 구축을 요청하고 그 결과는 새 보고서 작업에서 사용합니다. PWA의 보고서 조회와 Markdown 다운로드 링크에도 `report_version_id`를 지정하여, 조회 중 published 포인터가 바뀌어도 본문·인용·다운로드가 같은 버전을 가리키게 합니다.
+Part B는 공통 KG를 갱신하지 않습니다. 허용 원문에 있는 미추출 정보는 제한 추출·검증하여 보고서 입력으로 고정합니다. 원문 부재·계약 미지원·KG 오류는 한계 표시 또는 Part A 보완으로 처리하고, 새 snapshot이 필요하면 새 보고서 작업에서 사용합니다. PWA의 보고서 조회와 Markdown 다운로드 링크에도 `report_version_id`를 지정하여, 조회 중 published 포인터가 바뀌어도 본문·인용·다운로드가 같은 버전을 가리키게 합니다.
 
 ## 14. 하위: 조건부 임베딩 후보 검색
 
@@ -681,3 +688,8 @@ Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready sn
 | 14 임베딩 후보 | F14·F07·F13 | profile·차원·snapshot 필터·후보 검색 품질·의미 재검증 |
 
 공식 API 근거: [LangChain 모델](https://docs.langchain.com/oss/python/langchain/models), [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [interrupt와 재개](https://docs.langchain.com/oss/python/langgraph/interrupts). 실제 라이브러리 통합 검증과 구현은 후속 구현 단계에서 수행합니다.
+
+
+## 검증·수정 반복의 공통 상한 — 2026-12-07
+
+위 온톨로지·추출·보고서 시퀀스의 수정 반복은 [09 실행 설계의 공통 Loop 기준](09-agent-runtime-design[설계].md)을 적용한다. 최초 생성 포함 기본 3회·최대 5회이며 통과 시 즉시 종료한다. 조건부 추가 시도, 반복 오류 조기 종료, 사람 대기, 재개 시 횟수 유지, 전체 실행 예산을 함께 검사한다. 상세 분기는 09의 전체 흐름도에서 관리하며 여기서 독립적인 반복 정책을 만들지 않는다.

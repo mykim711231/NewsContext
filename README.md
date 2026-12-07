@@ -4,6 +4,22 @@
 
 > 작성일: 2026-11-13 · 상태: 기초 검증 도구 구현, 본 파이프라인 설계. 아래 폴더·스키마·API·일정은 구현 계획이며, 기술 버전과 성능은 구현 과정에서 검증합니다.
 
+## 현재 진행 기준 — 큰 흐름부터 구현 (2026-12-07)
+
+**원문 수집 → AI의 최소 온톨로지 제안 → 핵심 근거를 보고 검토 → 베이스 KG 구축 → 사용자 질문 → 필요한 원문 보강 → 보고서·지도 제공**
+
+- 모든 의미 정보를 처음부터 KG에 만들지 않는다. 공통 핵심 정보부터 시작하되 구체적 타입·필드·사전 추출 범위는 작은 기사 표본으로 검증하며 보강한다.
+- AI에게 목적·근거 보존·중복/과잉 정의 방지 지침을 주고 후보를 받는다. 사람은 원문과 비교한 핵심 근거로 판단하며, 모든 클래스·필드의 선행 확정을 구현 진입 조건으로 삼지 않는다.
+- 검토에는 판단 대상, 제안/변경 차이, 원문 문맥·출처, 실제 검사 결과, 반례·미확인, 적용 영향을 자동으로 모아 제시한다. 승인·거절·보류를 선택할 수 있게 한다. AI의 설명을 검사 증거나 사람 결정으로 대신하지 않는다.
+- 질문에 부족한 정보는 고정된 허용 원문과 기존 계약 안에서 제한 추출·검증해 보고서 입력으로 보존한다. 새 원문·새 의미 정의가 필요할 때 Part A 보완을 요청한다.
+- 클래스 세부 필드, 상세 DDL·API·자동 통과 임계값은 구현하면서 정한다. 별도 보강 KG·유사도 병합·자동 승격은 실측 필요성이 확인될 때까지 보류한다.
+- 기존 근거·시간·버전·권한·안전한 재처리 원칙은 유지한다. 아래 세부 설계는 구현 후보/검증 항목으로 읽으며 구현 완료를 뜻하지 않는다.
+- 다음 작업은 작은 표본으로 위 흐름을 한 번 연결하고 소요시간·비용·근거 정확성·답변 충족도를 확인하는 것이다. 공개 보고서의 기존 검토·명시적 공개 절차는 유지한다.
+
+첫 종단 실험은 **관세 정책 변화 1개·기존 기사 약 20건·보고서 1편·간단한 지도**로 확정했습니다. 구체적 정책·기간은 후보 기사 확인 후 정합니다. [실험 범위](docs/03-corpus-feasibility[검증계획].md)를 따르며 현재는 선정·실행 전입니다.
+
+기본 온톨로지/베이스 KG와 검토 지원은 [Part A 설계](docs/06-part-a-planning[설계].md), 질문별 보강과 지도는 [사용자 질문 기반 설계](docs/16-interactive-research-report[설계].md)를 참조한다.
+
 ## 1. 목적과 범위
 
 기사 단위 검색에서 한 걸음 나아가 “어떤 기관이 언제 무엇을 했으며, 어느 기사가 이를 뒷받침하는가?”를 확인할 수 있도록 합니다. 원문 저장과 지식그래프(노드·관계 테이블) 모두 로컬 PostgreSQL이 담당하고 LangChain과 LangGraph를 이용해 추출·검증·재처리 흐름을 구성합니다.
@@ -50,7 +66,7 @@
 
 Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/06-part-a-planning[설계].md)를 따릅니다.
 
-Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 승인 계약으로 KG에 추가합니다. Part B가 KG의 근거 부족이나 스키마 미지원을 발견하면 Part A에 보완 요청을 남기며 KG를 자동 수정하지 않습니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 승인·추출 주장 검토는 Part A에서, 보고서 승인·공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
+Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 승인 계약으로 KG에 추가합니다. Part B는 미추출 정보를 허용 원문에서 제한적으로 보강하며 KG를 자동 수정하지 않습니다. 원문 부재·스키마 미지원·KG 오류는 Part A 보완 요청으로 구분합니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 승인·추출 주장 검토는 Part A에서, 보고서 승인·공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
 
 ```mermaid
 flowchart TD
@@ -223,43 +239,42 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 참조할 파일·함수, 적용/변형/보류 범위, 원본 과제와 우리 평가의 차이, 라이선스·의존성, 1~11주 학습 순서를 [참조 구현 계획](docs/11-reference-implementation-plan[계획].md)과 [소스 감사](docs/12-source-audit[감사기록].md)에 정의했습니다. AutoSchemaKG의 잘못된 arXiv 링크와 Text2KGBench 저장소도 교정했습니다. 외부 repo 전체를 제품 의존성에 추가하거나 원 논문의 성능을 우리 성능으로 기재하지 않습니다.
 
-#### 환경변수 목록 (단일 기준표, 2026-11-17 정리)
+#### 환경변수 목록 (로컬 기준, 2026-12-07 정리)
 
-환경변수 이름은 **이 표 하나를 기준**으로 하고, 다른 문서는 이 표를 링크합니다. 이름을 바꾸면 이 표와 `.env.example`을 함께 고칩니다. 아직 `config.py`가 없으므로 모두 구현할 설정 계약이며, 표시가 없는 변수명도 구현 전까지는 잠정입니다.
+실제 접속 정본은 `.env`이며 예시는 `.env.example`이다. `src/db/postgres.py`는 PG*를 사용하고 이미 설정된 프로세스 환경변수가 우선한다. Docker는 `docker compose --env-file .env up -d db`로 같은 PGPASSWORD를 사용하며 기존 외부 볼륨을 유지한다. `.env.local`은 이전 호환용으로 보존한다. 비밀값은 출력·커밋하지 않는다.
 
-| 변수 | `local_admin` | 비고 |
+| 변수 | 용도 | 구현 상태 |
 |---|---|---|
-| `APP_MODE` | `local_admin` | 단일 모드. `APP_ENV`는 쓰지 않음 |
-| `DATABASE_URL` | 필수: 로컬 PostgreSQL | |
-| `DATABASE_BACKUP_URL` | 선택: dump 전용 접속(비우면 `DATABASE_URL`) | |
-| `BACKUP_DIR` | 필수: dump 1차 보관 경로 | [backup-restore](docs/13-backup-restore[구현].md) |
-| `BACKUP_COPY_DIR` | 필수: 별도 장치 사본 경로 | 위치는 미정(corpus §8.3) |
-| `BACKUP_STATE_DIR` | 필수: 마지막 정상 백업·실패 기록 경로 | |
-| `BACKUP_RETENTION_DAYS` | 선택: 기본 14 | |
-| `ARCHIVE_DIR` | 필수: 로컬 원문 파일 archive 경로 | 이름 잠정, archive 형식 미정(corpus §8.3) |
-| `LLM_PROVIDER` 및 공급자별 `*_MODEL`·`*_API_KEY`·`*_BASE_URL` | 필수(아래 표) | |
-| `ADMIN_API_TOKEN` | 필수 | 관리자 로그인 비교값 |
-| `EMBEDDING_ENABLED` | 선택: 기본 `false` | [임베딩 설계](docs/07-embedding-retrieval[설계].md) |
-| `EMBEDDING_DIMENSIONS` | `EMBEDDING_ENABLED=true`일 때 필수 | |
+| `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` | 로컬 PostgreSQL 접속 | 현재 코드 사용. 업무 schema는 newscontext로 고정 |
+| `MARIADB_HOST/PORT/USER/PASSWORD/DATABASE` | 원본 MariaDB 이관 도구 전용 | 도구 구현, 일반 앱 실행에는 불필요 |
+| `LLM_PROVIDER` 및 공급자별 `*_MODEL`·`*_API_KEY`·`*_BASE_URL` | 선택 공급자 연결 | 연결 준비 중, 유료 호출 미실행 |
+| `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | 호출 제한 | 어댑터 연결 시 적용 검증 |
+| `APP_MODE`, `APP_TIMEZONE`, `LOG_LEVEL`, `DATA_DIR` | 로컬 앱·로그·데이터 경로 | 후속 앱 구현용 |
+| `ARCHIVE_DIR`, `CHECKPOINT_DATABASE_SCHEMA` | 원문 archive·동일 로컬 DB의 langgraph schema | 경로 로더·영속 체크포인터 후속 구현 |
+| `BACKUP_DIR`, `BACKUP_COPY_DIR`, `BACKUP_STATE_DIR`, `BACKUP_RETENTION_DAYS` | dump·별도 사본·백업 이력 | 백업 예약/스크립트 미구현 |
+| `EMBEDDING_ENABLED` | 기본 false | 임베딩 도입 보류 |
+| `WORKER_*`, `API_HOST/PORT`, `APP_ORIGIN`, `SESSION_*`, `ADMIN_API_TOKEN` | 로컬 Worker·API·인증 | 후속 구현용, 현재 서버 없음 |
+
+`DATABASE_URL`·Neo4j·공개 데모 설정과 존재하지 않는 프롬프트/설정 파일 경로는 현재 템플릿에서 제외했다. 후속 기능에서 필요하면 실제 소비 코드와 함께 추가한다. 환경파일 변경만으로 앱·백업·체크포인트가 실행되지는 않는다.
 
 참조 코드의 기본 계정은 복사하지 않고 비밀값은 Git에서 제외합니다.
 
-`LLM_PROVIDER`는 `openai`, `anthropic`, `deepseek`, `ollama` 중 하나를 선택하며 기본값은 `openai`입니다. 공통 `LLM_MODEL` 대신 아래 공급자별 변수를 사용합니다. 모델 식별자는 사용자 지정 초기값이며 실제 가용성과 구조화 출력 지원은 통합 단계에서 검증합니다.
+`LLM_PROVIDER` 하나로 여섯 실행 대상을 선택합니다. 공통 LLM_MODEL 대신 공급자별 모델 변수를 사용합니다. 모델 식별자는 사용자 설정이며 가용성·구조화 출력·도구 지원은 실행 전에 검증합니다. 여섯 선택값의 설정 검사·클라이언트 초기화 코드를 구현했습니다. 실제 네트워크 호출은 openai/gpt-4o-mini만 수행했으며 다른 공급자의 실사용 검증은 미완료입니다.
 
-| 공급자 | 모델 환경변수·초기값 | 인증·접속 설정 |
-|---|---|---|
-| openai | `OPENAI_MODEL=gpt-4o-mini` | `OPENAI_API_KEY` |
-| anthropic | `ANTHROPIC_MODEL=claude-haiku-4-5-20251001` | `ANTHROPIC_API_KEY` |
-| deepseek | `DEEPSEEK_MODEL=deepseek-flash` | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL=https://api.deepseek.com` |
-| ollama | `OLLAMA_MODEL`에 구독으로 쓸 수 있는 모델 지정 | **월 구독 후 API 키로 사용(2026-11-13 사용자 결정, 로컬 구동 아님)**: `OLLAMA_API_KEY` 필수, `OLLAMA_BASE_URL`은 구독 서비스 주소(공식 문서에서 확인 후 확정) |
+| 표시 이름 | LLM_PROVIDER | 모델 | 인증·접속 |
+|---|---|---|---|
+| GPT | `openai` | `OPENAI_MODEL` | `OPENAI_API_KEY` |
+| Claude | `anthropic` | `ANTHROPIC_MODEL` | `ANTHROPIC_API_KEY` |
+| DeepSeek | `deepseek` | `DEEPSEEK_MODEL` | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` |
+| Gemini | `gemini` | `GEMINI_MODEL` | `GEMINI_API_KEY` |
+| Ollama 로컬 | `ollama_local` | `OLLAMA_LOCAL_MODEL` | `OLLAMA_LOCAL_BASE_URL=http://127.0.0.1:11434`, 기본 API 키 불필요 |
+| Ollama 클라우드 | `ollama_cloud` | `OLLAMA_CLOUD_MODEL` | `OLLAMA_API_KEY`, `OLLAMA_CLOUD_BASE_URL=https://ollama.com` |
 
-설정 로더는 선택한 공급자에 필요한 항목만 검증하고, 알 수 없는 공급자·빈 모델·필수 인증 누락은 실행 전에 오류로 처리합니다. Ollama는 구독 API 키 사용이 전제라 빈 API 키를 허용하지 않습니다(로컬 Ollama는 지원 대상 아님). 구독 모델의 요청 한도·이용 조건과 구조화 출력 지원은 통합 단계에서 확인합니다. 선택하지 않은 공급자로 자동 전환하지 않으며 처리 이력에는 실제 사용한 공급자·모델·접속 대상을 비밀값 없이 기록합니다.
+선택한 대상의 값만 검사하며 빈 모델·필수 인증 누락·미지원 기능은 명시적으로 거부하도록 구현합니다. Ollama는 별도 OLLAMA_MODE 없이 공급자 선택값으로 구분하며 로컬/클라우드를 자동 전환하지 않습니다. local은 실제 설치한 로컬 모델만 사용하도록 제한합니다. cloud는 공식 문서 기준 structured output 미지원이므로 동일 기능을 보장하지 않습니다. 처리 이력에는 선택 대상·모델을 기록하고 비밀값은 남기지 않습니다. Gemini·Ollama의 미정 모델은 빈 값으로 두며 실제 계정/설치 환경에서 선택합니다.
 
-설정 예시는 [.env.example](.env.example)에 정리했습니다. `local_admin` 기준으로 로컬 PostgreSQL 접속값과 선택한 LLM 공급자·모델·API 키를 입력해야 합니다. 기존 `.env`가 있으면 필요한 키만 병합하고, 새 환경에서만 예시 파일을 `.env`로 복사합니다. 수집 정책과 재시도·비용 예산은 YAML 설정으로 관리하며 환경변수에는 해당 경로를 지정합니다. 현재 환경변수는 구현할 설정 계약으로, `config.py`와 시작 코드 연결 전에는 자동 적용되지 않습니다.
+참조: [Gemini 인증](https://ai.google.dev/gemini-api/docs/api-key), [Ollama Cloud](https://docs.ollama.com/cloud), [Ollama 인증](https://docs.ollama.com/api/authentication).
 
-**환경 프로필 (미구현·변수명 잠정):** `APP_MODE=local_admin` 단일 프로필만 사용하며 필요한 항목만 검증합니다. 공개 데모는 비목표입니다.
-
-변수명은 위 환경변수 목록을 따르며, `config.py` 구현 중 바꾸면 그 표부터 고칩니다.
+설정 예시는 [.env.example](.env.example)에 현재 DB 사용값·LLM 연결 준비·후속 구현용 값을 나눠 정리했다. 새 환경에서만 예시를 `.env`로 복사하고 실제 비밀번호를 입력한다. 기존 환경에서는 API 키를 보존해 필요한 항목만 병합한다. `.env.example`에는 실제 비밀값을 넣지 않는다. 백업/체크포인트 접속도 후속 구현 시 동일 PG* 설정을 사용하도록 연결한다. APP_MODE는 local_admin 단일 모드이며 공개 데모는 비목표다.
 
 ### PostgreSQL 및 dump 백업 방침
 
@@ -365,9 +380,24 @@ Claim ─ABOUT→ Event ─ACTOR→ Entity
 
 **수치·지표:** Metric은 노드로 만들지 않고 `claim_quantities`와 버전이 있는 `metric_dictionary`로 정규화합니다. 사전에 없는 지표는 `metric_code = null`로 저장하고 검토 큐로 보냅니다.
 
-**언급 층과 해소기:** 기사 속 표기는 `entity_mentions`(`mention_type`: `named`/`abbrev`/`nickname`/`anonymized`/`neologism`)에 먼저 저장하고 Entity에 연결합니다. 모호한 별칭(삼성, 현대 등)은 연결하지 않고 언급만 남기며, 사전에 없는 별칭은 자동 병합하지 않고 후보 큐로 보냅니다. 신조어는 Entity 노드로 만들지 않습니다. 가명(A검사·A양·B군 등)은 같은 기사 안에서만 병합하고 문서 간 비교·허브 통계·Issue 소속에서 기본 제외하며, 다른 기사나 외부 정보를 이용한 재식별은 금지합니다. 시간 표현은 LLM이 원문 표현·오프셋·유형만 추출하고, 코드의 결정적 해소기가 `published_at`(KST) 기준 반개구간 UTC `[start, end)`와 `granularity`로 변환합니다. 모호한 표현은 넓은 구간과 낮은 granularity에 모호 플래그를 달며, 구간이 `available_at` 이후로 끝나면 사실이 아니라 전망으로 취급합니다. 해소기 버전을 기록합니다.
+**언급 층과 해소기:** 기사 속 표기는 `entity_mentions`(`mention_type`: `named`/`abbrev`/`nickname`/`anonymized`/`neologism`)에 먼저 저장하고 Entity에 연결합니다. 모호한 별칭(삼성, 현대 등)은 연결하지 않고 언급만 남기며, 사전에 없는 별칭은 자동 병합하지 않고 후보 큐로 보냅니다. 신조어는 Entity 노드로 만들지 않습니다. 가명(A검사·A양·B군 등)은 같은 기사 안에서만 병합하고 문서 간 비교·허브 통계·Issue 소속에서 기본 제외하며, 다른 기사나 외부 정보를 이용한 재식별은 금지합니다. 시간 표현은 LLM이 원문 표현·오프셋·유형만 추출하고, 코드의 결정적 해소기가 `published_at`(KST) 기준 반개구간 UTC `[start, end)`와 `granularity`로 변환합니다. 모호한 표현은 넓은 구간과 낮은 granularity에 모호 플래그를 달며, 해소기 버전을 기록합니다.
+
+**시간·양태 분리(2026-12-07 확정):** 보도 사실·전망·해석은 원문 표현과 문맥으로 판정하고 근거를 보존합니다. 사건 시간은 구간·정밀도·모호성으로 별도 저장하며, 구간 끝이 `available_at` 또는 cutoff 이후라는 이유만으로 전망으로 변경하지 않습니다. 과거 가용 자료 재현에서 사용할 기사 버전은 발행 시각과 시스템 가용 시각이 각각 해당 cutoff를 만족하는지 검사합니다. 사건 시간과 원문 표현이 충돌하면 검토 대상으로 남기고 양태를 자동 변경하지 않습니다. “다음 달 회의를 개최하기로 결정했다”는 현재의 결정과 미래의 개최를 별도 주장/사건으로 구분하며, 개최 완료로 승격하지 않습니다.
 
 **관계 보강(설계안):** Event–Entity는 `role`을 가진 Participation 관계로 표현하고, Claim은 Event·Entity·`claim_quantities` 중 하나에는 반드시 연결합니다. Issue 소속은 `IN_ISSUE`로 표현합니다. 근거와 세부는 [통합 기획서 §3.3.1](docs/01-통합-기획서[기획].md)을 참고합니다.
+
+
+
+### 정책 진행 축: 발표·확정·시행 — 2026-12-07 확정
+
+정책의 발표일·확정일·시행일은 기사 정정이 아니라 정책 진행 과정의 서로 다른 사건 시각이다. 기사 원문 버전, 정책 진행 사건, 프로그램 처리 번호를 독립적으로 관리한다.
+
+- 같은 정책을 연결하는 `policy_id` 아래 `announcement`(발표), `confirmation`(확정), `implementation`(시행) 사건을 구분한다. 이는 온톨로지의 논리 식별자·사건 유형 계약이며 물리 테이블은 후속 스키마 작업에서 정한다. 정책 식별이 모호하면 자동 병합하지 않는다.
+- 각 단계의 날짜는 원문 Claim·Evidence와 연결하고 시간 구간·정밀도·예정/발생 보도 구분을 보존한다. 기사 발행일·수집일을 단계 날짜로 대입하지 않는다. 모르는 날짜나 아직 보도되지 않은 단계는 미확인으로 둔다.
+- “내년 1월 시행 예정”은 시행 계획 보도이며 시행 완료가 아니다. “시행 확정”도 확정 사건과 예정 시행 시각을 구분하고, 확정이라는 말만으로 실제 시행으로 승격하지 않는다.
+- 예정일 연기·내용 변경·취소는 새 진행 사건/주장으로 연결하고 이전 계획과 날짜를 보존한다. 모든 정책에 세 단계가 각각 존재하거나 날짜가 서로 다르거나 순서대로 관측된다고 강제하지 않는다. 동시 발표·확정, 단계 누락, 부분·단계적 시행을 허용하며 복수 사건으로 보존한다.
+- 정책의 후속 진행을 과거 기사의 오류·정정으로 자동 분류하지 않는다. 원문이 실제 변경되거나 명시적 정정 보도가 있는 경우만 해당 원문 변경/정정 관계를 별도로 기록한다.
+- Part B는 고정 snapshot·cutoff 안의 발표 전후·확정 전후·시행 전후 반응 보도를 구분해 비교한다. 단계 구분이나 시간적 선후만으로 실제 시장 영향·인과효과·독자 인지 수준을 단정하지 않는다. 이후에 알게 된 확정·시행을 과거 시점 분석에 넣지 않는다.
 
 ## 6. 기능별 구현 계획
 
@@ -407,7 +437,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 보고서 버전(`report_versions.status`) | draft / needs_revision / approved / published / withdrawn | approved에서 명시적 publish로만 published |
 | KG snapshot(`kg_snapshots.status`) | building / validating / ready / withdrawn / failed | Part B는 ready만 사용 |
 
-**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 해당 기사 이전 주장의 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
+**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 같은 원문 버전·처리 범위의 대표 결과 비교·교체와 처리 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
 
 | 함수 유형 | 대표 함수 | 설계 규칙 |
 |---|---|---|
@@ -488,7 +518,9 @@ load_version → filter_topic → split_text → extract → validate
 
 상태에는 `job_id`, 원문 버전, 후보, 검증 오류, 스키마·프롬프트·모델 버전, 재시도 횟수, 사용 토큰, 경과시간을 둡니다. 일시 오류 재시도와 의미 수정 재호출은 별도로 집계하고 최대 횟수·총 토큰·총 시간을 제한합니다. 승인 시 후보 해시를 저장하고 후보가 변경되면 재검토합니다.
 
-영속 checkpointer와 동일 실행 식별자로 재개합니다. 그래프 테이블 반영과 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 그래프 쓰기는 멱등 upsert로 구성합니다. 트랜잭션이 실패하면 롤백 후 같은 작업을 재실행합니다. 정정 시 이전 주장은 `claim_status_events`에 `superseded` 또는 `retracted` 이벤트를 추가하는 방식으로 관리하고(Claim 버전 자체는 불변), 일반 조회는 유효 상태가 `active`인 Claim만 대상으로 합니다. 기사 버전이 바뀌면 그 버전에서 나온 Claim에 `superseded` 이벤트를 추가하고 재추출 큐에 넣습니다.
+영속 checkpointer와 동일 실행 식별자로 재개합니다. 그래프 테이블 반영과 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 그래프 쓰기는 멱등 upsert로 구성합니다. 트랜잭션이 실패하면 롤백 후 같은 작업을 재실행합니다. 기사 정정은 원문 버전 사이의 변경 관계로 기록하고 수정 전·후 주장과 근거를 함께 보존합니다. 새 원문 버전이라는 이유만으로 이전 주장을 분석에서 제거하거나 모두 철회하지 않습니다. 단순 본문 변경과 명시적 정정·철회는 구분하고, 명시적 정정도 해당 주장·필드에 근거를 연결합니다. `claim_status_events`의 처리 대체 상태는 같은 원문에 대한 대표 추출 결과 선택과 구분하여 기록하며, 보도 이력 조회를 현재 `active` 결과만으로 제한하지 않습니다.
+
+**원문 이력과 처리 번호 분리(2026-12-07 확정):** 원문 버전은 관측한 보도 이력이고 처리 번호는 같은 원문을 재처리할 때 올리는 단조 증가 번호입니다. 대표 결과 선택 범위는 `(project_id, article_version_id, analysis_contract_version, ontology_version)`로 고정합니다. 선택 범위마다 목표 처리 번호와 대표 결과 ID를 관리하며, 목표 번호는 작업 등록 시 같은 부모 행 잠금 안에서 증가시킵니다. 유효 실행 토큰을 가진 작업 결과는 이력으로 보존하되, 대표 포인터는 목표 처리 번호 일치·필수 검증/승인 통과 시에만 같은 잠금·트랜잭션 안에서 교체합니다. 같은 작업 재시도는 처리 번호를 유지하고, 새 재처리는 새 번호를 부여합니다. 실행 토큰 또는 초기화 세대가 무효인 Worker의 쓰기는 기존 규칙대로 거부합니다. 새 처리가 실패하면 기존 대표 결과를 보존하고 이전 처리 기준임을 표시하며 자동으로 과거 작업을 승격하지 않습니다. 원문 v1·v2는 각각 대표 결과를 가질 수 있고 완료 순서로 서로 대체하지 않습니다. snapshot은 선택한 원문 버전·결과 ID·처리 번호를 불변으로 고정합니다.
 
 체크포인트는 **로컬 PostgreSQL의 `langgraph` 스키마**로 통일합니다. `langgraph-checkpoint-postgres`의 `PostgresSaver`를 사용하고 비동기 경로에는 `AsyncPostgresSaver`를 적용합니다. 라이브러리 연결의 search_path를 전용 스키마로 고정하고 초기화 단계에서 `setup()`을 실행하도록 설계합니다. 설치 버전의 실제 테이블·인덱스·FK 미생성 및 스키마 적용을 통합 검사로 확인합니다. 직접 psycopg 연결을 생성할 때 필요한 autocommit·row factory 설정도 해당 버전에 맞춰 검증합니다. 연결은 직접 연결 또는 session pooler를 사용하며 체크포인트 상태에 DB 연결 객체를 저장하지 않습니다. [공식 영속성 안내](https://docs.langchain.com/oss/python/langgraph/persistence)
 
@@ -638,7 +670,7 @@ TP·FP·FN과 판정 규칙을 함께 기록하며 분모가 0인 precision/reca
 | 뉴스 접근 제한·HTML 변경 | 출처별 활성화 설정, 오류 감지, 고정 HTML 회귀 검증 |
 | 잘못된 사건·보도 반응·수치·시간 추출 | 관측/전망/해석 구분, 필드별 근거, 결정적 검증과 사람 검토 |
 | 기관·사건 과잉 병합 | 모호한 항목은 보류하고 병합 이력·취소 경로 확보 |
-| 기사 정정 후 오래된 주장 노출 | 원문 버전 분리와 이전 주장의 상태 이벤트 추가 |
+| 기사 정정과 추출 재처리 혼동 | 수정 전·후 보도 이력·변경 관계 보존, 같은 원문의 대표 처리 결과만 번호 비교로 교체 |
 | RDB·그래프 간 부분 완료 | 작업 상태·멱등 키·재처리 및 대조 작업으로 복구 |
 | 모델 비용 증가 | 주제 필터·결과 캐시·입력 길이·호출 횟수·실행 예산 제한 |
 
@@ -670,3 +702,44 @@ uv run newscontext-pilot schemas
 ```
 
 현재 구현 파일은 `src/newscontext/`와 `tests/test_foundation.py`, 후보 표본 설정은 `configs/pilot.json`입니다. 아래 표본은 실측 데이터가 아니며 테스트는 합성 문구를 사용합니다. 기존 폴더·API·LangGraph 설계는 후속 구현 계획입니다.
+
+
+## 사용자 질문과 인터랙티브 보고서 설계
+
+자연어 입력·범위 확인·LangGraph Agent 근거 탐색·유형별 보고서 구성·펼침/접기 지도·인쇄 요약은 [별도 상세 설계](docs/16-interactive-research-report[설계].md)에 정리했습니다. 기존 Part B를 확장하는 설계 초안이며 실행·화면 구현은 아직 수행하지 않았습니다.
+
+
+### 자료 부족 시 최소 보강 — 2026-12-07 결정
+
+Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manifest가 허용하는 원문에서 추가 검색하고, 승인된 타입 안에서 제한 추출·검증해 보고서 입력으로 보존할 수 있습니다. 공통 KG·온톨로지는 수정하지 않습니다. 원문 부재·새로운 스키마 필요 시에는 자료 부족 표시 또는 Part A 보완 요청으로 처리합니다. 기존의 Part B 추출 금지는 KG 재구축·공통 적재를 뜻하며 이 제한된 보고서 입력 보강과 구분합니다. 동일 입력·설정의 검증 결과만 재사용하며 별도 보강 KG·유사도 병합·자동 승격은 보류합니다. 상세 기준은 [질문별 최소 보강 전략](docs/16-interactive-research-report[설계].md)을 따릅니다.
+
+
+### 검증·수정 Loop — 2026-12-07 결정
+
+저장 원문·웹 재검토 결과를 반영해 **질문별 후보 탐색 → 원문 문맥 확인 → 근거표 고정 → 충돌 검사 → 오류 필드만 수정 → 수정 전후 비교 → 보고서/지도 구성**을 적용합니다. 근거 ID 존재·구조 검사 통과는 의미 정확성의 보장이 아닙니다. 정책 종류·대상·조건, 사건일·게시일·버전 가용시각, 직접 발언자를 구분합니다. 상세 기준과 미해결 항목은 [실행 설계](docs/09-agent-runtime-design[설계].md), 실험 한계는 [검증계획](docs/03-corpus-feasibility[검증계획].md)에 모읍니다. 웹 검색은 별도 비교 실험이며 운영 Part B의 허용 도구를 확장하지 않습니다. 설계 반영이며 운영 파이프라인 구현 완료를 뜻하지 않습니다.
+
+유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/09-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
+
+온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 사람 판단 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/09-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
+
+
+### 2026-12-07 저장 원문 보고서 파이프라인 시제품
+
+`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증·사람 승인·운영 snapshot/DB 연결·PWA·웹 검색은 아직 없습니다.
+
+```powershell
+uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
+```
+
+결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
+
+### 2026-12-07 온톨로지 제안 워크플로 첫 실행
+
+`src/newscontext/llm.py`는 여섯 공급자의 명시적 선택·필수값 검사·클라이언트 초기화를 담당합니다. `ontology_pilot.py`는 후보 계약·원문 검사·LangGraph Loop·검토 카드를, `run_ontology.py`는 명시적 실행·호출 예약/기록·로컬 산출물을 담당합니다. 이 단계는 고정 LLM 워크플로이며 자유 탐색 Agent·PG 영속 재개·KG 적재는 아직 없습니다.
+
+```powershell
+# --live는 외부 모델 호출을 허용합니다. 기본 상한은 최초 생성 포함 3회입니다.
+uv run python -m newscontext.run_ontology data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
+```
+
+첫 20건 실행은 openai/gpt-4o-mini 생성 3회 후 원문 인용 불일치 9건으로 차단됐습니다. 후보와 실패 근거를 검토 카드로 보존했고 승인·KG 적재는 하지 않았습니다. [실측 기록](docs/03-corpus-feasibility[검증계획].md)을 참고합니다. 다른 공급자는 모델/키를 설정해 별도 검증해야 하며 자동 fallback은 없습니다. Ollama cloud는 native structured output을 사용하지 않고 JSON 텍스트를 받아 Pydantic으로 사후 검사하는 경로입니다. local은 loopback·클라우드 태그 차단을 적용하지만 로컬 서버가 원격 프록시를 하지 않는 운영 구성도 확인해야 합니다.
