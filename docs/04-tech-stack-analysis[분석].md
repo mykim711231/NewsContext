@@ -12,7 +12,7 @@
 
 프로세스는 **Crawler(뉴스 원문) → Part A(LLM 온톨로지·KG 구축/검증) → Part B(KG를 활용한 심층 보고서)**로 확정합니다. Part A는 분석 계약·온톨로지를 승인하고 원문에서 추출·검증·정합화·적재한 `kg_snapshot_id`를 발행합니다. Part B는 `analysis_contract_version`, `ontology_version`, `kg_snapshot_id`와 보고서 brief를 입력으로 사용합니다. 앱 안에 전문가 검색·전문가 카탈로그·팀 기획 시스템을 새로 만들지 않습니다. 전문 에이전트 검토는 이번 기획·설계 문서의 검토 방법이며 제품 기능과 구분합니다.
 
-> **저장소 기준(2026-11-17 정리, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다(2026-11-17 Neo4j 제외). 공개 데모는 범위에서 제외하고 구현은 모두 로컬 `local_admin` 모드에서 이뤄집니다([README 저장소 기준](../README.md)). 공개 데모는 '비목표 — 필요하면 별도 결정으로 재도입'입니다.
+> **저장소 기준(2026-11-17 정리, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다. 구현은 모두 로컬 `local_admin` 모드에서 이뤄집니다([README 저장소 기준](../README.md)).
 
 데이터 생성·관리·백업은 로컬 PC에서 실행합니다. 최신 사용자 지시에 따라 임베딩은 필요한 기능에 조건부 도입하며 정본인 로컬 PostgreSQL의 pgvector를 우선 사용합니다. 업무 스키마에는 FK를 생성하지 않고 프로그램에서 참조를 검사합니다.
 
@@ -28,10 +28,10 @@
 | LangChain | 구조화 추출과 제한된 보고서 근거 탐색 Agent | 필수 | 공급자별 출력·도구·재시도 차이 |
 | LangGraph·PostgresSaver | 유지; 검토·재개·예산 분기에 사용 | 필수 | 체크포인트 증가·외부 쓰기 재실행 |
 | 로컬 PostgreSQL·psycopg 3 | 유지; 업무 정본·작업 큐·체크포인트 저장 | 필수 | 로컬 디스크·백업·연결 수 |
-| 그래프 저장: PostgreSQL 그래프 테이블·고정 SQL (Neo4j·AuraDB 보류) | 변경(2026-11-17); 근거 연결과 제한된 관계 탐색 | 필수(모델), DB는 PostgreSQL | SQL 질의 복잡도·응답 시간 측정 |
+| 그래프 저장: PostgreSQL 그래프 테이블·고정 SQL | 변경(2026-11-17); 근거 연결과 제한된 관계 탐색 | 필수(모델), DB는 PostgreSQL | SQL 질의 복잡도·응답 시간 측정 |
 | FastAPI·Uvicorn | 유지; 조회 서버와 로컬 관리 모드 분리 | 필수 | 동기 I/O 혼용·권한 경계 |
 | React·TypeScript·Vite | 유지; PWA는 설치·정적 캐시에 한정 | 필수 | Python+JS 두 생태계 관리 |
-| Docker·GitHub Actions | GitHub Actions는 MVP 검증; Docker는 로컬 PostgreSQL 구동용(사전 승인 필요); 배포는 범위 제외 | 필수 | 검사 누락·skip 통과·로컬 볼륨 관리 |
+| Docker·GitHub Actions | GitHub Actions는 MVP 검증; Docker는 로컬 PostgreSQL 구동용(사전 승인 필요) | 필수 | 검사 누락·skip 통과·로컬 볼륨 관리 |
 | pg_dump·pg_restore·로컬 스케줄러 | 유지; UI 수동 실행은 동일 함수 재사용 | 필수 | PC 종료·불완전 파일·복원 미검증 |
 | 전용 그래프 UI·검색 확장·외부 추적 | 실제 사용성·성능 문제 발생 시 도입 | 선택 | 프런트 복잡도·저장 공간·원문 외부 전송 |
 
@@ -117,21 +117,20 @@ FK 미사용은 구현 부담을 DB에서 프로그램으로 옮기는 선택입
 
 로컬 정본은 디스크 여유로 관리합니다. 원문 버전·인덱스·추출 결과·체크포인트·그래프 테이블의 용량을 합산해 측정하고 디스크 여유를 모니터링합니다. 예를 들어 본문 20KB×5,000건은 단일 본문만 약 100MB인 계산이며 중간 결과와 인덱스를 포함한 실측 용량이 아닙니다. checkpoint는 작은 표본에서 먼저 측정해야 합니다.
 
-## 8. 그래프 저장: PostgreSQL 테이블 (Neo4j 보류, 2026-11-17)
+## 8. 그래프 저장: PostgreSQL 테이블 (2026-11-17)
 
-> 2026-11-17 결정: MVP는 별도 그래프 DB(Neo4j Community·AuraDB)를 쓰지 않고 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 상세와 재도입 조건은 [README 그래프 저장 방침](../README.md)에 있습니다.
+> 2026-11-17 결정: 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 상세는 [README 그래프 저장 방침](../README.md)에 있습니다.
 
 기본 검색·기사 목록은 PostgreSQL만으로 충분합니다. 그래프의 역할은 “같은 이슈에 연결된 여러 기업·업종·보도 근거”를 탐색하는 관계 질의입니다. 이 질의는 지식그래프 **모델**이 필요하다는 근거이지 별도 그래프 **DB**가 필요하다는 근거는 아닙니다.
 
 시연할 핵심 질의를 먼저 고정합니다: 특정 이슈의 관련 기업·업종, 동일 대상의 보도 반응 변화, 동일 주장에 대한 근거 기사, 충돌하는 관측/전망입니다. 제한된 1~2 hop·기간·노드 수 상한과 목록형 대체 화면을 사용합니다. 이 범위는 조인 또는 깊이 상한을 둔 재귀 CTE로 표현할 수 있으므로 SQL로 먼저 구현하고 응답 시간을 측정합니다. 초기부터 전체 그래프를 브라우저에 전달하지 않습니다.
 
-원문·검증 결과·적재 상태와 그래프가 한 PostgreSQL에 있으므로 그래프 쓰기와 작업 상태를 한 트랜잭션으로 묶을 수 있고 이중 쓰기·저장소 간 대조·별도 그래프 백업이 필요 없습니다. 그래프 접근은 도구 함수(이웃·경로·주장/근거 조회) 뒤에 두어, 아래 재도입 조건이 충족되면 호출부를 바꾸지 않고 Neo4j를 파생 조회 저장소로 추가할 수 있게 합니다.
+원문·검증 결과·적재 상태와 그래프가 한 PostgreSQL에 있으므로 그래프 쓰기와 작업 상태를 한 트랜잭션으로 묶을 수 있고 이중 쓰기·저장소 간 대조·별도 그래프 백업이 필요 없습니다. 그래프 접근은 도구 함수(이웃·경로·주장/근거 조회) 뒤에 둡니다.
 
 Part A의 `kg_snapshot_id`는 DB의 물리 복사를 뜻하지 않습니다. PostgreSQL의 불변 manifest에 corpus·claim/evidence 버전·batch·온톨로지·계약·내용 해시를 기록하고, 그래프 조회는 snapshot membership 테이블에 포함된 버전만 선택합니다. 공유 Entity는 안정 식별에 사용하되 이름·소속·사건 속성의 변경 가능한 최신값을 과거 사실처럼 사용하지 않습니다. 기존 주장을 덮어쓰기보다 새 주장 버전·snapshot membership을 추가하고 이전 snapshot이 참조하는 근거를 유지합니다.
 
 Part A가 적재 완료·참조·근거 대조를 통과한 snapshot만 ready로 발행하고 Part B는 ready snapshot만 읽습니다. 보고서 도구가 최신 그래프 전체를 조회해 과거 snapshot 밖 근거를 섞지 않도록 snapshot 필터를 공통 적용합니다. Part B는 허용 원문 미추출 정보를 기존 계약 안에서 공용 함수로 제한 추출·검증할 수 있으며 공통 KG는 쓰지 않습니다. 원문 부재·새 스키마·KG 오류일 때 A 보완 요청 또는 한계 표시로 처리합니다. 이미 공개한 보고서의 출처 ID가 바뀌지 않아야 합니다.
 
-**Neo4j 재도입 조건(측정으로 확인될 때만):** (a) 위 핵심 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 재도입해도 PostgreSQL이 정본이고 Neo4j는 재구축 가능한 파생 저장소입니다.
 ## 9. FastAPI와 로컬 Worker
 
 단일 저장소에서 실행 진입점을 분리합니다: 로컬 관리 앱(API·화면), 로컬 Worker, 백업 CLI. 시작 경로에서는 모델 초기화·LangGraph setup·작업 큐 처리·마이그레이션을 import 부작용으로 실행하지 않습니다. 의존성은 core/api와 processing 그룹으로 나눕니다.
@@ -140,7 +139,7 @@ Part A가 적재 완료·참조·근거 대조를 통과한 snapshot만 ready로
 
 Worker는 PostgreSQL queue와 lease·heartbeat로 충분합니다. 작업 선점에 row lock·SKIP LOCKED를 사용하고 종료 후 재실행을 고려합니다. Redis·Celery·Kafka는 로컬 단일 Worker 규모에서 필수 아닙니다. 중지 요청은 안전한 단위 사이에서 확인하고 미응답 프로세스는 lease 만료 후 회수합니다.
 
-관리 API에도 제한된 pagination·쿼리 시간·최대 탐색 깊이를 적용합니다. 조회 실패를 실제 이슈가 없다는 빈 결과로 표시하지 않습니다. 상태 점검(health)과 외부 DB 상태는 구분합니다. 인증·삭제·복원 기능은 `local_admin` 구현에만 둡니다.
+관리 API에도 제한된 pagination·쿼리 시간·최대 탐색 깊이를 적용합니다. 조회 실패를 실제 이슈가 없다는 빈 결과로 표시하지 않습니다. 상태 점검(health)과 DB 상태는 구분합니다. 인증·삭제·복원 기능은 `local_admin` 구현에만 둡니다.
 
 ## 10. React PWA
 
@@ -154,9 +153,9 @@ Service Worker는 정적 파일만 캐시하고 API·관리 데이터·비밀값
 
 로컬 관리 화면에는 HttpOnly 세션·CSRF와 서버 인증을 적용합니다. 비밀값을 VITE_* 환경변수로 전달하지 않습니다. 같은 origin 구성은 CORS·인증 경계를 단순하게 합니다.
 
-## 11. GitHub·Docker (배포 제외)
+## 11. GitHub·Docker
 
-MVP는 GitHub 형상관리·Actions 검증까지만 구성합니다. 배포(Render 등)는 범위에서 제외하며 공개 데모는 비목표입니다.
+MVP는 GitHub 형상관리·Actions 검증까지만 구성합니다.
 
 GitHub PR·main에서 CI가 Python·React·PWA 검사와 계약 호환성·비밀값 유출 검사를 수행하며 로컬 정본 DB를 변경하지 않습니다. 필수 검사가 skip돼 통과하는 빈 workflow는 금지합니다.
 
@@ -196,18 +195,15 @@ Part A 초기화는 보고서 공개 포인터 보류/철회→신규 작업 차
 
 | 공백 | 내용 | 조치 |
 |---|---|---|
-| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이나 Supabase 프로젝트에서 `pg_available_extensions` 조회 결과 0행(2026-11-13) → 로컬 PostgreSQL에서 설치 가능 여부를 별도로 확인합니다. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 로컬 PostgreSQL에서만 선택 가능. kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
+| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이며, 로컬 PostgreSQL에서 설치 가능 여부를 별도로 확인합니다. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 로컬 PostgreSQL에서만 선택 가능. kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
 | 한국어 평가 | 금융 뉴스용 공개 한국어 NER·관계·이벤트 데이터셋을 찾지 못함 | 자체 20~40건 평가셋이 유일한 근거. 일정에 라벨링 시간 포함 |
 | 본문 추출 | requests+BS4만으로 출처별 파서를 직접 유지 | trafilatura와 고정 HTML로 비교 후 채택 판단 |
-| 로컬 Neo4j Community | (2026-11-17 보류) GPLv3, 사용자 DB 1개, dump는 서버 정지 상태에서만 가능 | 재도입 시에만 해당. 현재 그래프는 PostgreSQL dump에 포함 |
-| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: 2026.07.1 Community), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
+| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: `postgres:17`), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
 | 환경 설정 | 로컬 PostgreSQL 연결 프로필이 스택·환경변수에 명시되지 않음 | 실행 모드는 `local_admin` 하나. 남은 것: PG* 환경변수 기반 로컬 연결값을 설정 계약에 명시 |
 | 중복 기사 | 전재·근접 중복 판정 도구 미지정 | 후보: datasketch(MinHash-LSH, MIT는 2차 자료 기준), text-dedup(NEWS-COPY 벤치마크 보고), Gaoya(Rust, MIT). 뉴스 근접 중복 기준 예시는 trigram Jaccard ≥ 0.8. 임계값은 자체 평가셋으로 결정 |
-| 그래프 라이브러리 | neo4j-graphrag-python: 2026-11-13 도입 결정 → 2026-11-17 Neo4j 제외로 **보류** | Neo4j 재도입(8절 조건 a·b) 시 다시 판단([source-audit §3-1](12-source-audit[감사기록].md)) |
-| 버전 고정 | langgraph-checkpoint-postgres 3.1.1(미러 확인), neo4j-graphrag 1.14.1/1.18.0 상충(보류 중이므로 해당 없음) | 첫 통합 시 lock으로 확정 |
+| 버전 고정 | langgraph-checkpoint-postgres 3.1.1(미러 확인) | 첫 통합 시 lock으로 확정 |
 | Windows 환경 | 로컬 스케줄러·pg_dump 클라이언트·UTF-8 경로 동작은 미검증 | 첫 백업 스크립트 구현 시 실측 |
 
-(2026-11-17) Neo4j는 보류되어 버전 확인 대상에서 제외합니다. 재도입 시 그 시점의 릴리스를 확인합니다.
 
 ## 14. 구현 우선순위와 보완할 문서
 

@@ -2,7 +2,7 @@
 
 상태: 구현 설계. 실제 스크립트·예약 작업·DB 접속 및 복원은 아직 실행하지 않았습니다.
 
-> **대상 정리(2026-11-17, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 백업 대상은 **로컬 PostgreSQL(정본)**입니다. 2026-12-03 구현은 로컬 전용으로 범위를 조정했으며 공개 데모는 비목표입니다. 변수명은 [README](../README.md) "환경변수 목록"을 따릅니다.
+> **대상 정리(2026-11-17, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 백업 대상은 **로컬 PostgreSQL(정본)**입니다. 2026-12-03 구현은 로컬 전용으로 범위를 조정했습니다. 변수명은 [README](../README.md) "환경변수 목록"을 따릅니다.
 
 ## 대상과 주기
 
@@ -10,7 +10,7 @@
 - 백업: 매일 03:00 Asia/Seoul, 삭제·초기화·스키마 변경 전 추가 실행.
 - 실행·보관: 로컬 PC의 작업 스케줄러·`BACKUP_DIR` 및 별도 장치·저장소 `BACKUP_COPY_DIR`, 기본 14일(`BACKUP_RETENTION_DAYS`).
 - 복원 검증: 월 1회 및 절차 변경 시 격리된 PostgreSQL 환경에서 수행.
-- 클라우드 자동 백업에 의존하지 않고 직접 만든 dump를 보관합니다.
+- 자동 백업에 의존하지 않고 직접 만든 dump를 보관합니다.
 
 백업 대상은 Crawler 원문 버전, Part A의 `analysis_contract_version`·온톨로지·추출/검증/정합화 결과·KG 적재 이력·`kg_snapshot_id` 및 근거 manifest, Part B 작업·보고서 버전·문장별 인용·공개 포인터 및 PostgreSQL 체크포인트입니다. 전문가 에이전트의 문서 검토를 위한 별도 런타임 카탈로그나 ResearchPlan 저장소는 만들지 않습니다. source code·프롬프트·계약 파일은 Git에서 버전 관리하고 백업 manifest에는 해당 커밋·파일 해시를 기록합니다.
 
@@ -76,7 +76,7 @@ LangGraph 체크포인트는 로컬 PostgreSQL의 `langgraph` 스키마에 저�
 
 (2026-11-17 그래프 저장 결정 반영: 지식그래프는 `newscontext` 스키마의 그래프 테이블에 있으므로 PostgreSQL dump에 함께 포함됩니다. 별도 그래프 DB 백업은 없습니다. 로컬 파일 archive 백업만 별도로 설계하며 아직 미설계입니다. [corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) Part A의 KG 재구축에 필요한 원문·승인 온톨로지·검증 결과·snapshot manifest는 PostgreSQL에 저장합니다. Part B는 승인된 KG snapshot을 읽어 보고서를 생성하고 KG 자체를 재구축하지 않습니다. 복원 후 실행 중으로 남은 작업은 실제 로컬 Worker 상태와 대조해 재시도 상태로 전환하고 중복 적재를 멱등 키로 막습니다. 업무 상태와 체크포인트가 별도 트랜잭션으로 기록될 수 있으므로 일치 여부를 확인합니다. 그래프 테이블은 업무 데이터와 같은 시점으로 복원되므로 별도 저장소 간 시점 차이는 생기지 않습니다. 복원 후 snapshot manifest와 그래프 membership의 논리 참조를 검사한 뒤 조회를 정상화하고, 불일치가 있으면 Part A 복구 경로로 재구축합니다. 재구축된 KG가 과거 snapshot과 동일하다고 입증할 수 없다면 새 snapshot으로 등록하고 연결된 보고서를 검토·재작성하기 전까지 보고서 공개 포인터로 쓰지 않습니다.
 
-**로컬 파일 archive 백업 초안 (2026-11-13, 미구현·미검증):** 그래프는 PostgreSQL dump에 포함되므로 별도 cold dump 절차가 필요 없습니다(2026-11-17 Neo4j 제외 결정). 로컬 파일 archive는 형식·사본 위치가 미정이므로([corpus-feasibility §8.3](03-corpus-feasibility[검증계획].md)) 해시 manifest와 별도 디스크 사본 원칙만 정하고 세부는 결정 후 작성합니다. Docker로 구동할 경우 승인 후 named volume 또는 Windows 경로를 사용하며 dump는 Git에서 제외합니다.
+**로컬 파일 archive 백업 초안 (2026-11-13, 미구현·미검증):** 그래프는 PostgreSQL dump에 포함되므로 별도 cold dump 절차가 필요 없습니다. 로컬 파일 archive는 형식·사본 위치가 미정이므로([corpus-feasibility §8.3](03-corpus-feasibility[검증계획].md)) 해시 manifest와 별도 디스크 사본 원칙만 정하고 세부는 결정 후 작성합니다. Docker로 구동할 경우 승인 후 named volume 또는 Windows 경로를 사용하며 dump는 Git에서 제외합니다.
 
 일 1회 백업은 마지막 성공 시점 이후 변경분의 유실 가능성을 가집니다. 중요한 초기화 전 추가 dump를 남기고 복원에 필요한 코드·마이그레이션·프롬프트·온톨로지 설정 버전도 기록합니다. 비밀값과 dump는 Git에서 제외합니다.
 

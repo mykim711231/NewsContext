@@ -45,7 +45,7 @@ PostgreSQL 17은 지원 기간 내 버전이다. 설치 시 최신 minor를 다�
 
 백업 완료 표시는 DB dump, archive 객체, manifest, 스키마·계약 버전, 파일별 checksum이 모두 있어야 한다. 별도 장치 복사를 확인한 뒤 빈 테스트 DB·archive 위치로 복원하여 기사 버전의 blob 참조와 hash를 검증한다. 같은 디스크의 다른 폴더는 별도 장치 복사로 간주하지 않는다. 현재 `BACKUP_COPY_DIR`은 미지정이고 자동 예약·복원 도구도 미구현이다.
 
-다음 순서는 **PostgreSQL 설치·스키마 → 수집 manifest·제한된 표본 Crawler → 사람 gold → LLM Part A → ready snapshot → Part B 보고서 → 관리자 PWA**다. FK 없이 관계를 유지하는 존재 검증·동시 삭제 잠금·트랜잭션·재처리 idempotency는 DB 구현 시 필수 검증한다. 공개 배포는 이번 범위에서 제외한다(2026-12-03 결정).
+다음 순서는 **PostgreSQL 설치·스키마 → 수집 manifest·제한된 표본 Crawler → 사람 gold → LLM Part A → ready snapshot → Part B 보고서 → 관리자 PWA**다. FK 없이 관계를 유지하는 존재 검증·동시 삭제 잠금·트랜잭션·재처리 idempotency는 DB 구현 시 필수 검증한다.
 
 ## 재현
 
@@ -55,11 +55,11 @@ uv run pytest -q
 uv run newscontext-pilot schemas
 ```
 
-실제 `.env`는 수정하지 않았다. `.env.example`의 Supabase 정본·Neo4j·APP_ENV 잔재를 정리하고 `ARCHIVE_DIR`을 추가했다. 환경변수 로더·FastAPI·DB 접속 기능은 아직 없으며 이 파일은 후속 구현용 설정 계약이다.
+실제 `.env`는 수정하지 않았다. `.env.example`의 불필요한 잔재를 정리하고 `ARCHIVE_DIR`을 추가했다. 환경변수 로더·FastAPI·DB 접속 기능은 아직 없으며 이 파일은 후속 구현용 설정 계약이다.
 
 ## 결정 이력
 
-2026-12-03: 구현은 전부 로컬에서 수행한다. 공개 데모(Supabase·Render·공개 export·public_demo 모드·공개 PWA/조회 API)는 범위에서 제외하며 비목표이고 필요하면 별도 결정으로 재도입한다. `local_admin`이 유일한 모드다. 문서 용어는 '개발/운영' 구분을 없애고 '구현'으로 통일한다.
+2026-12-03: 구현은 전부 로컬에서 수행한다. `local_admin`이 유일한 모드다. 문서 용어는 '개발/운영' 구분을 없애고 '구현'으로 통일한다.
 
 
 ## ADR-001 시간·양태·자료 가용성 분리 — 2026-12-07

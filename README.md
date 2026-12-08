@@ -26,9 +26,9 @@
 
 최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 관리자가 검토·공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/08-report-output[설계].md)를 기준으로 합니다.
 
-주요 사용자는 경제 뉴스를 조사하는 학습자와 리서치 담당자입니다. MVP는 로컬 환경의 본체(수집·Part A·Part B·관리자 조작)를 구현합니다. 공개 조회 데모는 비목표이며 필요하면 별도 결정으로 재도입합니다.
+주요 사용자는 경제 뉴스를 조사하는 학습자와 리서치 담당자입니다. MVP는 로컬 환경의 본체(수집·Part A·Part B·관리자 조작)를 구현합니다.
 
-**저장소 기준(2026-11-17 정리):** 정본(source of truth)은 **로컬 PostgreSQL**(원문·버전·작업 이력·체크포인트·지식그래프)과 로컬 파일 archive입니다. **별도 그래프 DB(Neo4j)는 MVP에서 쓰지 않습니다**(2026-11-17 결정, [그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정)). 하위 문서에 남은 Neo4j·Aura·Cypher 언급은 이 결정 이전의 설계이며, MVP에서는 PostgreSQL 그래프 테이블과 고정 SQL 조회로 읽습니다.
+**저장소 기준(2026-11-17 정리):** 정본(source of truth)은 **로컬 PostgreSQL**(원문·버전·작업 이력·체크포인트·지식그래프)과 로컬 파일 archive입니다. 지식그래프는 같은 로컬 PostgreSQL의 그래프 테이블과 고정 SQL 조회로 읽습니다([그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정)).
 
 대상 corpus는 네이버의 매일경제·서울경제·한국경제 **2년치 뉴스**를 후보로 검토합니다. 정확한 기간·섹션·실제 접근 가능성·전체 기사량은 표본으로 먼저 확인합니다. 임베딩은 선행 필수 기능이 아니라 **임베딩 없는 KG·보고서의 성과와 검색 누락을 측정한 뒤** 도입 여부를 결정합니다. 2년 전량의 무료 DB 적재는 보장하지 않으며 선별된 활성 분석 집합으로 MVP를 시작합니다. 저장 구조는 **로컬 본체(전량 원문·전체 파이프라인)** 하나로 구현합니다. 수집량·용량·시간의 가정과 실험 단계는 [corpus 타당성 검토](docs/03-corpus-feasibility[검증계획].md)에 정리했습니다.
 
@@ -193,7 +193,7 @@ NewsContext/
 └─ docs/
    ├─ 13-backup-restore[구현].md            # dump 백업·별도 보관·복원 검증 절차
    ├─ 10-sequences[다이어그램].md                 # 대단위·하위 기능별 시퀀스 다이어그램
-   ├─ 14-ci-cd[구현].md                     # GitHub 형상관리·검증(배포 없음, 로컬 전용)
+   ├─ 14-ci-cd[구현].md                     # GitHub 형상관리·검증(로컬 전용)
    ├─ 06-part-a-planning[설계].md            # LLM 온톨로지·KG 구축을 위한 Part A 설계
    ├─ 08-report-output[설계].md              # Part B 심층 보고서 출력·검토·공개 계약
    ├─ 02-research-approach[연구].md          # 여섯 연구 축·근거 수준·분석 범위
@@ -222,7 +222,7 @@ NewsContext/
 | 후속 검색 실험 | LangChain embedding adapter, PostgreSQL pgvector | 임베딩 없는 성과·실패 분석 후 필요 시에만 구현·비교·선택 활성화 |
 | 실행 흐름 | LangGraph | 상태 기반 분기·검토 대기·재개 |
 | 체크포인트 | langgraph-checkpoint-postgres, psycopg 3 | 로컬 PostgreSQL에 실행 상태 영속 저장·중단/재시작 복구 |
-| 그래프 저장 | 로컬 PostgreSQL 그래프 테이블(노드·관계·snapshot membership), 고정 SQL 조회. Neo4j·neo4j-graphrag-python은 보류(2026-11-17) | 기관·사건·주장·근거 탐색. 재도입 조건은 [그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정) |
+| 그래프 저장 | 로컬 PostgreSQL 그래프 테이블(노드·관계·snapshot membership), 고정 SQL 조회 | 기관·사건·주장·근거 탐색. [그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정) |
 | API | FastAPI, Uvicorn | 수집·검색·검토 기능의 공통 인터페이스 |
 | 화면 | React, TypeScript, Vite, React Router | 반응형 사용자·관리자 화면과 경로 분리 |
 | PWA | vite-plugin-pwa, Web App Manifest, Service Worker | 설치·정적 파일 캐시·업데이트 안내 |
@@ -255,7 +255,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 | `EMBEDDING_ENABLED` | 기본 false | 임베딩 도입 보류 |
 | `WORKER_*`, `API_HOST/PORT`, `APP_ORIGIN`, `SESSION_*`, `ADMIN_API_TOKEN` | 로컬 Worker·API·인증 | 후속 구현용, 현재 서버 없음 |
 
-`DATABASE_URL`·Neo4j·공개 데모 설정과 존재하지 않는 프롬프트/설정 파일 경로는 현재 템플릿에서 제외했다. 후속 기능에서 필요하면 실제 소비 코드와 함께 추가한다. 환경파일 변경만으로 앱·백업·체크포인트가 실행되지는 않는다.
+`DATABASE_URL`과 존재하지 않는 프롬프트/설정 파일 경로는 현재 템플릿에서 제외했다. 후속 기능에서 필요하면 실제 소비 코드와 함께 추가한다. 환경파일 변경만으로 앱·백업·체크포인트가 실행되지는 않는다.
 
 참조 코드의 기본 계정은 복사하지 않고 비밀값은 Git에서 제외합니다.
 
@@ -274,7 +274,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 참조: [Gemini 인증](https://ai.google.dev/gemini-api/docs/api-key), [Ollama Cloud](https://docs.ollama.com/cloud), [Ollama 인증](https://docs.ollama.com/api/authentication).
 
-설정 예시는 [.env.example](.env.example)에 현재 DB 사용값·LLM 연결 준비·후속 구현용 값을 나눠 정리했다. 새 환경에서만 예시를 `.env`로 복사하고 실제 비밀번호를 입력한다. 기존 환경에서는 API 키를 보존해 필요한 항목만 병합한다. `.env.example`에는 실제 비밀값을 넣지 않는다. 백업/체크포인트 접속도 후속 구현 시 동일 PG* 설정을 사용하도록 연결한다. APP_MODE는 local_admin 단일 모드이며 공개 데모는 비목표다.
+설정 예시는 [.env.example](.env.example)에 현재 DB 사용값·LLM 연결 준비·후속 구현용 값을 나눠 정리했다. 새 환경에서만 예시를 `.env`로 복사하고 실제 비밀번호를 입력한다. 기존 환경에서는 API 키를 보존해 필요한 항목만 병합한다. `.env.example`에는 실제 비밀값을 넣지 않는다. 백업/체크포인트 접속도 후속 구현 시 동일 PG* 설정을 사용하도록 연결한다. APP_MODE는 local_admin 단일 모드다.
 
 ### PostgreSQL 및 dump 백업 방침
 
@@ -286,7 +286,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 파일은 `newscontext_YYYYMMDD_HHMMSS.dump`로 구분하고 서버 시간대가 달라도 파일명·기록 시간대가 명확하도록 합니다. 완료 전에는 임시 파일로 저장한 뒤 성공 시 최종 이름으로 변경합니다. 실행 로그·SHA-256·파일 크기·스키마/코드 버전·도구 버전·접속 대상 식별자를 기록하고 비밀번호는 명령줄·로그에 노출하지 않습니다. 도구는 서버 버전과 호환되는 PostgreSQL 클라이언트를 고정합니다.
 
-성공 dump는 `BACKUP_DIR`에 보관하고 별도 장치(`BACKUP_COPY_DIR`)에 추가 복사합니다. 로컬 PC 한 대의 디스크에만 두지 않습니다. 보존 기간 초기값은 14일이며 새 dump 생성과 별도 사본 확인 후 오래된 파일을 정리하고 마지막 정상 사본은 유지합니다. 저장소는 접근 제한·암호화를 적용하고 Git·PWA 배포물에서 제외합니다. 별도 사본의 경로와 스케줄러 실행 권한은 배포 시 확정합니다.
+성공 dump는 `BACKUP_DIR`에 보관하고 별도 장치(`BACKUP_COPY_DIR`)에 추가 복사합니다. 로컬 PC 한 대의 디스크에만 두지 않습니다. 보존 기간 초기값은 14일이며 새 dump 생성과 별도 사본 확인 후 오래된 파일을 정리하고 마지막 정상 사본은 유지합니다. 저장소는 접근 제한·암호화를 적용하고 Git·PWA 빌드 산출물에서 제외합니다. 별도 사본의 경로와 스케줄러 실행 권한은 구현 시 확정합니다.
 
 월 1회 및 백업 절차 변경 시 격리된 PostgreSQL 검증 환경에서 `pg_restore`를 수행해 테이블·행 수·인덱스·논리 참조와 Crawler/Part A 조회 및 체크포인트 재개를 검사합니다. 정본 DB를 대상으로 자동 덮어쓰기 복원하지 않습니다. 백업 실패·별도 복사 실패·복원 검증 실패는 관리 화면에 기록합니다. 일 1회 정책은 마지막 정상 dump 이후 변경분을 잃을 수 있으므로 중요한 변경 전 추가 백업을 사용합니다. PostgreSQL 체크포인트와 지식그래프 테이블은 같은 dump에 포함되어 한 시점으로 복원됩니다. KG는 보존된 원문·추출 결과로도 재구축할 수 있습니다.
 
@@ -294,13 +294,12 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 ### 그래프 저장 방침 (PostgreSQL 테이블, 2026-11-17 결정)
 
-지식그래프 모델(엔티티·관계·주장·근거·snapshot)은 유지하되, **저장은 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블**로 합니다. 별도 그래프 DB(Neo4j Community·AuraDB)는 MVP에서 쓰지 않습니다. 근거: MVP 조회는 hop·행 수 상한이 있는 1~2 hop 탐색이고, 그래프는 PostgreSQL 정본에서 재구축 가능한 파생 데이터이므로 두 저장소 간 이중 쓰기·정합성 대조·별도 백업 비용을 들일 이유가 아직 없습니다.
+지식그래프 모델(엔티티·관계·주장·근거·snapshot)은 유지하되, **저장은 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블**로 합니다. 근거: MVP 조회는 hop·행 수 상한이 있는 1~2 hop 탐색이고, 그래프는 PostgreSQL 정본에서 재구축 가능한 파생 데이터입니다.
 
 - **테이블(설계안):** 노드 테이블(엔티티·사건·주장·근거 등 `node_type`, 정규 ID, 속성 JSONB, 유효 기간), 관계 테이블(`src_id`, `dst_id`, `rel_type`, 근거 ID, 유효 기간, 상태), `kg_snapshot_items`(`kg_snapshot_id` ↔ 노드·관계 버전 ID, 스냅샷 시점의 유효 Claim 상태 포함). Claim 상태는 `claim_status_events`(추가 전용)에 쌓고 Claim 버전은 수정하지 않습니다. 다른 테이블과 마찬가지로 FK 없이 프로그램에서 논리 참조를 검사하고, 고유 제약·조회 인덱스는 SQL 마이그레이션으로 만듭니다.
 - **조회:** `graph/queries.py`의 매개변수 고정 SQL(조인 또는 깊이 상한을 둔 재귀 CTE)만 사용하며 hop 수·행 수 상한과 `kg_snapshot_id` 필터를 항상 적용합니다. 공개 사용자 입력으로 SQL을 조립하지 않습니다. Part B와 LangGraph 노드는 SQL을 직접 쓰지 않고 그래프 도구 함수(예: 이웃 조회, 경로 조회, 주장·근거 조회)를 호출하므로 저장소를 바꿔도 호출부는 유지됩니다.
 - **적재:** 검증된 추출 결과를 같은 PostgreSQL 트랜잭션 안에서 멱등 upsert합니다. 원문·작업 상태와 그래프가 한 DB에 있으므로 부분 실패 시 롤백되고, 백업도 같은 dump에 포함됩니다.
 - **분석:** Community Detection 등 그래프 알고리즘이 필요하면 snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 계산하고 결과를 다시 테이블에 저장합니다. 새 라이브러리 도입은 사용 시점에 승인을 받습니다.
-- **Neo4j 재도입 조건:** 다음 중 하나가 측정으로 확인될 때만 PostgreSQL을 정본으로 둔 채 Neo4j를 파생 조회 저장소로 추가합니다. (a) [기술 스택 분석](docs/04-tech-stack-analysis[분석].md)의 핵심 그래프 질의가 SQL로 지나치게 복잡하거나 목표 응답 시간을 넘는 경우, (b) G4의 ToG식 탐색처럼 3 hop 이상 가변 경로 탐색이 필요해진 경우. 이때 neo4j-graphrag-python 채택 여부도 함께 다시 판단합니다(현재 보류).
 
 ## 5. 데이터 설계
 
@@ -592,17 +591,16 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 
 관리자 지원 API로 `GET /admin/overview`, `GET /crawl-runs`, `GET /processing-jobs`, `POST /crawl-runs/{id}/cancel`, `POST /processing-jobs/{id}/retry`, `POST /processing-jobs/{id}/cancel`, `GET /admin/settings`를 추가합니다. 수집·추출 등록, 재시도·중지, 검토 결정과 상세 조회는 관리자 인증을 요구합니다. 화면 메뉴 숨김에 의존하지 않고 API에서 검증하며, 허용되지 않은 상태 변경은 충돌 응답으로 거부합니다.
 
-로컬 단일 관리자 MVP는 관리자 화면에서 입력한 토큰을 `POST /auth/login`으로 전송해 서버의 `ADMIN_API_TOKEN`과 비교한 뒤, 서버 측 만료 가능한 세션을 생성하는 방식으로 구성합니다. 브라우저는 HttpOnly·SameSite 세션 쿠키를 사용하고 HTTPS 배포 시 Secure를 적용합니다. 변경 API에는 CSRF 토큰·Origin 검증을 적용합니다. 원본 관리자 토큰은 프런트엔드 빌드·localStorage·캐시·로그에 저장하지 않습니다. `POST /auth/logout`은 세션을 폐기하고 화면의 관리자 조회 상태도 비웁니다. 미설정·불일치·세션 만료 시 관리 API는 거부합니다. 다중 사용자 환경에서는 인증 의존성을 개인별 인증·역할로 전환합니다.
+로컬 단일 관리자 MVP는 관리자 화면에서 입력한 토큰을 `POST /auth/login`으로 전송해 서버의 `ADMIN_API_TOKEN`과 비교한 뒤, 서버 측 만료 가능한 세션을 생성하는 방식으로 구성합니다. 브라우저는 HttpOnly·SameSite 세션 쿠키를 사용하고 HTTPS 환경에서 Secure를 적용합니다. 변경 API에는 CSRF 토큰·Origin 검증을 적용합니다. 원본 관리자 토큰은 프런트엔드 빌드·localStorage·캐시·로그에 저장하지 않습니다. `POST /auth/logout`은 세션을 폐기하고 화면의 관리자 조회 상태도 비웁니다. 미설정·불일치·세션 만료 시 관리 API는 거부합니다. 다중 사용자 환경에서는 인증 의존성을 개인별 인증·역할로 전환합니다.
 
 관리자 조작은 `admin_actions` 테이블에 작업 ID·행위·대상 버전·변경 전후 상태·사유·시각·결과를 기록합니다. 단일 토큰 방식의 행위자는 공유 관리자 식별자로 기록하며 개인별 추적은 다중 사용자 인증 단계에서 제공합니다. 작업 변경과 감사 기록은 같은 PostgreSQL 트랜잭션으로 처리합니다. 검토 결정은 별도 검토 이력과 연결합니다.
 
 완료 기준에는 미인증 변경 차단, 중복 실행 요청의 중복 작업 방지, 중지·완료 경합 처리, 실패 재시도, 승인 대상 해시 검증, 비밀값 비노출, 관리자 조작 이력 보존을 포함합니다. DB 전체 초기화·스키마 변경은 CLI 절차로 유지하고, 범위가 정해진 Part A 삭제·재생성은 관리자 화면에서 제공합니다.
 
-### PWA 구현 범위와 배포
+### PWA 구현 범위
 
 **로컬 본체를 먼저 구현합니다**(2026-11-13 결정). MVP의 PWA·FastAPI·Crawler·Part A·Part B Worker는 로컬 PC에서 `local_admin`으로 실행하고 결과(지식그래프 포함)를 로컬 PostgreSQL에 저장합니다. GitHub는 소스·빌드 이력을 관리합니다.
 
-**공개 데모는 비목표:** 필요하면 별도 결정으로 재도입합니다.
 
 `APP_MODE`는 `local_admin` 하나만 사용합니다. 관리자·인증·작업 등록·승인·삭제 라우트는 이 모드에서 등록합니다.
 
@@ -614,19 +612,19 @@ Web App Manifest에 앱 이름·아이콘·시작 경로·표시 모드를 정�
 
 크롤링·온톨로지 생성·KG 생성은 서버 Worker가 처리하므로 브라우저 종료와 독립적으로 진행합니다. 작업 상태는 온라인에서 polling으로 확인하고, 재접속 시 서버에서 다시 조회합니다. 연결이 끊긴 시점의 상태를 완료로 표시하지 않습니다. 요청 결과가 불명확하면 요청 식별 키로 기존 작업을 확인한 뒤 재시도합니다.
 
-Service Worker 새 버전은 업데이트 가능 안내 후 사용자가 적용하도록 하며, 스키마 편집·검토 중 자동 새로고침을 하지 않습니다. 배포별 캐시 버전을 바꾸고 활성화 시 이전 정적 캐시를 정리합니다. 프런트엔드와 API 계약의 호환성을 검증하고 불일치 시 갱신을 안내합니다.
+Service Worker 새 버전은 업데이트 가능 안내 후 사용자가 적용하도록 하며, 스키마 편집·검토 중 자동 새로고침을 하지 않습니다. 빌드별 캐시 버전을 바꾸고 활성화 시 이전 정적 캐시를 정리합니다. 프런트엔드와 API 계약의 호환성을 검증하고 불일치 시 갱신을 안내합니다.
 
 로컬 실행은 Vite `127.0.0.1:5173`에서 `/api`를 FastAPI `127.0.0.1:8000`으로 프록시합니다. 정적 서빙은 PWA 정적 파일과 `/api`를 같은 HTTPS origin으로 제공하여 쿠키·경로 처리를 통일하고, SPA 경로 새로고침에는 index.html fallback을 설정하되 `/api` 오류는 fallback하지 않습니다. 브라우저로 전달되는 `VITE_*`에는 공개 값만 허용합니다. 모바일에서 PC 서버를 이용할 때는 localhost가 모바일 자신을 가리키므로 별도 접근 가능한 HTTPS 주소가 필요합니다.
 
 설치 기능은 지원 브라우저에서 검증하고 미지원 환경도 일반 웹으로 사용할 수 있도록 합니다. 완료 기준은 manifest·아이콘, 설치·재실행, `/admin` 직접 접근·새로고침, 미인증 API 거부, 오프라인 변경 차단, API 비캐시, 재연결 상태 복구, 업데이트 적용과 편집 보호입니다. PWA 동작 원리는 [설치 조건](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)과 [Service Worker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)를 참고합니다.
 
-### GitHub 형상관리·자동 배포
+### GitHub 형상관리·자동 검증
 
 소스·기획·마이그레이션·온톨로지·프롬프트는 GitHub 저장소에서 관리합니다. 작업은 `feat/*`, `fix/*`, `docs/*` 브랜치에서 수행하고 PR 검증 후 `main`으로 병합합니다. `uv.lock`·`package-lock.json`을 커밋하고 `.env`·dump·개인 데이터는 제외합니다.
 
-GitHub Actions는 PR과 `main` push에서 Python 정적 검사·핵심 테스트·React 타입 검사·화면 테스트·PWA 빌드를 실행합니다. 외부 DB·LLM 자격 증명 없이 fixture와 테스트 대역으로 검증하고, 별도 격리 환경의 통합 검증 결과를 추가로 관리합니다. 필수 검사가 누락·실패하면 성공으로 처리하지 않습니다.
+GitHub Actions는 PR과 `main` push에서 Python 정적 검사·핵심 테스트·React 타입 검사·화면 테스트·PWA 빌드를 실행합니다. 실제 DB·LLM 자격 증명 없이 fixture와 테스트 대역으로 검증하고, 별도 격리 환경의 통합 검증 결과를 추가로 관리합니다. 필수 검사가 누락·실패하면 성공으로 처리하지 않습니다.
 
-MVP는 GitHub Actions 검증만 구성하며, 배포는 하지 않고 로컬에서만 실행합니다. 검증 설정은 [CI/CD 문서](docs/14-ci-cd[구현].md)에 정리합니다.
+MVP는 GitHub Actions 검증만 구성하며 로컬에서만 실행합니다. 검증 설정은 [CI/CD 문서](docs/14-ci-cd[구현].md)에 정리합니다.
 
 ## 7. 구현 순서와 예상 일정
 

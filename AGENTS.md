@@ -8,7 +8,7 @@
 - Crawler: 뉴스 수집·정제·원문 버전 보존.
 - Part A: LLM 기반 최소 온톨로지·분석 계약 설계, 추출·검증·정합화·KG 구축, ready snapshot 발행.
 - Part B: 고정된 ready snapshot 안에서 근거 탐색·비교·보고서 작성·검토. KG를 수정하지 않는다.
-- MVP는 로컬 PostgreSQL·Worker·FastAPI·React PWA 관리자/조회 환경이다. 공개 데모·Neo4j·자동 공개는 현재 범위 밖이다.
+- MVP는 로컬 PostgreSQL·Worker·FastAPI·React PWA 관리자/조회 환경이다. 자동 공개는 현재 범위 밖이다.
 - 경제뉴스의 보도·전망·해석을 구별한다. 기사만으로 실제 시장 인과효과·수익률·투자 성과를 입증했다고 표현하지 않는다.
 - 임베딩은 기본 비활성이다. 비임베딩 기준선의 실패 사례와 비교 평가를 확보한 후 도입한다.
 

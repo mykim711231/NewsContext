@@ -45,7 +45,7 @@ MVP는 이슈/대상 ID·키워드·별칭으로 시작 노드를 찾고 날짜 
 
 기본은 구조화 검색·고정 SQL 그래프 조회이며 필요한 구간에는 임베딩을 조건부 허용합니다. 스키마·개체·기사 후보 검색의 pgvector 결과는 동일 snapshot·시간 범위·모델 profile로 제한합니다. GraphRAG의 원형 local search는 embedding 입력을 사용하고 global community map/reduce는 별도 경로이므로 둘을 구분합니다. 패키지 전체를 도입하기보다 ToG식 경로 탐색과 근거 묶음 종합을 LangGraph로 재구성합니다. [GraphRAG 개요](https://microsoft.github.io/graphrag/), [참조 구현 계획](11-reference-implementation-plan[계획].md), [임베딩 설계](07-embedding-retrieval[설계].md)
 
-Community Detection은 촘촘히 연결된 보도 주제를 묶는 보조 기능입니다. 군집은 실제 산업 분류·인과 집단의 정답이 아닙니다. 그래프 DB의 GDS 프로시저를 쓰지 않고 snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 알고리즘을 적용합니다. 데이터 충분성과 평가가 확보되면 Louvain 등의 방법을 비교합니다. [Neo4j Louvain 문서](https://neo4j.com/docs/graph-data-science/current/algorithms/louvain/)
+Community Detection은 촘촘히 연결된 보도 주제를 묶는 보조 기능입니다. 군집은 실제 산업 분류·인과 집단의 정답이 아닙니다. snapshot 범위 부분 그래프를 PostgreSQL에서 읽어 Python(예: networkx)으로 알고리즘을 적용합니다. 데이터 충분성과 평가가 확보되면 Louvain 등의 방법을 비교합니다.
 
 사전 계산한 근거·맥락 결과는 로컬 PostgreSQL에서 조회합니다. 조회 요청마다 LLM을 호출하지 않으며 실시간 Agent 질의응답은 MVP 범위가 아닙니다.
 

@@ -4,14 +4,14 @@
 
 기획 단계의 목표 호출 흐름입니다. 함수 이름과 API는 구현 계약 초안이며, 대단위 흐름에서 하위 함수 호출로 내려가도록 구성했습니다. Mermaid를 지원하는 Markdown 뷰어에서 확인할 수 있습니다.
 
-최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻하며, 외부 노출은 범위에서 제외했습니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
+최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻합니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
 
-> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md), 2026-11-17 Neo4j 제외 결정). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
-그래프는 로컬 PostgreSQL의 그래프 테이블에 두며 AuraDB 등 별도 그래프 DB는 쓰지 않습니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
+> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md)). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
+그래프는 로컬 PostgreSQL의 그래프 테이블에 둡니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
 
 아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](11-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
 
-실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. 공개 데모(`public_demo`, Render·Supabase·공개 export·공개 조회 API)는 2026-12-03 범위에서 제외했으며, 필요해지면 별도 결정으로 재도입합니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
+실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
 
 ```mermaid
 sequenceDiagram
@@ -556,7 +556,7 @@ sequenceDiagram
 
 ## 12. 하위: PostgreSQL 정본 정기 dump·별도 보관
 
-> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다. 외부 DB는 사용하지 않으므로 백업 대상이 아닙니다([backup-restore](13-backup-restore[구현].md)).
+> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다([backup-restore](13-backup-restore[구현].md)).
 
 ```mermaid
 sequenceDiagram
