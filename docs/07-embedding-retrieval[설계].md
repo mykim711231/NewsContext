@@ -45,13 +45,13 @@ KG manifest와 검색 인덱스 manifest는 분리합니다. Part A의 `kg_snaps
 
 벡터 유사도는 확률로 표시하지 않습니다. DB 쿼리에 project·source_type·source_version membership·cutoff·profile·ready 검색 manifest를 조건으로 넣고 반환 후 다시 소속을 검증합니다. 전체 데이터의 top-k를 먼저 받은 뒤 금지 자료만 버리는 방식으로 권한 경계를 구현하지 않습니다. 필터링이 강한 소규모 데이터에서는 정확 거리 검색으로 시작하고 필요 시 HNSW/IVFFlat을 실측 비교합니다. ANN의 필터 조건 때문에 recall이 줄어들 수 있으므로 top-k 확대·필터 전용 쿼리·정확 검색 기준 결과와 비교합니다. [pgvector 인덱스 설명](https://github.com/pgvector/pgvector)
 
-## 5. 용량·백업·재색인
+## 5. 용량·재색인
 
 원문·checkpoint와 같은 로컬 PostgreSQL 디스크를 사용합니다. 예를 들어 float32 1,536차원×10,000 chunk의 벡터 payload만 약 61.44MB(약58.6MiB)이며 행·메타데이터·중복 profile·인덱스 공간은 별도입니다. 차원·기사 수·chunk 길이·중복 버전·index를 파일럿으로 측정하고 한도 접근 시 전체 원문 자동 embedding을 멈춥니다.
 
 초기에는 핵심 스키마·선택 뉴스 범위만 색인합니다. 임베딩 변경은 독립 job으로 실행하고 완료한 profile만 검색에 노출합니다. text chunk는 원문 offset과 해시를 보존하고 원문 정정 시 새 버전에만 생성합니다.
 
-업무 스키마 dump는 chunk·profile·vector 행과 인덱스 정의를 포함하며 복원 환경에는 호환 pgvector extension이 먼저 필요합니다. 모델 가중치·API·외부 artifact는 dump에 포함되지 않습니다. profile의 재생성 설정과 원문으로 재색인할 수 있어야 합니다. 삭제 시 원문·Claim·snapshot·보고서 의존성을 대조하고 공유되지 않은 embedding만 제거합니다.
+모델 가중치·API·외부 artifact는 저장소에 포함되지 않습니다. profile의 재생성 설정과 원문으로 재색인할 수 있어야 합니다. 삭제 시 원문·Claim·snapshot·보고서 의존성을 대조하고 공유되지 않은 embedding만 제거합니다.
 
 ## 6. 활성화 기준
 

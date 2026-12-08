@@ -4,7 +4,7 @@
 
 기획 단계의 목표 호출 흐름입니다. 함수 이름과 API는 구현 계약 초안이며, 대단위 흐름에서 하위 함수 호출로 내려가도록 구성했습니다. Mermaid를 지원하는 Markdown 뷰어에서 확인할 수 있습니다.
 
-최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 13번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻합니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
+최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 12번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻합니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
 
 > **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md)). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
 그래프는 로컬 PostgreSQL의 그래프 테이블에 둡니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
@@ -17,13 +17,7 @@
 sequenceDiagram
     participant Local as 로컬 관리자·Worker
     participant DB as 로컬 PostgreSQL 정본·그래프 테이블
-    participant Backup as 로컬 예약 백업
-    participant Disk as 로컬 영속 경로·별도 저장소
     Local->>DB: 원문·분석 계약·추출 결과·그래프 테이블·보고서·체크포인트 저장
-    Backup->>DB: newscontext·langgraph 단일 snapshot dump
-    DB-->>Backup: 백업 데이터
-    Backup->>Disk: 정상 dump·별도 사본 보관
-    Note over DB,Disk: 체크포인트·dump는 로컬 영속 경로에만 보관하며 백업 대상은 로컬 정본(그래프 테이블 포함)
 ```
 
 ## 1. 대단위: 뉴스 수집부터 심층 보고서 공개까지
@@ -467,7 +461,6 @@ sequenceDiagram
     participant DB as 로컬 PostgreSQL
     participant Worker as Worker
     participant KG as 로컬 PostgreSQL 그래프 테이블
-    participant Backup as 로컬 dump 백업
     Admin->>API: 삭제 대상·재생성 옵션으로 미리보기
     API->>API: 관리자 인증·로컬 실행 환경(local_admin) 확인
     API->>Reset: plan_part_a_reset(scope)
@@ -479,15 +472,6 @@ sequenceDiagram
     Reset->>DB: 연결 공개 보고서 철회·신규 작업 등록 차단
     Reset->>Worker: 대상 실행 중지 요청
     Worker-->>Reset: 실행 종료 확인
-    Reset->>Backup: backup_before_reset: 사전 dump 생성
-    Backup-->>Reset: dump 경로·해시
-    Reset->>Reset: verify_reset_backup: 파일·크기·pg_restore --list 확인
-    alt 사전 백업 또는 검증 실패
-        Reset->>DB: 초기화 중단 기록·범위 fence 해제
-        Reset-->>Admin: 삭제하지 않고 실패 사유 표시
-    else 사전 백업 검증 성공
-        Reset->>DB: dump 경로·해시를 reset 이력에 기록
-    end
     Reset->>DB: 이전 실행 토큰 무효화·checkpoint 참조 정리
     opt 영향 범위의 Part A KG 및 연결 Part B 포함
         Reset->>KG: 대상 주장·근거 제거 및 비공유 노드 정리
@@ -504,7 +488,7 @@ sequenceDiagram
     Reset-->>Admin: 초기화 결과·새 작업 ID
 ```
 
-삭제는 사전 dump 검증이 성공한 뒤에만 시작합니다([백업·복원](13-backup-restore[구현].md)). 삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
+삭제 도중 실패하면 초기화 단계 이력으로 재개하고 재생성을 보류합니다. 연결 Part B가 있는데 함께 정리하지 않는 요청은 거부합니다. 초기화 범위의 새 작업 등록은 잠금 해제 전까지 제한합니다.
 
 범위 fence는 장시간 row lock과 다릅니다. Worker 종료·그래프 정리를 기다리는 동안 DB 트랜잭션을 열어두지 않습니다. 단계별로 짧게 잠금·상태를 확인하며 공개 포인터를 먼저 철회하고 삭제된 근거를 참조하는 보고서가 노출되지 않게 합니다. checkpoint는 지원되는 삭제 절차로 정리하고, 초기화 완료 전 늦게 도착한 작업 쓰기는 실행 토큰과 reset 세대로 거부합니다. 원문·감사 기록과 다른 보고서가 참조하는 공유 근거는 보존합니다.
 
@@ -554,41 +538,7 @@ sequenceDiagram
 
 처음부터 오프라인이고 앱 파일도 캐시되지 않은 경우에는 앱을 시작할 수 없습니다. 설치·일반 브라우저 실행 모두 같은 인증·캐시 정책을 적용합니다.
 
-## 12. 하위: PostgreSQL 정본 정기 dump·별도 보관
-
-> 백업 대상은 로컬 PostgreSQL 정본(그래프 테이블 포함)입니다([backup-restore](13-backup-restore[구현].md)).
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Scheduler as 로컬 Windows 작업 스케줄러
-    participant Backup as 백업 스크립트
-    participant DB as 로컬 PostgreSQL 정본
-    participant Disk as 로컬 백업 경로
-    participant Copy as 별도 저장소
-    Scheduler->>Backup: 매일 03:00 Asia/Seoul 실행
-    Backup->>Backup: 설정·접속 대상·중복 실행 확인
-    Backup->>DB: pg_dump custom format (newscontext·langgraph)
-    DB-->>Backup: 일관된 snapshot의 스키마·데이터
-    Backup->>Disk: 임시 파일 저장
-    Backup->>Backup: 종료 코드·archive 목록·해시 검사
-    alt dump 성공
-        Backup->>Disk: 최종 파일명으로 변경
-        Backup->>Copy: 별도 사본 생성·해시 대조
-        alt 별도 사본 확인 성공
-            Backup->>Disk: 성공 기록·보존 기간 지난 사본 정리
-            Note over Backup,Copy: 마지막 정상 사본 유지
-        else 복사 실패
-            Backup->>Disk: 복사 실패 기록·기존 사본 유지
-        end
-    else dump 실패
-        Backup->>Disk: 실패 기록·불완전 파일 구분
-    end
-```
-
-월 1회 격리 DB에 실제 복원해 행 수·인덱스·논리 참조와 화면 조회를 확인합니다. 위 정기 dump와 같은 방식으로 만든 사본을 대상으로 하며, 실제 스케줄은 후속 구현 시 등록합니다.
-
-## 13. 하위: Part B 심층 리서치 보고서 생성·공개
+## 12. 하위: Part B 심층 리서치 보고서 생성·공개
 
 ```mermaid
 sequenceDiagram
@@ -636,7 +586,7 @@ sequenceDiagram
 
 Part B는 공통 KG를 갱신하지 않습니다. 허용 원문에 있는 미추출 정보는 제한 추출·검증하여 보고서 입력으로 고정합니다. 원문 부재·계약 미지원·KG 오류는 한계 표시 또는 Part A 보완으로 처리하고, 새 snapshot이 필요하면 새 보고서 작업에서 사용합니다. PWA의 보고서 조회와 Markdown 다운로드 링크에도 `report_version_id`를 지정하여, 조회 중 published 포인터가 바뀌어도 본문·인용·다운로드가 같은 버전을 가리키게 합니다.
 
-## 14. 하위: 조건부 임베딩 후보 검색
+## 13. 하위: 조건부 임베딩 후보 검색
 
 ```mermaid
 sequenceDiagram
@@ -668,7 +618,7 @@ Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready sn
 
 검색 index manifest는 KG snapshot과 별도로 생성하고 Part B 실행에 profile과 함께 고정합니다. 재색인·모델 변경은 기존 KG/보고서 입력을 덮어쓰지 않습니다. source_type을 포함한 고유 키와 부모 검증·초기화 fencing으로 vector의 고아 참조·늦은 쓰기를 막습니다.
 
-## 15. 구현 계획과 연결
+## 14. 구현 계획과 연결
 
 | 다이어그램 | 대응 기능 | 핵심 검증 |
 |---|---|---|
@@ -681,11 +631,10 @@ Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready sn
 | 7 적재·복구 | F09 | Part A 부분 실패·멱등성·ready snapshot 대조 |
 | 8 조회 | F10~F11 | 정확한 원문 버전·인용 추적 |
 | 9 관리자 | F10~F11 | 인증·허용 상태 변경·중복 방지·감사 기록 |
-| 10 Part A 초기화 | F05·F08~F11 | 사전 dump 검증 실패 시 삭제 중단·승인 버전 삭제·연결 결과 정리·원문 보존·재생성 |
+| 10 Part A 초기화 | F05·F08~F11 | 삭제 실패 시 재개·승인 버전 삭제·연결 결과 정리·원문 보존·재생성 |
 | 11 PWA | F11~F12 | 설치·오프라인 변경 차단·API 비캐시·업데이트·재접속 |
-| 12 dump 백업 | F12 | 성공 dump·별도 사본·보존·격리 복원 검증 |
-| 13 리서치 보고서 | F13·F10~F12 | 문장별 인용·상충·한계·검토·공개·버전별 다운로드 |
-| 14 임베딩 후보 | F14·F07·F13 | profile·차원·snapshot 필터·후보 검색 품질·의미 재검증 |
+| 12 리서치 보고서 | F13·F10~F12 | 문장별 인용·상충·한계·검토·공개·버전별 다운로드 |
+| 13 임베딩 후보 | F14·F07·F13 | profile·차원·snapshot 필터·후보 검색 품질·의미 재검증 |
 
 공식 API 근거: [LangChain 모델](https://docs.langchain.com/oss/python/langchain/models), [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [interrupt와 재개](https://docs.langchain.com/oss/python/langgraph/interrupts). 실제 라이브러리 통합 검증과 구현은 후속 구현 단계에서 수행합니다.
 

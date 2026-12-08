@@ -191,7 +191,6 @@ NewsContext/
 │  └─ reports/                     # 품질·비용·실패 유형 보고서
 ├─ data/                           # 재생성 가능한 로컬 캐시, Git 제외
 └─ docs/
-   ├─ 13-backup-restore[구현].md            # dump 백업·별도 보관·복원 검증 절차
    ├─ 10-sequences[다이어그램].md                 # 대단위·하위 기능별 시퀀스 다이어그램
    ├─ 14-ci-cd[구현].md                     # GitHub 형상관리·검증(로컬 전용)
    ├─ 06-part-a-planning[설계].md            # LLM 온톨로지·KG 구축을 위한 Part A 설계
@@ -282,7 +281,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 **백업은 직접 정기적으로 dump 파일을 만들어 별도 보관하는 방식**으로 구성합니다. 플랫폼의 자동 백업·복구 기능에 의존하지 않습니다. 일 1회(Asia/Seoul 03:00)를 초기 정책으로 두고 Windows 작업 스케줄러 또는 서버 스케줄러가 백업 스크립트를 실행하도록 구현합니다. Part A 삭제·재생성이나 스키마 변경 전에는 추가 dump를 만듭니다. 현재 문서는 정책만 정의하며 실제 스케줄 등록은 하지 않습니다. MVP의 dump 대상은 로컬 PostgreSQL입니다.
 
-기본 경로는 PostgreSQL `pg_dump`의 custom format으로 `newscontext`와 `langgraph` 스키마의 구조·데이터·시퀀스를 한 snapshot에 저장하고 `pg_restore`로 복원하는 방식입니다. 역할·서버 설정·클러스터 전체를 복제하는 백업으로 간주하지 않습니다. 사용한 확장·외부 의존성·권한 설정은 마이그레이션과 백업 문서로 관리하고 복원 대상에 준비합니다. 지식그래프 테이블은 `newscontext` 스키마에 있으므로 이 dump에 함께 포함됩니다. 로컬 파일 archive는 포함되지 않으며, 그 백업은 [백업·복원 계획](docs/13-backup-restore[구현].md)에서 다룹니다(현재 미설계).
+기본 경로는 PostgreSQL `pg_dump`의 custom format으로 `newscontext`와 `langgraph` 스키마의 구조·데이터·시퀀스를 한 snapshot에 저장하고 `pg_restore`로 복원하는 방식입니다. 역할·서버 설정·클러스터 전체를 복제하는 백업으로 간주하지 않습니다. 사용한 확장·외부 의존성·권한 설정은 마이그레이션과 백업 문서로 관리하고 복원 대상에 준비합니다. 지식그래프 테이블은 `newscontext` 스키마에 있으므로 이 dump에 함께 포함됩니다. 로컬 파일 archive는 포함되지 않습니다.
 
 파일은 `newscontext_YYYYMMDD_HHMMSS.dump`로 구분하고 서버 시간대가 달라도 파일명·기록 시간대가 명확하도록 합니다. 완료 전에는 임시 파일로 저장한 뒤 성공 시 최종 이름으로 변경합니다. 실행 로그·SHA-256·파일 크기·스키마/코드 버전·도구 버전·접속 대상 식별자를 기록하고 비밀번호는 명령줄·로그에 노출하지 않습니다. 도구는 서버 버전과 호환되는 PostgreSQL 클라이언트를 고정합니다.
 
@@ -290,7 +289,7 @@ Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정�
 
 월 1회 및 백업 절차 변경 시 격리된 PostgreSQL 검증 환경에서 `pg_restore`를 수행해 테이블·행 수·인덱스·논리 참조와 Crawler/Part A 조회 및 체크포인트 재개를 검사합니다. 정본 DB를 대상으로 자동 덮어쓰기 복원하지 않습니다. 백업 실패·별도 복사 실패·복원 검증 실패는 관리 화면에 기록합니다. 일 1회 정책은 마지막 정상 dump 이후 변경분을 잃을 수 있으므로 중요한 변경 전 추가 백업을 사용합니다. PostgreSQL 체크포인트와 지식그래프 테이블은 같은 dump에 포함되어 한 시점으로 복원됩니다. KG는 보존된 원문·추출 결과로도 재구축할 수 있습니다.
 
-백업 함수 흐름은 `load_backup_config → verify_target → dump_database → verify_archive → copy_backup → record_success → prune_old_backups`로 구성합니다. `verify_archive`의 목록 확인·해시 검사는 실제 복원 검증을 대체하지 않습니다. 상세 운영 절차는 [백업·복원 계획](docs/13-backup-restore[구현].md)에 정리합니다.
+백업 함수 흐름은 `load_backup_config → verify_target → dump_database → verify_archive → copy_backup → record_success → prune_old_backups`로 구성합니다. `verify_archive`의 목록 확인·해시 검사는 실제 복원 검증을 대체하지 않습니다.
 
 ### 그래프 저장 방침 (PostgreSQL 테이블, 2026-11-17 결정)
 
@@ -571,7 +570,7 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 
 초기화는 `APP_MODE=local_admin`에서 관리자 인증 후 실행합니다. `POST /admin/part-a/reset-preview`는 삭제 범위·참조 관계를 계산하고, `POST /admin/part-a/reset`은 명시된 대상·연결 Part B 포함 여부·재생성 옵션으로 실행합니다. 미리보기와 실행 사이 대상이 바뀌면 재계산을 요구합니다. 관리자 조작·초기화 작업 이력은 삭제 범위에서 제외합니다.
 
-함수 흐름은 `plan_part_a_reset → lock_reset_scope → stop_and_wait_jobs → backup_before_reset → verify_reset_backup → delete_linked_part_b → delete_part_a_data → verify_reset → enqueue_part_a_rebuild`로 구성합니다. 대상 작업이 멈춘 뒤 사전 dump를 만들고 dump 검증(파일 생성·크기·`pg_restore --list` 목록 확인)이 성공해야 삭제를 시작합니다. 사전 백업이나 검증이 실패하면 삭제하지 않고 잠금을 풀며, dump 경로·해시는 초기화 작업 이력에 기록합니다([백업·복원](docs/13-backup-restore[구현].md)). 연결 Part B가 없으면 해당 삭제 단계는 건너뜁니다. PostgreSQL에는 FK가 없으므로 자식→부모 순서(그래프 테이블 포함)를 프로그램에서 제어하고, 부분 실패는 초기화 작업 단계 이력을 이용해 재실행합니다. 전체 삭제와 검증이 성공하기 전에는 재생성을 시작하지 않습니다. 초기화가 완료될 때까지 대상 범위는 일반 조회·실행에서 제외합니다.
+함수 흐름은 `plan_part_a_reset → lock_reset_scope → stop_and_wait_jobs → backup_before_reset → verify_reset_backup → delete_linked_part_b → delete_part_a_data → verify_reset → enqueue_part_a_rebuild`로 구성합니다. 대상 작업이 멈춘 뒤 사전 dump를 만들고 dump 검증(파일 생성·크기·`pg_restore --list` 목록 확인)이 성공해야 삭제를 시작합니다. 사전 백업이나 검증이 실패하면 삭제하지 않고 잠금을 풀며, dump 경로·해시는 초기화 작업 이력에 기록합니다. 연결 Part B가 없으면 해당 삭제 단계는 건너뜁니다. PostgreSQL에는 FK가 없으므로 자식→부모 순서(그래프 테이블 포함)를 프로그램에서 제어하고, 부분 실패는 초기화 작업 단계 이력을 이용해 재실행합니다. 전체 삭제와 검증이 성공하기 전에는 재생성을 시작하지 않습니다. 초기화가 완료될 때까지 대상 범위는 일반 조회·실행에서 제외합니다.
 
 완료 기준은 사전 dump 검증 실패 시 삭제 중단, 선택/전체 초기화, 승인 버전 삭제, 원문 보존, 연결 Part B 정리, 공유 그래프 보존, 삭제 중 실패 후 재개, 같은 입력을 이용한 재생성입니다.
 
@@ -703,6 +702,8 @@ uv run newscontext-pilot schemas
 
 
 ## 사용자 질문과 인터랙티브 보고서 설계
+
+2026-12-08에는 전체 보고서 생성과 별도로 `temporal_probe.py`·`run_temporal_probe.py`에서 시행 상태 분류와 시간 표현 선택을 분리하는 작은 실험을 구현했습니다. 실제 2회 호출에서 상태 분류는 개선됐지만 시간-사건 관계 오류가 남아 최종 차단했습니다. 전체 미해결이 해소된 것으로 표시하지 않으며 [실측과 한계](docs/03-corpus-feasibility[검증계획].md)를 따릅니다.
 
 자연어 입력·범위 확인·LangGraph Agent 근거 탐색·유형별 보고서 구성·펼침/접기 지도·인쇄 요약은 [별도 상세 설계](docs/16-interactive-research-report[설계].md)에 정리했습니다. 기존 Part B를 확장하는 설계 초안이며 실행·화면 구현은 아직 수행하지 않았습니다.
 
