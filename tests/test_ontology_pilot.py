@@ -24,8 +24,7 @@ def excerpt_id(needle):
 
 def proposal():
     return {"rationale": "합성 시험", "types": [{"name": "Policy", "meaning": "정책 후보",
-            "extract_when": "base", "examples": [{"source_id": "009/demo",
-            "excerpt_id": excerpt_id("시행할 예정이다")}]}],
+            "extract_when": "base", "examples": [{"excerpt_id": excerpt_id("시행할 예정이다")}]}],
             "relations": [], "supported_questions": ["시행이 예정됐는가?"], "limitations": ["의미 검토 전"]}
 
 
@@ -75,7 +74,7 @@ def test_bad_quote_then_repair():
 
 def test_repeated_error_stops_without_approval():
     bad = proposal()
-    bad["types"][0]["examples"][0]["source_id"] = "missing"
+    bad["types"][0]["examples"][0]["excerpt_id"] = "missing"
     result = run_loop(lambda p, e: bad, ARTICLES)
     assert result["attempt"] == 2
     assert result["status"] == "stopped_no_improvement"

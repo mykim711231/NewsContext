@@ -33,9 +33,8 @@ def article_excerpts(source_id: str, content: str) -> list[dict]:
 class Example(Model):
     """정의에 첨부할 원문 사례.
 
-    입력: source_id 기사 키, excerpt_id 프로그램이 부여한 원문 구간 ID.
-    출력: 검토용 사례 객체. 모델은 원문 문구를 복사하지 않고 이 ID만 선택한다."""
-    source_id: str
+    입력: excerpt_id 프로그램이 부여한 원문 구간 ID.
+    출력: 검토용 사례 객체. excerpt_id가 기사와 원문을 전역으로 결정하므로 source_id는 받지 않는다."""
     excerpt_id: str = Field(min_length=1)
 
 
@@ -105,7 +104,7 @@ def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> 
     입력: proposal 후보 객체, articles 기사 키→원문 사전. 출력: 중복 제거한 정렬 오류 문자열 목록.
     빈 목록도 의미 정확성·반례 충분성·사람 승인을 뜻하지 않는다."""
     errors = []
-    excerpts = {key: {e["excerpt_id"] for e in article_excerpts(key, a["content"])} for key, a in articles.items()}
+    excerpt_ids = {e["excerpt_id"] for key, a in articles.items() for e in article_excerpts(key, a["content"])}
     names = [t.name for t in proposal.types]
     if len(names) != len(set(names)):
         errors.append("duplicate type name")
@@ -117,10 +116,8 @@ def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> 
             errors.append(f"unknown relation endpoint: {relation.name}")
     for definition in [*proposal.types, *proposal.relations]:
         for example in definition.examples:
-            if example.source_id not in articles:
-                errors.append(f"unknown source: {definition.name}/{example.source_id}")
-            elif example.excerpt_id not in excerpts[example.source_id]:
-                errors.append(f"unknown excerpt: {definition.name}/{example.source_id}/{example.excerpt_id}")
+            if example.excerpt_id not in excerpt_ids:
+                errors.append(f"unknown excerpt: {definition.name}/{example.excerpt_id}")
     return sorted(set(errors))
 
 
@@ -205,8 +202,10 @@ def render_cards(result: dict, articles: dict[str, dict]) -> str:
         proposal = OntologyProposal.model_validate(result["proposal"])
     except ValidationError:
         return "\n".join(lines)
-    excerpts = {key: {e["excerpt_id"]: e["text"] for e in article_excerpts(key, a["content"])}
-                for key, a in articles.items()}
+    excerpts = {}
+    for key, article in articles.items():
+        for item in article_excerpts(key, article["content"]):
+            excerpts[item["excerpt_id"]] = (key, item["text"])
     lines.extend(["## 제안 이유", proposal.rationale, "", "## 미확인·한계",
                   *[f"- {item}" for item in proposal.limitations], ""])
     for definition in [*proposal.types, *proposal.relations]:
@@ -217,19 +216,16 @@ def render_cards(result: dict, articles: dict[str, dict]) -> str:
         else:
             lines.append(f"관계: {definition.source_type} → {definition.target_type}")
         for example in definition.examples:
-            a = articles.get(example.source_id)
-            text = excerpts.get(example.source_id, {}).get(example.excerpt_id)
-            if a is None or text is None:
+            found = excerpts.get(example.excerpt_id)
+            if found is None:
                 lines.extend(["", "**원문 검증 실패 — 이 예시는 근거로 사용할 수 없음**",
-                              f"AI가 지정한 출처: {example.source_id}",
                               f"AI가 지정한 excerpt_id: {example.excerpt_id}"])
-                if a is not None:
-                    lines.extend([f"대조할 원문: {a['article_url']}",
-                                  f"지정 원문의 첫 구간: {a['content'][:220]}"])
                 continue
+            source_id, text = found
+            a = articles[source_id]
             start = a["content"].index(text)
             context = a["content"][max(0, start - 100):start + len(text) + 100]
-            lines.extend(["", f"출처: {example.source_id}, 목록 날짜 {a['base_date']}",
+            lines.extend(["", f"출처: {source_id}, 목록 날짜 {a['base_date']}",
                           f"원문: {a['article_url']}", f"문구: {text}", f"앞뒤 문맥: {context}",
                           f"위치: [{start}, {start + len(text)}) (excerpt 구간)",
                           f"원문 SHA-256: {sha256(a['content'].encode())}"])

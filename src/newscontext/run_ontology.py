@@ -13,7 +13,12 @@ from langsmith import tracing_context
 from .contracts import sha256
 from .llm import make_chat_model, settings_from
 from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
-from .prompts import ONTOLOGY_SYSTEM as SYSTEM, json_block, render_user_prompt
+from .prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
+
+
+# 이 실험(관세 온톨로지) 전용 입력. 다른 도메인은 이 상수를 교체한다.
+PILOT_QUESTION = "한미 상호관세의 발언·발표·확정·시행 과정에서 무엇이 달라졌고 해석이 어떻게 갈리는가?"
+PILOT_DOMAIN_RULES = "- 한국/일본, 상호관세/자동차, 장중/마감도 구분한다."
 
 
 class BudgetExceeded(RuntimeError):
@@ -54,7 +59,8 @@ class PilotCaller:
             ("원문 후보", "documents", json_block(articles_payload)),
             ("이전 후보", "previous", json_block(previous)),
             ("검증 오류", "issues", json_block(errors)),
-            ("질문", "question", "한미 상호관세의 발언·발표·확정·시행 과정에서 무엇이 달라졌고 해석이 어떻게 갈리는가?"),
+            ("질문", "question", PILOT_QUESTION),
+            ("도메인 규칙", "domain_rules", ONTOLOGY_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
             ("출력 스키마", "output_schema", json_block(OntologyProposal.model_json_schema())),
         ])
         # 입력 UTF-8 바이트에 출력 상한·메시지 여유를 더해 보수적으로 예약한다.

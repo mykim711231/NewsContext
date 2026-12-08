@@ -12,10 +12,14 @@ from langsmith import tracing_context
 
 from .contracts import sha256
 from .llm import make_chat_model, settings_from
-from .prompts import REPORT_SYSTEM as SYSTEM, json_block, render_user_prompt
+from .prompts import REPORT_SYSTEM as SYSTEM, REPORT_USER_RULES, json_block, render_user_prompt
 from .report_contracts import Source
 from .report_orchestration import run_report
 from .report_render import render_report
+
+
+# 이 실험(관세 회고) 전용 규칙. 다른 도메인은 이 상수를 교체한다.
+PILOT_DOMAIN_RULES = "- policy_scope: 상호관세 reciprocal, 자동차 automobile, 그 외 other/unspecified."
 
 
 def load_sources(path: Path, expected_hash: str | None = None) -> tuple[Source, ...]:
@@ -71,6 +75,7 @@ class ReportCaller:
             ("질문", "question", self.question),
             ("작업", "task", "extract: 여덟 행 표를 생성한다." if request.get("mode") == "extract"
                      else "patch: 지정된 행·필드만 수정한다."),
+            ("추출 규칙", "rules", REPORT_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
             ("출력 스키마", "output_schema", json_block(request.get("schema", {}))),
             ("행 템플릿", "row_template", json_block(request.get("row_template", []))),
         ])
