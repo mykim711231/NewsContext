@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from .contracts import sha256
 from .report_contracts import Issue, SLOTS, Source, Table
 from .report_search import retrieve_candidates, segment_sources
-from .report_validation import apply_patch, validate_table
+from .report_validation import apply_patch, drop_unverified_optional_quotes, validate_table
 
 
 class RunState(TypedDict):
@@ -33,6 +33,7 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
     segments = segment_sources(sources)
     candidates = retrieve_candidates(segments)
     selected = {key: segments[key].model_dump() for keys in candidates.values() for key in keys}
+    articles = {s.source_id: s.content for s in sources}
 
     def step(state):
         """한 차례 생성 또는 부분 수정을 검사한다.
@@ -44,7 +45,8 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
                        issues=state["issues"],
                        row_template=[dict(row_id=key, status="insufficient", evidence_id=None,
                                           actor_quote="", time_quote="", policy_scope="unspecified",
-                                          reason="근거 미확인") for key in SLOTS])
+                                          reason="근거 미확인") for key in SLOTS],
+                       articles=articles)
         raw = generate(request)
         attempt = state["attempt"] + 1
         try:
@@ -53,7 +55,8 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
             else:
                 table = apply_patch(Table.model_validate(previous), raw,
                                     [Issue(**i) for i in state["issues"]])
-            errors = validate_table(table, segments, candidates)
+            table = drop_unverified_optional_quotes(table, segments, articles)
+            errors = validate_table(table, segments, candidates, articles)
             current = table.model_dump(mode="json")
         except (ValidationError, ValueError, TypeError) as exc:
             if isinstance(exc, ValidationError):
@@ -87,4 +90,5 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
                 input_hash=sha256("".join(s.model_dump_json() for s in sources).encode()),
                 limitations=["의미 지지는 미검증이며 검사 통과는 승인이 아닙니다.",
                              "목록일은 사건일·게시일·당시 버전 가용시각이 아닙니다.",
+                             "검증되지 않은 선택 인용은 비우고 미확인으로 표시했습니다.",
                              "회고 분석 시제품이며 KG·운영 snapshot·DB·웹 검색에 연결하지 않았습니다."])

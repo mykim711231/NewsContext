@@ -70,3 +70,55 @@ class Issue(Contract):
     row_id: str
     field: str
     code: str
+
+
+class PatchChange(Contract):
+    """부분 수정 한 건.
+
+    입력: row_id 대상 행, updates 변경 필드→값.
+    출력: 변경 불가 객체. 허용 행·필드는 apply_patch가 검사한다."""
+    row_id: str = Field(min_length=1)
+    updates: dict[str, str | None] = Field(min_length=1)
+
+
+class Patch(Contract):
+    """부분 수정 요청.
+
+    입력: changes 변경 목록. 출력: 변경 불가 객체.
+    행·필드 허용 여부와 정상 행 보존은 apply_patch가 검사한다."""
+    changes: list[PatchChange] = Field(min_length=1)
+
+
+class SelectionRow(Contract):
+    """1단계 근거 선택 결과 한 행.
+
+    입력: row_id 고정 항목, status 자료 상태, evidence_id 선택 근거(없으면 None),
+        policy_scope 정책 범위, reason 검토 사유.
+    출력: 형식을 검증한 선택 행. 인용문은 2단계에서 별도로 추출한다."""
+    row_id: Literal["notice", "agreement", "order", "scheduled", "observed",
+                    "assessment_a", "assessment_b", "market"]
+    status: Literal["supported", "partial", "insufficient"]
+    evidence_id: str | None
+    policy_scope: Literal["reciprocal", "automobile", "other", "unspecified"]
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class Selection(Contract):
+    """1단계 근거 선택 묶음. 입력: rows 8행. 출력: 변경 불가 선택 객체."""
+    rows: tuple[SelectionRow, ...] = Field(min_length=8, max_length=8)
+
+
+class QuoteRow(Contract):
+    """2단계 인용 추출 결과 한 행.
+
+    입력: row_id 고정 항목, actor_quote 발언자 표현, time_quote 시점 표현(없으면 빈 문자열).
+    출력: 선택 구간 context에서 복사한 인용 행."""
+    row_id: Literal["notice", "agreement", "order", "scheduled", "observed",
+                    "assessment_a", "assessment_b", "market"]
+    actor_quote: str = ""
+    time_quote: str = ""
+
+
+class Quotes(Contract):
+    """2단계 인용 추출 묶음. 입력: rows 8행. 출력: 변경 불가 인용 객체."""
+    rows: tuple[QuoteRow, ...] = Field(min_length=8, max_length=8)

@@ -9,11 +9,15 @@ from uuid import uuid4
 from dotenv import dotenv_values
 from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
+from pydantic import ValidationError
 
 from .contracts import sha256
 from .llm import make_chat_model, settings_from
-from .prompts import REPORT_SYSTEM as SYSTEM, REPORT_USER_RULES, json_block, render_user_prompt
-from .report_contracts import Source
+from .prompts import (
+    REPORT_QUOTES_SYSTEM, REPORT_SELECT_SYSTEM, REPORT_SYSTEM as SYSTEM,
+    REPORT_USER_RULES, json_block, render_user_prompt,
+)
+from .report_contracts import Patch, Quotes, Row, SLOTS, Selection, Source, Table
 from .report_orchestration import run_report
 from .report_render import render_report
 
@@ -42,6 +46,22 @@ def load_sources(path: Path, expected_hash: str | None = None) -> tuple[Source, 
         raise ValueError("duplicate source ID")
     return result
 
+def selection_to_table(selection: Selection, quotes: Quotes | None) -> Table:
+    """1단계 선택과 2단계 인용을 Table로 합친다.
+
+    입력: selection 근거 선택 결과, quotes 인용 결과(없으면 None). 출력: 검증 전 Table.
+    인용이 없는 행은 빈 문자열로 두며, 최종 검증은 validate_table이 담당한다."""
+    by_row = {q.row_id: q for q in quotes.rows} if quotes else {}
+    rows = []
+    for item in selection.rows:
+        quote = by_row.get(item.row_id)
+        rows.append(Row(row_id=item.row_id, status=item.status, evidence_id=item.evidence_id,
+                        actor_quote=quote.actor_quote if quote else "",
+                        time_quote=quote.time_quote if quote else "",
+                        policy_scope=item.policy_scope, reason=item.reason))
+    return Table(rows=tuple(rows))
+
+
 class ReportCaller:
     """외부 모델 호출의 예산과 비공개 실행 기록을 관리한다.
 
@@ -62,38 +82,87 @@ class ReportCaller:
         self.reserved = 0
 
     def __call__(self, request):
-        """예산을 먼저 예약한 뒤 모델을 호출하고 응답을 기록한다.
+        """요청 모드에 따라 2단계 추출 또는 부분 수정을 실행한다.
 
-        입력: request 생성/수정 모드와 근거·계약을 담은 사전.
-        출력: 파싱한 JSON 값(계약 검사는 파이프라인 담당); JSON 파싱 실패는 빈 사전.
-        예산 초과는 ValueError, 호출·파일 오류는 전파한다. 오류 기록에는 예외 본문을 남기지 않는다."""
-        body = render_user_prompt("보고서 근거표 요청", [
+        입력: request 모드(extract/patch)와 근거·계약 사전.
+        출력: extract는 2단계 Table 사전, patch는 파싱한 JSON. 예산 초과는 ValueError다."""
+        if request.get("mode") == "extract":
+            return self._two_stage(request)
+        sections = [
             ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
             ("후보 근거 원문", "evidence", json_block(request.get("evidence"))),
             ("이전 결과", "previous", json_block(request.get("previous"))),
             ("수정 지시", "issues", json_block(request.get("issues", []))),
             ("질문", "question", self.question),
-            ("작업", "task", "extract: 여덟 행 표를 생성한다." if request.get("mode") == "extract"
-                     else "patch: 지정된 행·필드만 수정한다."),
+            ("작업", "task", "patch: issues가 지정한 행·필드만 바꾸는 changes JSON을 만든다."),
             ("추출 규칙", "rules", REPORT_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
-            ("출력 스키마", "output_schema", json_block(request.get("schema", {}))),
-            ("행 템플릿", "row_template", json_block(request.get("row_template", []))),
+            ("출력 스키마", "output_schema", json_block(Patch.model_json_schema())),
+        ]
+        return self._send(request.get("mode", "patch"), SYSTEM,
+                          render_user_prompt("보고서 부분 수정 요청", sections))
+
+    def _two_stage(self, request):
+        """근거 선택 후 선택 구간에서 인용을 추출해 Table 사전을 만든다.
+
+        입력: request extract 요청(candidates/evidence 등). 출력: Table 사전 또는 {}.
+        선택 스키마 실패는 {}로 돌려 재시도를 허용하고, 인용 실패는 빈 인용으로 진행한다."""
+        template = [
+            {"row_id": key, "status": "insufficient", "evidence_id": None,
+             "policy_scope": "unspecified", "reason": "근거 미확인"} for key in SLOTS
+        ]
+        select_body = render_user_prompt("근거 선택 요청", [
+            ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
+            ("질문", "question", self.question),
+            ("작업", "task", "각 행의 status·evidence_id·policy_scope·reason만 정한다. 인용문은 쓰지 않는다."),
+            ("추출 규칙", "rules", REPORT_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
+            ("출력 스키마", "output_schema", json_block(Selection.model_json_schema())),
+            ("행 템플릿", "row_template", json_block(template)),
         ])
-        reservation = len((SYSTEM + body).encode()) + self.output_tokens + 2048
+        try:
+            selection = Selection.model_validate(self._send("select", REPORT_SELECT_SYSTEM, select_body))
+        except ValidationError:
+            return {}
+        evidence = request.get("evidence") or {}
+        articles = request.get("articles") or {}
+        rows = []
+        for item in selection.rows:
+            segment = evidence.get(item.evidence_id) if item.evidence_id else None
+            source_id = (segment or {}).get("source_id", "")
+            rows.append({"row_id": item.row_id, "status": item.status,
+                         "evidence_id": item.evidence_id, "source_id": source_id,
+                         "context": (segment or {}).get("context", ""),
+                         "article": articles.get(source_id, "")})
+        quote_body = render_user_prompt("인용 추출 요청", [
+            ("선택 결과", "rows", json_block(rows)),
+            ("작업", "task", "선택된 같은 기사 본문에서 actor_quote·time_quote만 그대로 복사한다."),
+            ("출력 스키마", "output_schema", json_block(Quotes.model_json_schema())),
+        ])
+        try:
+            quotes = Quotes.model_validate(self._send("quotes", REPORT_QUOTES_SYSTEM, quote_body))
+        except ValidationError:
+            quotes = None
+        return selection_to_table(selection, quotes).model_dump()
+
+    def _send(self, mode, system, body):
+        """예산을 예약하고 모델을 한 번 호출해 JSON을 파싱한다.
+
+        입력: mode 기록용 모드, system 시스템 프롬프트, body 사용자 프롬프트.
+        출력: 파싱한 JSON 값; 파싱 실패는 빈 사전. 예산 초과는 ValueError, 호출 오류는 전파한다."""
+        reservation = len((system + body).encode()) + self.output_tokens + 2048
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
             raise ValueError("request budget exhausted")
         self.reserved += reservation
         number = len(self.journal) + 1
-        entry = dict(call=number, mode=request["mode"], status="reserved", reservation=reservation,
-                     prompt_hash=sha256((SYSTEM + body).encode()))
+        entry = dict(call=number, mode=mode, status="reserved", reservation=reservation,
+                     prompt_hash=sha256((system + body).encode()))
         self.journal.append(entry)
         self.save()
         (self.output / f"input-{number}.private.txt").write_text(body, encoding="utf-8")
         tick = self.clock()
         try:
             with tracing_context(enabled=False):
-                response = self.model.invoke([SystemMessage(SYSTEM), HumanMessage(body)])
+                response = self.model.invoke([SystemMessage(system), HumanMessage(body)])
             entry.update(status="received", seconds=round(self.clock()-tick, 3),
                          usage=response.usage_metadata or {})
             text = response.content
@@ -144,7 +213,7 @@ def main():
                   source_count=len(sources), max_attempts=args.max_attempts,
                   historical_replay_verified=False, automatic_approval=False)
     caller = ReportCaller(make_chat_model(settings, max_output_tokens=3500), output, args.question,
-                          max_calls=args.max_attempts)
+                          max_calls=args.max_attempts + 1)
     try:
         result = run_report(caller, sources, args.max_attempts)
         (output / "result.private.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),

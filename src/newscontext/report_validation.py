@@ -5,12 +5,54 @@ from .report_contracts import Issue, Row, SLOTS, Segment, Table
 from .report_search import FUTURE, OBSERVED
 
 FIELDS = {"status", "evidence_id", "actor_quote", "time_quote", "policy_scope", "reason"}
+REQUIRED_ACTOR = {"notice", "assessment_a", "assessment_b"}
+REQUIRED_TIME = {"observed", "market"}
 
 
-def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[str, list[str]]) -> list[Issue]:
-    """근거 연결·원문 표현·시행 단서·정책 범위를 검사한다.
+def drop_unverified_optional_quotes(table: Table, segments: dict[str, Segment],
+                                     articles: dict[str, str] | None = None) -> Table:
+    """필수가 아닌 인용이 원문에서 확인되지 않으면 비운다.
 
-    입력: table 근거표, segments 원문 구간, candidates 항목별 허용 후보.
+    입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
+    출력: 선택 인용을 비운 새 Table. 필수 actor/time은 비우지 않고 검증에 맡긴다.
+    비운 행은 reason에 표시하며, 의미 지지 판정을 대신하지 않는다."""
+    rows = []
+    for row in table.rows:
+        item = segments.get(row.evidence_id)
+        data = row.model_dump()
+        changed = False
+        if item is not None:
+            if (row.actor_quote and row.row_id not in REQUIRED_ACTOR
+                    and not _quote_in(row.actor_quote, item, articles)):
+                data["actor_quote"] = ""
+                changed = True
+            required_time = row.row_id in REQUIRED_TIME and row.status == "supported"
+            if (row.time_quote and not required_time
+                    and not _quote_in(row.time_quote, item, articles)):
+                data["time_quote"] = ""
+                changed = True
+        if changed:
+            data["reason"] = (data["reason"] + " | 선택 인용 제거").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
+def _quote_in(quote: str, segment: Segment, articles: dict[str, str] | None) -> bool:
+    """인용이 선택 구간 context 또는 같은 기사 본문에 있는지 확인한다.
+
+    입력: quote 확인할 인용, segment 선택 구간, articles source_id→본문(없으면 context 검사).
+    출력: 포함 여부. articles가 있으면 같은 기사 본문 전체를 기준으로 본다."""
+    if articles is None:
+        return quote in segment.context
+    return quote in articles.get(segment.source_id, "")
+
+
+def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[str, list[str]],
+                   articles: dict[str, str] | None = None) -> list[Issue]:
+    """근거 연결·원문 인용·시행 단서·정책 범위를 검사한다.
+
+    입력: table 근거표, segments 원문 구간, candidates 항목별 허용 후보,
+        articles source_id→기사 본문(선택, 있으면 인용을 기사 단위로 검사).
     출력: Issue 목록(구조·표현 오류가 없으면 빈 목록). 의미 지지·사실성은 보장하지 않는다."""
     issues = []
     def add(row_id, field, code):
@@ -28,10 +70,12 @@ def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[
         if item is None or row.evidence_id not in candidates[row.row_id]:
             add(row.row_id, "evidence_id", "unknown_or_outside_candidates")
             continue
-        if row.actor_quote and row.actor_quote not in item.context:
-            add(row.row_id, "actor_quote", "actor_not_in_context")
-        if row.time_quote and row.time_quote not in item.context:
-            add(row.row_id, "time_quote", "time_not_in_context")
+        if row.actor_quote and not _quote_in(row.actor_quote, item, articles):
+            add(row.row_id, "actor_quote",
+                "actor_not_in_context" if articles is None else "actor_not_in_article")
+        if row.time_quote and not _quote_in(row.time_quote, item, articles):
+            add(row.row_id, "time_quote",
+                "time_not_in_context" if articles is None else "time_not_in_article")
         if row.row_id in {"notice", "assessment_a", "assessment_b"} and not row.actor_quote:
             add(row.row_id, "actor_quote", "actor_required")
         if row.status == "supported" and row.row_id in {"observed", "market"} and not row.time_quote:
@@ -63,9 +107,11 @@ def apply_patch(table: Table, payload: dict, issues: list[Issue]) -> Table:
     allowed: dict[str, set[str]] = {}
     for issue in issues:
         if issue.row_id in SLOTS and issue.field in FIELDS:
-            # 근거 변경 시 같은 행의 귀속·시점·부족 상태를 함께 재검사한다.
-            allowed.setdefault(issue.row_id, set()).update(
-                FIELDS if issue.field == "evidence_id" else {issue.field, "status", "reason"})
+            # 근거·인용 변경은 같은 행의 귀속·시점·부족 상태를 함께 재검사해야 한다.
+            if issue.field in {"evidence_id", "actor_quote", "time_quote"}:
+                allowed.setdefault(issue.row_id, set()).update(FIELDS)
+            else:
+                allowed.setdefault(issue.row_id, set()).update({issue.field, "status", "reason"})
     rows = {r.row_id: r.model_dump() for r in table.rows}
     seen = set()
     for change in payload["changes"]:

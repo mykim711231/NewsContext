@@ -4,11 +4,13 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
-from newscontext.report_contracts import SLOTS, Issue, Row, Source, Table
+from newscontext.report_contracts import (
+    SLOTS, Issue, QuoteRow, Quotes, Row, Selection, SelectionRow, Source, Table,
+)
 from newscontext.report_orchestration import run_report
 from newscontext.report_render import render_report
 from newscontext.report_search import retrieve_candidates, segment_sources
-from newscontext.report_validation import apply_patch, validate_table
+from newscontext.report_validation import apply_patch, drop_unverified_optional_quotes, validate_table
 from newscontext.run_report import ReportCaller, load_sources
 
 
@@ -80,6 +82,40 @@ def test_unsupported_fields(updates, code):
     assert code in {i.code for i in validate_table(table, segments, candidates)}
 
 
+def test_article_level_quote_is_allowed_outside_segment_context():
+    """입력: 다른 문단의 인용. 출력: 없음. 기사 단위 검증이 context 밖 인용을 허용하는지 확인한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="첫줄 인용.\n둘째.\n셋째.\n넷째.\n")
+    segments = segment_sources((src,))
+    eid = next(k for k, s in segments.items() if "셋째" in s.text)
+    table = changed(empty_table(), "notice", status="supported", evidence_id=eid,
+                    actor_quote="첫줄 인용.", policy_scope="reciprocal")
+    candidates = {key: [] for key in SLOTS}
+    candidates["notice"] = [eid]
+    context_codes = {i.code for i in validate_table(table, segments, candidates)}
+    article_codes = {i.code for i in validate_table(table, segments, candidates, {"s": src.content})}
+    assert "actor_not_in_context" in context_codes
+    assert not any(code.startswith("actor") for code in article_codes)
+
+
+def test_drop_unverified_optional_quote():
+    """입력: 필수 아닌 잘못된 인용. 출력: 없음. 선택 인용만 제거되는지 검증한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="첫줄 인용.\n둘째.\n셋째.\n넷째.\n")
+    segments = segment_sources((src,))
+    eid = next(k for k, s in segments.items() if "셋째" in s.text)
+    articles = {"s": src.content}
+    optional = changed(empty_table(), "scheduled", status="partial", evidence_id=eid,
+                       actor_quote="없는 인용", policy_scope="reciprocal")
+    cleaned = drop_unverified_optional_quotes(optional, segments, articles)
+    row = next(r for r in cleaned.rows if r.row_id == "scheduled")
+    assert row.actor_quote == "" and "선택 인용 제거" in row.reason
+    required = changed(empty_table(), "notice", status="partial", evidence_id=eid,
+                       actor_quote="없는 인용", policy_scope="reciprocal")
+    kept = drop_unverified_optional_quotes(required, segments, articles)
+    assert next(r for r in kept.rows if r.row_id == "notice").actor_quote == "없는 인용"
+
+
 def test_patch_preserves_other_rows_and_fields():
     """입력: 합성 표·부분 수정. 출력: 없음. 정상 값 보존·동일 값 허용·불법 변경 거부를 검증한다."""
     table = empty_table()
@@ -93,7 +129,7 @@ def test_patch_preserves_other_rows_and_fields():
     assert apply_patch(table, echoed, issues) == updated
     for illegal in [
         {"changes": [{"row_id": "order", "updates": {"actor_quote": "장관"}}]},
-        {"changes": [{"row_id": "notice", "updates": {"time_quote": "7일"}}]},
+        {"changes": [{"row_id": "notice", "updates": {"unknown_field": "x"}}]},
         {"changes": [{"row_id": "notice", "updates": {"row_id": "order"}}]},
     ]:
         with pytest.raises(ValueError):
@@ -254,7 +290,34 @@ def test_caller_strips_json_code_fence(tmp_path):
             """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 코드펜스 JSON 응답."""
             return AIMessage(content='```json\n{"ok": true}\n```')
     caller = ReportCaller(Fenced(), tmp_path, "합성", max_calls=1)
-    assert caller({"mode": "extract"}) == {"ok": True}
+    assert caller({"mode": "patch"}) == {"ok": True}
+
+
+def test_caller_two_stage_builds_table(tmp_path):
+    """입력: 선택·인용 두 응답. 출력: 없음. 2단계 호출이 8행 Table로 합쳐지는지 검증한다."""
+    def selection():
+        """합성 선택 응답을 만든다. 입력: 없음. 출력: 자료 부족 8행 Selection JSON."""
+        rows = tuple(SelectionRow(row_id=key, status="insufficient", evidence_id=None,
+                                  policy_scope="unspecified", reason="합성 자료 부족") for key in SLOTS)
+        return Selection(rows=rows).model_dump_json()
+
+    def quotes():
+        """합성 인용 응답을 만든다. 입력: 없음. 출력: 빈 인용 8행 Quotes JSON."""
+        rows = tuple(QuoteRow(row_id=key) for key in SLOTS)
+        return Quotes(rows=rows).model_dump_json()
+
+    class Model:
+        """2단계 모델 테스트 대역. 입력: 테스트 요청. 출력: 선택 후 인용 JSON."""
+        calls = 0
+        def invoke(self, messages):
+            """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 선택/인용 응답."""
+            self.calls += 1
+            return AIMessage(content=selection() if self.calls == 1 else quotes())
+
+    caller = ReportCaller(Model(), tmp_path, "합성", max_calls=2)
+    result = caller({"mode": "extract", "candidates": {}, "evidence": {}})
+    assert len(result["rows"]) == 8
+    assert {row["status"] for row in result["rows"]} == {"insufficient"}
 
 
 def test_model_error_never_logs_error_body(tmp_path):
