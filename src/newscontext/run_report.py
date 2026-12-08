@@ -12,7 +12,7 @@ from langsmith import tracing_context
 from pydantic import ValidationError
 
 from .contracts import sha256
-from .llm import make_chat_model, settings_from
+from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from .prompts import (
     REPORT_QUOTES_SYSTEM, REPORT_SELECT_SYSTEM, REPORT_SYSTEM as SYSTEM,
     REPORT_USER_RULES, json_block, render_user_prompt,
@@ -68,16 +68,18 @@ class ReportCaller:
     입력: 생성자에 모델·저장 경로·질문·상한을 전달한다.
     출력: 요청 사전을 모델 결과 사전으로 바꾸는 호출 객체. 호출/파일 저장은 이 경계에서만 수행한다."""
     def __init__(self, model, output: Path, question: str, *, max_calls=3, token_budget=250_000,
-                 output_tokens=3500, seconds=180, clock=time.monotonic):
+                 output_tokens=3500, seconds=180, clock=time.monotonic, structured=False):
         """호출 환경과 상한을 준비한다.
 
         입력: model LangChain 모델, output 기존 결과 폴더, question 연구 질문,
             max_calls 최대 호출 수, token_budget 누적 예약 상한, output_tokens 호출당 출력 상한,
-            seconds 요청 시작 허용 시간, clock 주입 가능한 단조 시계(초).
+            seconds 요청 시작 허용 시간, clock 주입 가능한 단조 시계(초),
+            structured이면 지원 공급자에 with_structured_output을 사용한다.
         출력: 없음. seconds는 요청 전 검사이며 실행 중 요청을 취소하는 타이머가 아니다."""
         self.model, self.output, self.question = model, output, question
         self.max_calls, self.token_budget, self.output_tokens = max_calls, token_budget, output_tokens
         self.clock, self.deadline = clock, clock() + seconds
+        self.structured = structured
         self.journal = []
         self.reserved = 0
 
@@ -99,7 +101,7 @@ class ReportCaller:
             ("출력 스키마", "output_schema", json_block(Patch.model_json_schema())),
         ]
         return self._send(request.get("mode", "patch"), SYSTEM,
-                          render_user_prompt("보고서 부분 수정 요청", sections))
+                          render_user_prompt("보고서 부분 수정 요청", sections), Patch)
 
     def _two_stage(self, request):
         """근거 선택 후 선택 구간에서 인용을 추출해 Table 사전을 만든다.
@@ -119,7 +121,8 @@ class ReportCaller:
             ("행 템플릿", "row_template", json_block(template)),
         ])
         try:
-            selection = Selection.model_validate(self._send("select", REPORT_SELECT_SYSTEM, select_body))
+            selection = Selection.model_validate(
+                self._send("select", REPORT_SELECT_SYSTEM, select_body, Selection))
         except ValidationError:
             return {}
         evidence = request.get("evidence") or {}
@@ -138,16 +141,18 @@ class ReportCaller:
             ("출력 스키마", "output_schema", json_block(Quotes.model_json_schema())),
         ])
         try:
-            quotes = Quotes.model_validate(self._send("quotes", REPORT_QUOTES_SYSTEM, quote_body))
+            quotes = Quotes.model_validate(
+                self._send("quotes", REPORT_QUOTES_SYSTEM, quote_body, Quotes))
         except ValidationError:
             quotes = None
         return selection_to_table(selection, quotes).model_dump()
 
-    def _send(self, mode, system, body):
+    def _send(self, mode, system, body, schema=None):
         """예산을 예약하고 모델을 한 번 호출해 JSON을 파싱한다.
 
-        입력: mode 기록용 모드, system 시스템 프롬프트, body 사용자 프롬프트.
-        출력: 파싱한 JSON 값; 파싱 실패는 빈 사전. 예산 초과는 ValueError, 호출 오류는 전파한다."""
+        입력: mode 기록용 모드, system 시스템 프롬프트, body 사용자 프롬프트,
+            schema 지원 시 with_structured_output에 쓸 Pydantic 모델(선택).
+        출력: 파싱한 값; 파싱 실패는 빈 사전. 예산 초과는 ValueError, 호출 오류는 전파한다."""
         reservation = len((system + body).encode()) + self.output_tokens + 2048
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
@@ -160,17 +165,20 @@ class ReportCaller:
         self.save()
         (self.output / f"input-{number}.private.txt").write_text(body, encoding="utf-8")
         tick = self.clock()
+        use_schema = schema if self.structured else None
         try:
             with tracing_context(enabled=False):
-                response = self.model.invoke([SystemMessage(system), HumanMessage(body)])
-            entry.update(status="received", seconds=round(self.clock()-tick, 3),
-                         usage=response.usage_metadata or {})
-            text = response.content
-            if isinstance(text, list):
-                text = "".join(b.get("text", "") for b in text if isinstance(b, dict))
+                text, parsed, parsing_error, usage = invoke_model(
+                    self.model, [SystemMessage(system), HumanMessage(body)], use_schema)
+            entry.update(status="received", seconds=round(self.clock()-tick, 3), usage=usage)
+            (self.output / f"response-{number}.private.txt").write_text(text, encoding="utf-8")
+            if parsing_error is not None:
+                entry["structured_error"] = type(parsing_error).__name__
+                return {}
+            if use_schema is not None:
+                return parsed if isinstance(parsed, dict) else {}
             if text.strip().startswith("```"):
                 text = "\n".join(text.strip().splitlines()[1:-1])
-            (self.output / f"response-{number}.private.txt").write_text(text, encoding="utf-8")
             try:
                 return json.loads(text)
             except json.JSONDecodeError:
@@ -208,12 +216,15 @@ def main():
     settings = settings_from({**dotenv_values(args.env_file, interpolate=False), **os.environ})
     output = Path("data/report-runs") / uuid4().hex[:12]
     output.mkdir(parents=True, exist_ok=False)
+    structured = supports_structured_output(settings)
     record = dict(provider=settings.provider, model=settings.model, status="started",
                   input_file_hash=sha256(args.input.read_bytes()), question=args.question,
                   source_count=len(sources), max_attempts=args.max_attempts,
+                  structured_output=structured,
+                  checkpoint="in-memory: no automatic resume; durable PostgresSaver not applied",
                   historical_replay_verified=False, automatic_approval=False)
     caller = ReportCaller(make_chat_model(settings, max_output_tokens=3500), output, args.question,
-                          max_calls=args.max_attempts + 1)
+                          max_calls=args.max_attempts + 1, structured=structured)
     try:
         result = run_report(caller, sources, args.max_attempts)
         (output / "result.private.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),

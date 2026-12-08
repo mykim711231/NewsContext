@@ -93,3 +93,45 @@ def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096):
     # 공급자의 구조화 출력 지원과 별개로 응답 JSON을 Pydantic에서 검사한다.
     return ChatOllama(model=settings.model, base_url=settings.base_url, temperature=0,
                       num_predict=max_output_tokens, client_kwargs=client, async_client_kwargs=client)
+
+
+STRUCTURED_PROVIDERS = {"openai", "anthropic", "gemini"}
+
+
+def supports_structured_output(settings: LLMSettings) -> bool:
+    """선택한 공급자가 네이티브 구조화 출력을 지원하는지 확인한다.
+
+    입력: settings 검증된 설정. 출력: 지원 여부.
+    문서 기준 OpenAI·Anthropic·Gemini만 True이며, DeepSeek·Ollama는 실제 검증 전이므로 False로 둔다."""
+    return settings.provider in STRUCTURED_PROVIDERS
+
+
+def message_text(message) -> str:
+    """모델 메시지에서 텍스트만 추출한다. 입력: message AIMessage/None. 출력: 문자열."""
+    if message is None:
+        return ""
+    content = getattr(message, "content", "")
+    if isinstance(content, list):
+        return "".join(block.get("text", "") for block in content
+                       if isinstance(block, dict) and block.get("type") == "text")
+    return content or ""
+
+
+def invoke_model(model, messages, schema=None):
+    """모델을 호출하고 텍스트·구조화 결과·파싱 오류·사용량을 돌려준다.
+
+    입력: model 채팅 모델, messages 메시지 목록, schema Pydantic 모델(선택).
+    출력: (text, parsed, parsing_error, usage). schema가 있으면
+    `with_structured_output(schema, include_raw=True)`를 사용하고, 파싱 오류는 예외 대신 값으로 돌려준다."""
+    if schema is None:
+        message = model.invoke(messages)
+        return message_text(message), None, None, message.usage_metadata or {}
+    runner = model.with_structured_output(schema, include_raw=True)
+    result = runner.invoke(messages)
+    raw = result.get("raw")
+    parsed = result.get("parsed")
+    error = result.get("parsing_error")
+    if hasattr(parsed, "model_dump"):
+        parsed = parsed.model_dump()
+    usage = raw.usage_metadata if raw is not None else {}
+    return message_text(raw), parsed, error, usage or {}

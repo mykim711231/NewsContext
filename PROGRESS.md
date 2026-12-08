@@ -6,7 +6,7 @@
 - 브랜치: `main`
 - 최신 커밋: `git log --oneline -5`로 확인
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **125 passed** (2026-12-08)
+- 검증: `ruff` 통과, `pytest` **126 passed** (2026-12-08)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -15,7 +15,7 @@
 - 온톨로지: 프로그램 오류 0·검토 대기(`ontology-run-ec8abc24`)지만 **사람 의미 검토 미완료**.
 - 보고서: 프로그램 오류 0(`report-runs/8ead71646576`)이지만 **supported 0 / partial 3 / insufficient 5**로 핵심 질문 다수를 답하지 못함.
 - 원인: 검증에 **커버리지 게이트가 없어** "거의 빈 보고서"도 통과한다.
-- LangChain/LangGraph 공식 권장(구조화 출력, checkpointer, interrupt)은 아직 적용되지 않았다(§10).
+- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, interrupt·영속 PostgresSaver·create_agent는 미적용(§10).
 
 ## 1. 다른 PC에서 시작하기
 
@@ -44,9 +44,9 @@ uv run newscontext-pilot schemas
 | 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch |
 | Part A 온톨로지 | 라이브 1회 검토 대기 | `ontology-run-ec8abc24`: 호출 1, 0 오류, 타입 6·관계 5, 사람 검토 전 |
 | Part B 보고서 | 프로그램 0오류, 내용 미달 | `report-runs/8ead71646576`: supported 0·partial 3·insufficient 5 |
-| 구조화 출력 | 미적용 | JSON 텍스트 생성 후 `json.loads` + Pydantic 수동 검증 |
+| 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
 | FastAPI·React PWA | 미착수 | `src/api`, `frontend` 없음 |
-| Checkpointer·interrupt·재개 | 미적용 | `thread_id`·`interrupt()`·`Command(resume=...)`·PostgresSaver 없음 |
+| Checkpointer·interrupt·재개 | 부분 | `InMemorySaver`+`thread_id`+`recursion_limit`; 영속 PostgresSaver·`interrupt()`·`Command(resume=...)` 없음 |
 | 백업·복원 | 범위 제외 | `docs/13` 삭제 |
 | CI | 문서만 | `.github/workflows` 없음 |
 | 임베딩 | 미착수 | `EMBEDDING_ENABLED=false` |
@@ -102,8 +102,8 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 
 1. 현재 미커밋 변경(2단계 추출·기사 단위 검증·선택 인용 정리·프롬프트/테스트) 커밋·푸시
 2. **커버리지 게이트** 추가: 필수 슬롯·최소 지원 기준, 미달 시 `needs_review`/`blocked`
-3. **구조화 출력** 적용: `with_structured_output`/`ProviderStrategy`로 row_id·schema 강제
-4. **checkpointer·interrupt** 도입: `thread_id`, `interrupt()`, `Command(resume=...)`, PostgresSaver
+3. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
+4. 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로
 5. 미충족 5행 원인 분석·검색 개선(후보·프롬프트), 필요 시 모델 비교
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
 7. 이후 FastAPI·PWA·CI
@@ -131,15 +131,15 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 | 항목 | 공식 지침 | 현재 구현 | 판정 |
 |---|---|---|---|
 | 모델 초기화 | `init_chat_model` 권장(직접 클래스도 허용) | `llm.py`에서 공급자 클래스 직접 생성 | 부분 |
-| 구조화 출력 | `with_structured_output` 또는 `create_agent(response_format=..., ProviderStrategy/ToolStrategy)` | JSON 텍스트 생성 후 `json.loads`+Pydantic 수동 검증 | **미준수(권장 경로 미사용)** |
-| 출력 스키마 | 모델 API가 스키마를 강제 | 프롬프트에 JSON Schema 텍스트 포함 | 부분 |
+| 구조화 출력 | `with_structured_output` 또는 `create_agent(response_format=..., ProviderStrategy/ToolStrategy)` | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 | **부분 준수** |
+| 출력 스키마 | 모델 API가 스키마를 강제 | 지원 공급자는 API 강제, 그 외는 프롬프트에 텍스트 포함 | 부분 |
 | StateGraph | `StateGraph`·`add_node`·`add_edge`·`add_conditional_edges`·`compile().invoke` | ontology/report 동일 | 준수 |
 | 상태 | `TypedDict`, reducer는 병렬일 때만 | `PilotState`/`RunState`; reducer 없음(병렬 없음) | 준수 |
-| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | 없음 | **미준수(미구현)** |
+| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | `InMemorySaver`+`thread_id`; 영속 PostgresSaver·재개 없음 | **부분 준수** |
 | Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | 파일 상태 `awaiting_human_review`만 | **미준수(미구현)** |
 | Agent | `create_agent`+tools+`response_format` | Part B Agent 미구현 | 미구현(범위) |
 | 재시도 | SDK retry 기본, 필요 시 조정 | `max_retries=0`+파이프라인 상한 | 준수(의도) |
-| recursion limit | 루프 그래프에 상한 | ontology 16, report 미설정(기본 25) | 부분 |
+| recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |
 | tracing | LangSmith 선택 | `tracing_context(enabled=False)` | 준수 |
 
-요약: **LangGraph 그래프 구성은 공식 API를 따르지만**, 구조화 출력·checkpointer·interrupt는 공식 권장 경로를 아직 쓰지 않는다. 특히 row_id/schema 오류와 승인 대기·재개 미구현은 이 공백의 결과다.
+요약: **LangGraph 그래프 구성과 구조화 출력·checkpointer API는 공식 경로를 부분 반영했지만**, 영속 checkpointer(PostgresSaver), `interrupt()`/`Command(resume=...)`, `create_agent`는 아직 미적용이다.

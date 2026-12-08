@@ -35,6 +35,7 @@
 - LangChain·LangGraph 구현 시 공식 문서와 설치 버전의 공개 API를 확인한다. 검증한 조합을 lock으로 고정하고, 미검증 설계를 구현 완료로 표시하지 않는다.
 - Anthropic의 공식 엔지니어링 지침(예: 프롬프트, 컨텍스트, 에이전트 루프·하네스 설계, 평가)과 이후 개정판을 참조하고 준수한다. 세부 내용은 이 파일에 복제하지 않으며, 사용자 지시·저장소·프로젝트 규칙과 충돌하면 해당 규칙을 우선한다.
   - 참조: [Anthropic Engineering](https://www.anthropic.com/engineering), [Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview)
+- 라이브러리 API·설정을 판단하기 전에 공식 문서를 `webfetch`로 확인하고, 설치 버전(`uv.lock`)을 우선한다. 기억이나 "최신일 것"이라는 가정을 근거로 쓰지 않으며, context7 MCP가 없으면 공식 문서 URL을 직접 확인한다.
 - 기사·원문 버전·계약·주장·근거·snapshot·보고서 버전을 연결한다. 기존 snapshot 입력을 최신 데이터로 조용히 대체하지 않는다.
 - 인용 offset은 저장된 정규화 원문의 Python Unicode code point 기준 `[start, end)`다. 구간 일치와 의미 지지는 별도 검사다.
 - Part B 도구는 고정 snapshot·시간·프로젝트 범위를 프로그램에서 강제하는 읽기 전용 함수다. 임의 SQL·외부 웹 검색·삭제·승인·공개를 Agent 자유 도구로 제공하지 않는다.

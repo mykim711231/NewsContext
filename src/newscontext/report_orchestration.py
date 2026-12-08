@@ -1,6 +1,7 @@
 """LangGraph 기반 근거표 생성·검증·부분 수정 루프."""
 from typing import Callable, TypedDict
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
@@ -85,7 +86,9 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
     graph.add_edge(START, "extract_or_patch")
     graph.add_conditional_edges("extract_or_patch", lambda s: "again" if s["status"] == "repair" else "done",
                                 {"again": "extract_or_patch", "done": END})
-    state = graph.compile().invoke(dict(attempt=0, table=None, issues=[], history=[], status="start"))
+    state = graph.compile(checkpointer=InMemorySaver()).invoke(
+        dict(attempt=0, table=None, issues=[], history=[], status="start"),
+        {"configurable": {"thread_id": "report-pilot"}, "recursion_limit": 16})
     return dict(state=state, candidates=candidates, evidence=selected,
                 input_hash=sha256("".join(s.model_dump_json() for s in sources).encode()),
                 limitations=["의미 지지는 미검증이며 검사 통과는 승인이 아닙니다.",

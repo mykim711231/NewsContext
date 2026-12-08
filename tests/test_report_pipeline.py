@@ -320,6 +320,30 @@ def test_caller_two_stage_builds_table(tmp_path):
     assert {row["status"] for row in result["rows"]} == {"insufficient"}
 
 
+def test_caller_uses_structured_output(tmp_path):
+    """입력: 구조화 출력 모델. 출력: 없음. with_structured_output 경로가 Table로 합쳐지는지 검증한다."""
+    class Structured:
+        """구조화 출력 모델 테스트 대역. 입력: 스키마. 출력: 선택/인용 파싱 결과."""
+        def with_structured_output(self, schema, include_raw=False):
+            """스키마 러너를 만든다. 입력: schema Pydantic 모델, include_raw 원문 포함. 출력: invoke 가능한 러너."""
+            assert include_raw is True
+            class Runner:
+                """스키마별 합성 응답 러너. 입력: messages. 출력: raw·parsed·오류 사전."""
+                def invoke(self, messages):
+                    """합성 구조화 응답을 만든다. 입력: messages 메시지 목록. 출력: include_raw 결과 사전."""
+                    if schema.__name__ == "Selection":
+                        rows = tuple(SelectionRow(row_id=key, status="insufficient", evidence_id=None,
+                                                  policy_scope="unspecified", reason="합성") for key in SLOTS)
+                    else:
+                        rows = tuple(QuoteRow(row_id=key) for key in SLOTS)
+                    return {"raw": AIMessage(content="{}"), "parsed": schema(rows=rows), "parsing_error": None}
+            return Runner()
+    caller = ReportCaller(Structured(), tmp_path, "합성", max_calls=2, structured=True)
+    result = caller({"mode": "extract", "candidates": {}, "evidence": {}})
+    assert len(result["rows"]) == 8
+    assert {row["status"] for row in result["rows"]} == {"insufficient"}
+
+
 def test_model_error_never_logs_error_body(tmp_path):
     """입력: tmp_path 임시 폴더. 출력: 없음. 예외 본문의 민감값이 로그에 남지 않는지 검증한다."""
     class Broken:

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from typing import Callable, Literal, TypedDict
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -184,7 +185,9 @@ def run_loop(generate: Callable[[dict | None, list[str]], dict], articles: dict[
     graph.add_conditional_edges("check", lambda s: "propose" if s["status"] == "retry" else END)
     initial = initial_state or {"attempt": 0, "proposal": None, "errors": [],
                                 "history": [], "status": "starting"}
-    return graph.compile().invoke(initial, {"recursion_limit": 16})
+    state = graph.compile(checkpointer=InMemorySaver()).invoke(
+        initial, {"configurable": {"thread_id": "ontology-pilot"}, "recursion_limit": 16})
+    return state
 
 
 def render_cards(result: dict, articles: dict[str, dict]) -> str:

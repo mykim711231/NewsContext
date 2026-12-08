@@ -11,7 +11,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 
 from .contracts import sha256
-from .llm import make_chat_model, settings_from
+from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
 from .prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
 
@@ -32,15 +32,17 @@ class PilotCaller:
     입력: 생성자에 모델·원문·출력 경로·호출 상한을 전달한다.
     출력: (이전 후보, 오류)→새 후보 사전으로 호출 가능한 객체. 외부 호출·파일 저장은 여기서 처리한다."""
     def __init__(self, model, articles, output: Path, *, max_calls=3, token_budget=250_000,
-                 timeout_seconds=300, output_tokens=4096):
+                 timeout_seconds=300, output_tokens=4096, structured=False):
         """요청 환경과 예산을 준비한다.
 
         입력: model 채팅 모델, articles 기사 사전, output 기존 결과 폴더, max_calls 최대 호출 수,
-            token_budget 누적 예약 상한, timeout_seconds 요청 시작 허용 초, output_tokens 출력 상한.
+            token_budget 누적 예약 상한, timeout_seconds 요청 시작 허용 초, output_tokens 출력 상한,
+            structured이면 지원 공급자에 with_structured_output을 사용한다.
         출력: 없음. 시간 제한은 호출 전 게이트이며 진행 중 요청의 강제 취소 타이머가 아니다."""
         self.model, self.articles, self.output = model, articles, output
         self.max_calls, self.token_budget, self.output_tokens = max_calls, token_budget, output_tokens
         self.deadline = time.monotonic() + timeout_seconds
+        self.structured = structured
         self.calls = 0
         self.reserved = 0
         self.journal = []
@@ -75,15 +77,18 @@ class PilotCaller:
         self.journal.append(entry)
         self._save()
         started = time.monotonic()
+        use_schema = OntologyProposal if self.structured else None
         try:
             with tracing_context(enabled=False):
-                message = self.model.invoke([SystemMessage(SYSTEM), HumanMessage(body)])
-            entry.update(status="received", seconds=round(time.monotonic() - started, 3),
-                         usage=message.usage_metadata or {})
-            text = message.content
-            if isinstance(text, list):
-                text = "".join(b.get("text", "") for b in text if isinstance(b, dict) and b.get("type") == "text")
+                text, parsed, parsing_error, usage = invoke_model(
+                    self.model, [SystemMessage(SYSTEM), HumanMessage(body)], use_schema)
+            entry.update(status="received", seconds=round(time.monotonic() - started, 3), usage=usage)
             (self.output / f"response-{self.calls}.private.txt").write_text(text, encoding="utf-8")
+            if parsing_error is not None:
+                entry["structured_error"] = type(parsing_error).__name__
+                return {}
+            if use_schema is not None:
+                return parsed if isinstance(parsed, dict) else {}
             if text.strip().startswith("```"):
                 text = "\n".join(text.strip().splitlines()[1:-1])
             try:
@@ -147,7 +152,8 @@ def main():
                 "token_reservation_budget": 250_000, "output_token_limit_per_call": 4096,
                 "time_limit_seconds": 300, "sdk_retries": 0,
                 "mode": "retrospective", "human_approval": "pending",
-                "checkpoint": "none: standalone pilot, no automatic resume",
+                "structured_output": supports_structured_output(settings),
+                "checkpoint": "in-memory: no automatic resume; durable PostgresSaver not applied",
                 "parent_run": str(args.continue_run) if args.continue_run else None,
                 "code_hashes": {name: sha256(Path(__file__).with_name(name).read_bytes())
                                 for name in ["run_ontology.py", "ontology_pilot.py", "llm.py"]},
@@ -160,7 +166,8 @@ def main():
                              max_calls=args.max_attempts - prior_calls, token_budget=250_000 - prior_reserved,
                              timeout_seconds=max(1, 300 - sum(c.get("seconds", 0) for c in
                                  json.loads((args.continue_run / "calls.json").read_text(encoding="utf-8"))))
-                             if args.continue_run else 300)
+                             if args.continue_run else 300,
+                             structured=supports_structured_output(settings))
         result = run_loop(caller, articles, args.max_attempts, initial_state=initial)
         (output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         (output / "review-cards.md").write_text(render_cards(result, articles), encoding="utf-8")
