@@ -5,6 +5,7 @@
 - 원격: `https://github.com/mykim711231/NewsContext.git` (계정 `mykim711231`)
 - 브랜치: `main`
 - 최신 커밋: `git log --oneline -5`로 확인
+- 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
 - 검증: `ruff` 통과, `pytest` **126 passed** (2026-12-08)
 
@@ -37,7 +38,7 @@ uv run newscontext-pilot schemas
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`(18개), ADR 001~009 |
+| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`(19개), ADR 001~009 |
 | DB | 컨테이너 가동 | `articles` 484,297건은 문서 기록이며 이번 세션에서 재검증하지 않음 |
 | Crawler | 코드 있음, 통합 재검증 전 | `src/crawler/load_news.py` (psycopg) |
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
@@ -100,11 +101,11 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 
 ## 7. 다음 우선순위
 
-1. 현재 미커밋 변경(2단계 추출·기사 단위 검증·선택 인용 정리·프롬프트/테스트) 커밋·푸시
-2. **커버리지 게이트** 추가: 필수 슬롯·최소 지원 기준, 미달 시 `needs_review`/`blocked`
-3. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
-4. 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로
-5. 미충족 5행 원인 분석·검색 개선(후보·프롬프트), 필요 시 모델 비교
+1. **커버리지 게이트** 추가: 필수 슬롯·최소 지원 기준, 미달 시 `needs_review`/`blocked`
+2. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
+3. 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로
+4. 미충족 5행 원인 분석·검색 개선(후보·프롬프트), 필요 시 모델 비교
+5. `create_agent` Part B는 1~4 이후, 읽기 전용 도구·예산 하네스·고정 baseline 비교를 거쳐 핵심으로 승격
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
 7. 이후 FastAPI·PWA·CI
 
@@ -122,6 +123,7 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 - `.env`, dump, `data/`는 Git에 넣지 않는다. 비밀값을 출력하지 않는다.
 - Docker 볼륨은 external이므로 새 PC에서 데이터가 자동 복제되지 않는다.
 - 동시에 다른 작업이 파일을 수정할 수 있으므로 커밋 전 `git status`, `git diff`를 확인한다.
+- 상위 `D:\_GIT_PWA\AGENTS.md`는 이 저장소 밖이라 Git에 포함되지 않는다. 다른 PC에서는 프로젝트 `AGENTS.md` 규칙을 따른다.
 - 리뷰·결정에서는 `AGENTS.md`의 "비판적·적대적 검토" 규칙을 따른다.
 
 ## 10. LangChain/LangGraph 공식 지침 준수 점검 (2026-12-08)
@@ -142,4 +144,4 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 | recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |
 | tracing | LangSmith 선택 | `tracing_context(enabled=False)` | 준수 |
 
-요약: **LangGraph 그래프 구성과 구조화 출력·checkpointer API는 공식 경로를 부분 반영했지만**, 영속 checkpointer(PostgresSaver), `interrupt()`/`Command(resume=...)`, `create_agent`는 아직 미적용이다.
+요약: **LangGraph 그래프 구성과 구조화 출력·checkpointer API는 공식 경로를 부분 반영했지만**, 영속 checkpointer(PostgresSaver), `interrupt()`/`Command(resume=...)`, `create_agent`는 아직 미적용이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.
