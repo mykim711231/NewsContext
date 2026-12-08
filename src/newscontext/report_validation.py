@@ -73,6 +73,26 @@ def _quote_in(quote: str, segment: Segment, articles: dict[str, str] | None) -> 
     return quote in articles.get(segment.source_id, "")
 
 
+def normalize_evidence_ids(table: Table, candidates: dict[str, list[str]]) -> Table:
+    """모델이 복사 중 일부 글자를 빠뜨린 근거 ID를 유일한 후보로 보정한다.
+
+    입력: table 근거표, candidates 항목별 허용 후보 ID.
+    출력: 접두사가 유일하게 일치하는 행만 보정한 새 Table. 그 외 ID는 검증에 맡긴다.
+    의미·출처 추측이 아니라 같은 행의 후보 목록 안에서만 결정적으로 복원한다."""
+    rows = []
+    for row in table.rows:
+        data = row.model_dump()
+        evidence_id = row.evidence_id
+        if evidence_id and evidence_id not in candidates[row.row_id]:
+            matches = [key for key in candidates[row.row_id]
+                       if key.startswith(evidence_id) or evidence_id.startswith(key)]
+            if len(matches) == 1:
+                data["evidence_id"] = matches[0]
+                data["reason"] = (data["reason"] + " | 근거 ID 보정").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
 def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[str, list[str]],
                    articles: dict[str, str] | None = None) -> list[Issue]:
     """근거 연결·원문 인용·시행 단서·정책 범위를 검사한다.

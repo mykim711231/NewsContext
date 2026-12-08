@@ -62,7 +62,7 @@
 - 보고서는 커버리지 게이트(ADR-011)를 통과해야 review interrupt가 열린다. 미달 보고서는 `needs_review`로 끝나 승인 대기로 가지 않는다.
 - 재개 전에 `run.json`의 입력·코드 해시와 `thread_id`를 대조한다. 코드·스키마가 바뀐 실행은 재개하지 않고 새 작업으로 시작해야 한다.
 - 재개는 review 노드만 다시 실행하므로 모델을 호출하지 않는다. interrupt 앞에는 파일·DB 부수 효과가 없다.
-- 실제 PostgreSQL에서 `PostgresSaver.setup()`·재개 왕복은 **미검증**이다(작성 환경에서 Docker 데몬 미가동). 단위 테스트는 `InMemorySaver`로 interrupt·resume 경로만 검증한다.
+- `PostgresSaver.setup()`·interrupt·별도 프로세스 CLI 재개는 임시 `postgres:16-alpine`에서 확인했다(2026-12-08). 실제 코퍼스·모델 보고서 재실행은 아직 미검증이다.
 - `create_agent` 기반 Part B 도구 루프는 **미구현**이다. 읽기 전용 도구 함수도 아직 없다.
 - 구조화 출력은 OpenAI·Anthropic·Gemini에서만 `with_structured_output`을 사용하고, DeepSeek·Ollama는 JSON 텍스트 경로다. 실제 공급자 호출 검증은 미완료다.
 

@@ -48,12 +48,29 @@ def load_sources(path: Path, expected_hash: str | None = None) -> tuple[Source, 
         raise ValueError("duplicate source ID")
     return result
 
+def compact_evidence(evidence: dict | None, context_limit: int = 120) -> dict:
+    """선택·수정 프롬프트에 넣을 후보 근거를 짧게 만든다.
+
+    입력: evidence evidence_id→구간 사전, context_limit 앞뒤 문맥 최대 길이.
+    출력: evidence_id→source_id·text·짧은 context 사전. 원문 전체·기사 본문은 넣지 않는다."""
+    compact = {}
+    for key, item in (evidence or {}).items():
+        if not isinstance(item, dict):
+            continue
+        compact[key] = {"source_id": item.get("source_id", ""),
+                        "text": item.get("text", ""),
+                        "context": (item.get("context") or "")[:context_limit]}
+    return compact
+
+
 def selection_to_table(selection: Selection, quotes: Quotes | None) -> Table:
     """1단계 선택과 2단계 인용을 Table로 합친다.
 
     입력: selection 근거 선택 결과, quotes 인용 결과(없으면 None). 출력: 검증 전 Table.
     인용이 없는 행은 빈 문자열로 두며, 최종 검증은 validate_table이 담당한다."""
-    by_row = {q.row_id: q for q in quotes.rows} if quotes else {}
+    by_row = {}
+    for item in quotes.rows if quotes else ():
+        by_row.setdefault(item.row_id, item)
     rows = []
     for item in selection.rows:
         quote = by_row.get(item.row_id)
@@ -70,18 +87,20 @@ class ReportCaller:
     입력: 생성자에 모델·저장 경로·질문·상한을 전달한다.
     출력: 요청 사전을 모델 결과 사전으로 바꾸는 호출 객체. 호출/파일 저장은 이 경계에서만 수행한다."""
     def __init__(self, model, output: Path, question: str, *, max_calls=3, token_budget=250_000,
-                 output_tokens=3500, seconds=180, clock=time.monotonic, structured=False):
+                 output_tokens=3500, seconds=180, clock=time.monotonic, structured=False,
+                 structured_method: str | None = None):
         """호출 환경과 상한을 준비한다.
 
         입력: model LangChain 모델, output 기존 결과 폴더, question 연구 질문,
             max_calls 최대 호출 수, token_budget 누적 예약 상한, output_tokens 호출당 출력 상한,
             seconds 요청 시작 허용 시간, clock 주입 가능한 단조 시계(초),
             structured이면 지원 공급자에 with_structured_output을 사용한다.
+            structured_method 공급자별 구조화 출력 방식(예: openai function_calling).
         출력: 없음. seconds는 요청 전 검사이며 실행 중 요청을 취소하는 타이머가 아니다."""
         self.model, self.output, self.question = model, output, question
         self.max_calls, self.token_budget, self.output_tokens = max_calls, token_budget, output_tokens
         self.clock, self.deadline = clock, clock() + seconds
-        self.structured = structured
+        self.structured, self.structured_method = structured, structured_method
         self.journal = []
         self.reserved = 0
 
@@ -94,7 +113,7 @@ class ReportCaller:
             return self._two_stage(request)
         sections = [
             ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
-            ("후보 근거 원문", "evidence", json_block(request.get("evidence"))),
+            ("후보 근거 원문", "evidence", json_block(compact_evidence(request.get("evidence")))),
             ("이전 결과", "previous", json_block(request.get("previous"))),
             ("수정 지시", "issues", json_block(request.get("issues", []))),
             ("질문", "question", self.question),
@@ -116,8 +135,10 @@ class ReportCaller:
         ]
         select_body = render_user_prompt("근거 선택 요청", [
             ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
+            ("후보 근거", "evidence", json_block(compact_evidence(request.get("evidence")))),
             ("질문", "question", self.question),
-            ("작업", "task", "각 행의 status·evidence_id·policy_scope·reason만 정한다. 인용문은 쓰지 않는다."),
+            ("작업", "task", "각 evidence_id의 text·context를 읽고 질문에 맞는 근거만 고른다. "
+                             "status·evidence_id·policy_scope·reason만 정하고 인용문은 쓰지 않는다."),
             ("추출 규칙", "rules", REPORT_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
             ("출력 스키마", "output_schema", json_block(Selection.model_json_schema())),
             ("행 템플릿", "row_template", json_block(template)),
@@ -171,9 +192,12 @@ class ReportCaller:
         try:
             with tracing_context(enabled=False):
                 text, parsed, parsing_error, usage = invoke_model(
-                    self.model, [SystemMessage(system), HumanMessage(body)], use_schema)
+                    self.model, [SystemMessage(system), HumanMessage(body)], use_schema,
+                    self.structured_method)
             entry.update(status="received", seconds=round(self.clock()-tick, 3), usage=usage)
-            (self.output / f"response-{number}.private.txt").write_text(text, encoding="utf-8")
+            # function_calling 구조화 출력은 메시지 본문이 비므로 파싱 결과를 기록한다.
+            recorded = text if text.strip() or parsed is None else json.dumps(parsed, ensure_ascii=False, indent=2)
+            (self.output / f"response-{number}.private.txt").write_text(recorded, encoding="utf-8")
             if parsing_error is not None:
                 entry["structured_error"] = type(parsing_error).__name__
                 return {}
@@ -278,7 +302,8 @@ def main():
                   code_hashes=code_hashes,
                   historical_replay_verified=False, automatic_approval=False)
     caller = ReportCaller(make_chat_model(settings, max_output_tokens=3500), output, args.question,
-                          max_calls=args.max_attempts + 1, structured=structured)
+                          max_calls=args.max_attempts + 1, structured=structured,
+                          structured_method="function_calling" if settings.provider == "openai" else None)
     try:
         # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
         with open_checkpointer(args.checkpoint, values) as saver:

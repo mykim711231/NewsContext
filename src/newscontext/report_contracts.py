@@ -120,5 +120,6 @@ class QuoteRow(Contract):
 
 
 class Quotes(Contract):
-    """2단계 인용 추출 묶음. 입력: rows 8행. 출력: 변경 불가 인용 객체."""
-    rows: tuple[QuoteRow, ...] = Field(min_length=8, max_length=8)
+    """2단계 인용 추출 묶음. 입력: rows 0~8행. 출력: 변경 불가 인용 객체.
+    모델이 일부 행을 빠뜨리거나 중복할 수 있으므로 병합은 selection_to_table이 담당한다."""
+    rows: tuple[QuoteRow, ...] = Field(max_length=8)

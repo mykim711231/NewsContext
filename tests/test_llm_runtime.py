@@ -3,6 +3,7 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
+from newscontext.llm import invoke_model
 from newscontext.llm_runtime import BoundedJsonCaller
 
 
@@ -60,3 +61,26 @@ def test_error_body_is_never_written(tmp_path):
     with pytest.raises(RuntimeError):
         caller("one", {})
     assert "synthetic-secret" not in (tmp_path/"calls.json").read_text()
+
+
+def test_invoke_model_forwards_structured_method():
+    """입력: 구조화 출력 방식. 출력: 없음. with_structured_output에 method가 전달되는지 확인한다."""
+    seen = {}
+
+    class Runner:
+        """구조화 실행 대역. 입력: 메시지. 출력: 원문·파싱 결과 사전."""
+        def invoke(self, messages):
+            """고정 구조화 결과를 돌려준다. 입력: messages. 출력: 결과 사전."""
+            return {"raw": AIMessage(content="{}"), "parsed": {"ok": True}, "parsing_error": None}
+
+    class Model:
+        """구조화 모델 대역. 입력: schema·method. 출력: Runner."""
+        def with_structured_output(self, schema, include_raw=False, **kwargs):
+            """전달 인자를 기록한다. 입력: schema·include_raw·kwargs. 출력: Runner."""
+            seen.update(kwargs)
+            assert include_raw is True
+            return Runner()
+
+    text, parsed, error, usage = invoke_model(Model(), [], dict, method="function_calling")
+    assert seen == {"method": "function_calling"}
+    assert text == "{}" and parsed == {"ok": True} and error is None and usage == {}

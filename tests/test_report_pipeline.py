@@ -12,9 +12,9 @@ from newscontext.report_orchestration import run_report
 from newscontext.report_render import render_report
 from newscontext.report_search import retrieve_candidates, segment_sources
 from newscontext.report_validation import (
-    apply_patch, coverage_gaps, drop_unverified_optional_quotes, validate_table,
+    apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids, validate_table,
 )
-from newscontext.run_report import ReportCaller, load_sources
+from newscontext.run_report import ReportCaller, load_sources, selection_to_table
 
 
 SOURCES = (
@@ -348,16 +348,22 @@ def test_caller_two_stage_builds_table(tmp_path):
         rows = tuple(QuoteRow(row_id=key) for key in SLOTS)
         return Quotes(rows=rows).model_dump_json()
 
+    seen = []
     class Model:
         """2단계 모델 테스트 대역. 입력: 테스트 요청. 출력: 선택 후 인용 JSON."""
         calls = 0
         def invoke(self, messages):
             """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 선택/인용 응답."""
+            seen.append(messages[1].content)
             self.calls += 1
             return AIMessage(content=selection() if self.calls == 1 else quotes())
 
     caller = ReportCaller(Model(), tmp_path, "합성", max_calls=2)
-    result = caller({"mode": "extract", "candidates": {}, "evidence": {}})
+    result = caller({"mode": "extract", "candidates": {"notice": ["e1"]},
+                     "evidence": {"e1": {"source_id": "s", "text": "후보 원문 표식",
+                                         "context": "후보 문맥 표식"}}})
+    assert "후보 원문 표식" in seen[0]
+    assert "후보 문맥 표식" in seen[0]
     assert len(result["rows"]) == 8
     assert {row["status"] for row in result["rows"]} == {"insufficient"}
 
@@ -411,3 +417,57 @@ def test_request_time_limit_is_checked_before_model_call(tmp_path):
     caller = ReportCaller(Never(), tmp_path, "합성", clock=lambda: next(times))
     with pytest.raises(ValueError, match="budget"):
         caller({"mode": "extract"})
+
+
+def test_selection_to_table_accepts_partial_quotes():
+    """입력: 8행 선택과 일부 인용. 출력: 없음. 빠진 인용은 빈 문자열로 채우는지 검증한다."""
+    rows = tuple(SelectionRow(row_id=key, status="partial", evidence_id="e",
+                              policy_scope="reciprocal", reason="합성") for key in SLOTS)
+    quotes = Quotes(rows=(QuoteRow(row_id="notice", actor_quote="합성 인용"),))
+    table = selection_to_table(Selection(rows=rows), quotes)
+    by_row = {row.row_id: row for row in table.rows}
+    assert len(table.rows) == 8
+    assert by_row["notice"].actor_quote == "합성 인용"
+    assert by_row["agreement"].actor_quote == ""
+
+
+def test_structured_response_is_recorded_when_text_empty(tmp_path):
+    """입력: 본문이 빈 구조화 응답. 출력: 없음. 파싱 결과를 response 파일에 남기는지 검증한다."""
+    class Model:
+        """구조화 응답 대역. 입력: schema. 출력: 빈 본문과 파싱 결과."""
+        def with_structured_output(self, schema, include_raw=False, **kwargs):
+            """러너를 만든다. 입력: schema·include_raw·kwargs. 출력: invoke 가능한 러너."""
+            class Runner:
+                """빈 본문 구조화 응답 러너. 입력: messages. 출력: include_raw 결과 사전."""
+                def invoke(self, messages):
+                    """파싱 결과를 돌려준다. 입력: messages. 출력: raw·parsed·오류 사전."""
+                    return {"raw": AIMessage(content=""), "parsed": {"rows": []}, "parsing_error": None}
+            return Runner()
+    caller = ReportCaller(Model(), tmp_path, "합성", max_calls=1, structured=True)
+    assert caller({"mode": "patch"}) == {"rows": []}
+    assert '"rows": []' in (tmp_path / "response-1.private.txt").read_text(encoding="utf-8")
+
+
+def test_normalize_evidence_ids_repairs_unique_prefix():
+    """입력: 마지막 글자가 빠진 근거 ID. 출력: 없음. 같은 행 후보로만 보정하는지 검증한다."""
+    segments, candidates = evidence()
+    key = candidates["observed"][0]
+    table = changed(empty_table(), "observed", status="supported", evidence_id=key[:-1],
+                    time_quote="7일", policy_scope="reciprocal")
+    fixed = normalize_evidence_ids(table, candidates)
+    row = next(item for item in fixed.rows if item.row_id == "observed")
+    assert row.evidence_id == key
+    assert "근거 ID 보정" in row.reason
+
+
+def test_conditional_or_worry_cannot_support_observed():
+    """입력: '발효 시 우려' 전망 원문. 출력: 없음. 실제 시행으로 통과하지 않는지 검증한다."""
+    sources = (Source(source_id="forecast", url="https://example.org/forecast",
+                      content="상호관세 발효 시 한국 경제에 직격탄이 될 것이라는 우려가 제기됐다.\n"),)
+    segments = segment_sources(sources)
+    candidates = retrieve_candidates(segments)
+    key = next(iter(segments))
+    table = changed(empty_table(), "observed", status="supported", evidence_id=key,
+                    time_quote="", policy_scope="reciprocal")
+    assert "observed_support_requires_review" in {
+        issue.code for issue in validate_table(table, segments, candidates)}

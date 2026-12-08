@@ -11,7 +11,7 @@ PATTERNS = {
     "assessment_b": r"평가|비판|우려|주장|긍정|실패", "market": r"환율|주가|종가|마감|지수",
 }
 OBSERVED = r"정식 시행됐|발효된 가운데|시행에 들어갔|발효됐다|시행됐다|시행되었다"
-FUTURE = r"예정|예상|시행될|발효될|시행할|발효할"
+FUTURE = r"예정|예상|시행될|발효될|시행할|발효할|발효 시|시행 시|우려가|전망된다|것으로 보인다"
 
 
 def segment_sources(sources: tuple[Source, ...]) -> dict[str, Segment]:
@@ -27,7 +27,8 @@ def segment_sources(sources: tuple[Source, ...]) -> dict[str, Segment]:
         digest = sha256(source.content.encode())
         matches = list(re.finditer(r"[^\n]+(?:\n|$)|\n", source.content))
         for index, match in enumerate(matches):
-            key = sha256(f"{source.source_id}:{digest}:{match.start()}:{match.end()}".encode())[:20]
+            # 20자리 ID는 모델이 복사하다 일부를 빠뜨리는 사례가 있어 12자리로 줄인다.
+            key = sha256(f"{source.source_id}:{digest}:{match.start()}:{match.end()}".encode())[:12]
             result[key] = Segment(evidence_id=key, source_id=source.source_id, version_hash=digest,
                                   start=match.start(), end=match.end(), text=match.group(),
                                   context=source.content[matches[max(0, index-1)].start():

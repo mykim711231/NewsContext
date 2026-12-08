@@ -161,7 +161,7 @@ uv run newscontext-pilot schemas
 
 온톨로지·보고서 그래프에 선택적 HITL 경로를 추가한다. `--checkpoint postgres`는 `langgraph` 스키마(기본값, `CHECKPOINT_DATABASE_SCHEMA`로 변경)의 `PostgresSaver`를 쓰고, 검사 통과 후 `interrupt()`로 사람 결정을 기다린다. `--resume <실행 폴더> --decision approved|rejected|held --reviewer ...`는 같은 `thread_id`로 `Command(resume=...)`를 호출한다. 재개는 review 노드만 다시 실행하며 모델 호출·공개·업무 DB 쓰기를 하지 않는다.
 
-체크포인트 thread_id는 실행 기록에 남기고 job과 1:1로 쓴다. 재개 전 `run.json`의 입력 해시·코드 해시·검토 대기 상태를 대조하며, 불일치는 새 작업으로 처리한다. 기본 `--checkpoint memory` 실행은 기존처럼 `InMemorySaver`이고 interrupt를 쓰지 않는다. `PostgresSaver.setup()`은 대상 스키마에 테이블을 만들므로 실행 전 스키마·권한을 확인한다. 실 DB 왕복 검증은 아직 완료하지 않았다.
+체크포인트 thread_id는 실행 기록에 남기고 job과 1:1로 쓴다. 재개 전 `run.json`의 입력 해시·코드 해시·검토 대기 상태를 대조하며, 불일치는 새 작업으로 처리한다. 기본 `--checkpoint memory` 실행은 기존처럼 `InMemorySaver`이고 interrupt를 쓰지 않는다. `PostgresSaver.setup()`은 대상 스키마에 테이블을 만들므로 실행 전 스키마·권한을 확인한다. 2026-12-08 임시 `postgres:16-alpine`에서 ontology/report CLI 재개를 별도 프로세스로 검증했다.
 
 ## ADR-011 보고서 커버리지 게이트 — 2026-12-08
 
@@ -175,3 +175,32 @@ uv run newscontext-pilot schemas
 - `assessment_a` 또는 `assessment_b` 중 1개 이상이 `insufficient`가 아님
 
 미달이면 그래프 상태를 `needs_review`로 끝내고 review interrupt를 열지 않는다. 오류 수정 루프로 되돌리지 않는 이유는, 근거 부족을 모델 재생성으로 메우도록 압박하면 근거 없는 행이 늘어날 수 있기 때문이다. `notice`·`agreement`·`order`는 현재 후보 검색이 비어 있을 수 있어 필수로 강제하지 않고, 부족은 보고서 한계에 남긴다. 임계값은 첫 파일럿 재실행 결과를 보고 조정하며, 판정은 의미 지지·사실성 검증을 대체하지 않는다.
+
+## ADR-012 근거 선택 프롬프트에 후보 원문 포함 — 2026-12-08
+
+상태: 코드·회귀 테스트 수정 완료, 유료 재실행 전.
+
+DB 재구성 실행 `947032437d88`에서 슬롯별 후보가 12개씩 있었지만 모델이 8행 모두 `insufficient`로 반환했다. 원인은 1단계 선택 프롬프트가 `candidates`의 `evidence_id` 목록만 보내고 `evidence`의 원문 `text`·`context`를 포함하지 않은 것이다. 모델은 ID만 보고 근거를 판단할 수 없었다.
+
+`ReportCaller._two_stage`의 select 프롬프트에 후보 `evidence`를 추가하고, `REPORT_SELECT_SYSTEM`에 원문을 읽고 고르라는 규칙을 명시했다. 회귀 테스트는 후보 원문·문맥 표식이 select 입력에 포함되는지 검사한다. 이 수정은 선택 결과의 의미 정확성을 보장하지 않으며, 유료 재실행으로 실제 선택·인용·커버리지 결과를 확인해야 한다. 원본 `8ead71646576`도 같은 코드 경로였을 가능성이 있으나 산출물이 없어 직접 대조하지 못했다.
+
+### 원인 분석·재실행 결과 — 2026-12-08
+
+DB 재구성 입력(30건, 2025-07-07~08-07, oid 009/011/015)으로 반복 실행해 다음을 확인했다.
+
+- `947032437d88`: select 프롬프트 evidence 누락 → 전부 `insufficient`(`needs_review`).
+- evidence 포함 후: 선택은 정상화됐으나 전체 evidence로 프롬프트가 커져 수정 호출 예산 초과, OpenAI 기본 구조화 출력 스키마 오류(`Patch`) 발생.
+- 수정: evidence `text`+짧은 `context`만 포함, OpenAI는 `method="function_calling"`, quotes 0~8행 허용, 구조화 응답을 파일에 기록.
+- `93a37db94187`: 5 supported·3 partial·gaps 0. 모델이 20자 evidence ID의 마지막 글자를 빠뜨려 `unknown_or_outside_candidates`로 `blocked`.
+- 수정: evidence ID를 12자리로 줄이고, 같은 행 후보 안에서 유일 접두사 일치만 결정적으로 보정.
+- `2a97779d4a09`: 5 supported·3 partial·gaps 0. 남은 문제는 `observed`에 “발효 시 우려”라는 전망을 실제 시행으로 표시한 `observed_support_requires_review` 1건이다. 인프라·검증 코드가 아니라 모델의 의미 선택 오류다.
+
+다음 개선은 observed/future 구분을 선택·수정 프롬프트에서 더 명시하거나 모델을 비교하는 것이다. 원본 `8ead71646576`의 슬롯별 원인은 그 산출물이 없어 여전히 미확인이다.
+
+observed/future 규칙을 `REPORT_SYSTEM`·`REPORT_SELECT_SYSTEM`·`REPORT_USER_RULES`에 보강하고 `FUTURE` 패턴에 조건부·우려 표현을 추가한 뒤 `e7bb2da12516`을 실행했다. 커버리지(gaps 0)는 유지됐지만 order 근거 슬롯 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`였다. 프롬프트만으로는 gpt-4o-mini의 슬롯·의미 준수를 안정화하기 어렵다는 신호이며, 다음은 상위 모델 비교 또는 행별 후보 제약(enum/결정적 후처리) 강화다.
+
+## ADR-014 온톨로지 재구성 후보 보류 — 2026-12-08
+
+상태: 사람 검토 결과 `held`.
+
+DB에서 30건 파일럿을 재구성해 `ontology-run-673fcf41` 후보를 생성했다. 6타입·6관계, 프로그램 오류 0. 사전 점검에서 승인 후보 2개, 보류/거절 후보 10개로 판단했다. `비관세장벽`·`관세부과` 예시가 한미 범위 밖이거나 근거가 약하고, `관세율 → 시장개방`은 인과 방향이 반대일 수 있다. 사람 검토 결과 전체를 `held`로 기록했으며 KG 적재·공개는 하지 않았다. 원본 `ec8abc24` 검토는 산출물이 없어 여전히 미완료다.

@@ -34,17 +34,19 @@ class PilotCaller:
     입력: 생성자에 모델·원문·출력 경로·호출 상한을 전달한다.
     출력: (이전 후보, 오류)→새 후보 사전으로 호출 가능한 객체. 외부 호출·파일 저장은 여기서 처리한다."""
     def __init__(self, model, articles, output: Path, *, max_calls=3, token_budget=250_000,
-                 timeout_seconds=300, output_tokens=4096, structured=False):
+                 timeout_seconds=300, output_tokens=4096, structured=False,
+                 structured_method: str | None = None):
         """요청 환경과 예산을 준비한다.
 
         입력: model 채팅 모델, articles 기사 사전, output 기존 결과 폴더, max_calls 최대 호출 수,
             token_budget 누적 예약 상한, timeout_seconds 요청 시작 허용 초, output_tokens 출력 상한,
             structured이면 지원 공급자에 with_structured_output을 사용한다.
+            structured_method 공급자별 구조화 출력 방식(예: openai function_calling).
         출력: 없음. 시간 제한은 호출 전 게이트이며 진행 중 요청의 강제 취소 타이머가 아니다."""
         self.model, self.articles, self.output = model, articles, output
         self.max_calls, self.token_budget, self.output_tokens = max_calls, token_budget, output_tokens
         self.deadline = time.monotonic() + timeout_seconds
-        self.structured = structured
+        self.structured, self.structured_method = structured, structured_method
         self.calls = 0
         self.reserved = 0
         self.journal = []
@@ -83,7 +85,8 @@ class PilotCaller:
         try:
             with tracing_context(enabled=False):
                 text, parsed, parsing_error, usage = invoke_model(
-                    self.model, [SystemMessage(SYSTEM), HumanMessage(body)], use_schema)
+                    self.model, [SystemMessage(SYSTEM), HumanMessage(body)], use_schema,
+                    self.structured_method)
             entry.update(status="received", seconds=round(time.monotonic() - started, 3), usage=usage)
             (self.output / f"response-{self.calls}.private.txt").write_text(text, encoding="utf-8")
             if parsing_error is not None:
@@ -216,7 +219,8 @@ def main():
                              timeout_seconds=max(1, 300 - sum(c.get("seconds", 0) for c in
                                  json.loads((args.continue_run / "calls.json").read_text(encoding="utf-8"))))
                              if args.continue_run else 300,
-                             structured=supports_structured_output(settings))
+                             structured=supports_structured_output(settings),
+                             structured_method="function_calling" if settings.provider == "openai" else None)
         # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
         with open_checkpointer(args.checkpoint, values) as saver:
             # 같은 thread_id에 새 입력을 겹쳐 쓰지 않는다. 검토 후 재개는 --resume으로만 한다.

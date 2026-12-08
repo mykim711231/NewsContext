@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **134 passed** (2026-12-08)
+- 검증: `ruff` 통과, `pytest` **139 passed** (2026-12-08)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -17,7 +17,10 @@
 - 보고서: 프로그램 오류 0(`report-runs/8ead71646576`)이지만 **supported 0 / partial 3 / insufficient 5**로 핵심 질문 다수를 답하지 못함.
 - 원인: 검증에 **커버리지 게이트가 없어** "거의 빈 보고서"도 통과한다.
 - 조치: 커버리지 게이트를 추가했다. 기존 `8ead71646576`(supported 0)은 이제 `needs_review`로 끝나며 review interrupt를 열지 않는다. **새 실행으로 재검증 필요.**
-- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현(실 DB 왕복 미검증), `create_agent`는 미적용(§10).
+- DB: MariaDB 484,297건을 PostgreSQL로 이관·건수 일치 확인. `articles`·`langgraph` 테이블 준비 완료.
+- 재구성 실행 `e7bb2da12516`: observed 프롬프트 보강 후에도 커버리지 통과(5 supported·3 partial, gaps 0)했지만 order 슬롯 근거 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`. gpt-4o-mini의 슬롯·의미 준수 한계로 보인다.
+- 원인 분석으로 선택 프롬프트 evidence 누락, OpenAI 구조화 출력 방식, quotes 부분 누락, 20자리 ID 복사 오류를 찾아 수정했다. 원본 `8ead71646576` 산출물은 아직 없어 직접 대조하지 못했다.
+- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현·임시/프로젝트 PostgreSQL 왕복 검증 완료, `create_agent`는 미적용(§10).
 
 ## 1. 다른 PC에서 시작하기
 
@@ -39,17 +42,17 @@ uv run newscontext-pilot schemas
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`(19개), ADR 001~011 |
-| DB | 컨테이너 가동 | `articles` 484,297건은 문서 기록이며 이번 세션에서 재검증하지 않음 |
+| 문서·설계 | 진행 | `README.md`, `AGENTS.md`(91줄), `docs/`(20개), ADR 001~014; 코드 규칙은 `docs/20-code-conventions.md` |
+| DB | 이관·검증 완료 | MariaDB 원본 484,297건 → PostgreSQL `newscontext.articles` 484,297건, oid 11종 분포 일치, `langgraph` 체크포인트 테이블 생성 |
 | Crawler | 코드 있음, 통합 재검증 전 | `src/crawler/load_news.py` (psycopg) |
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
-| 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch |
-| 커버리지 게이트 | 코드 구현, 재실행 전 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 미달 시 `needs_review` |
-| Part A 온톨로지 | 라이브 1회 검토 대기 | `ontology-run-ec8abc24`: 호출 1, 0 오류, 타입 6·관계 5, 사람 검토 전 |
-| Part B 보고서 | 게이트 추가, 재실행 전 | `report-runs/8ead71646576`: supported 0·partial 3·insufficient 5 → 새 게이트에서 `needs_review` 예상 |
+| 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch; select에 후보 evidence 포함 수정 |
+| 커버리지 게이트 | 동작 확인 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 최신 실행 gaps 0, 미달 시 `needs_review` |
+| Part A 온톨로지 | DB 재구성 후보 보류 | `ontology-run-673fcf41`: 6타입·6관계, 호출 1, 0 오류, 사람 검토 `held`; 원본 `ec8abc24` 검토는 산출물 없어 미완료 |
+| Part B 보고서 | 파이프라인 수정·재실행 완료 | `report-runs/e7bb2da12516`: 5 supported·3 partial·0 insufficient, gaps 0; order/observed/assessment_a 3건으로 `blocked` |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
 | FastAPI·React PWA | 미착수 | `src/api`, `frontend` 없음 |
-| Checkpointer·interrupt·재개 | 코드 구현, 실 DB 미검증 | 기본 `InMemorySaver`; `--checkpoint postgres`+`interrupt()`+`--resume`(`Command(resume=...)`); 단위 테스트는 InMemorySaver로 검증 |
+| Checkpointer·interrupt·재개 | 코드 구현·프로젝트 DB 왕복 검증 | 기본 `InMemorySaver`; `--checkpoint postgres`+`interrupt()`+`--resume`(`Command(resume=...)`); 임시 PG 16과 프로젝트 DB에서 별도 프로세스 재개 확인 |
 | 백업·복원 | 범위 제외 | `docs/13` 삭제 |
 | CI | 문서만 | `.github/workflows` 없음 |
 | 임베딩 | 미착수 | `EMBEDDING_ENABLED=false` |
@@ -70,7 +73,12 @@ uv run newscontext-pilot schemas
 | 실행 | 상태 | 비고 |
 |---|---|---|
 | `ontology-run-ec8abc24` | `awaiting_human_review` | 호출 1, 18,188토큰, 오류 0, 타입 6·관계 5 |
-| `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 |
+| `ontology-run-673fcf41` | `held` | DB 재구성, 호출 1, 오류 0, 타입 6·관계 6; 사전 점검 승인 후보 2·보류/거절 후보 10, `review-worksheet.md` |
+| `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 → 새 게이트에서는 `needs_review` |
+| `report-runs/947032437d88` | `needs_review` | DB 재구성 30건, select+quotes 2호출, 5,087토큰, 전부 insufficient; select evidence 누락 원인 |
+| `report-runs/93a37db94187` | `blocked` | 5 supported·3 partial, gaps 0; observed evidence 20→19자리 복사 오류 1건 |
+| `report-runs/2a97779d4a09` | `blocked` | 5 supported·3 partial, gaps 0; observed 전망을 시행으로 표시한 의미 오류 1건 |
+| `report-runs/e7bb2da12516` | `blocked` | 5 supported·3 partial, gaps 0; order 근거 불일치·observed 전망·assessment_a 인용 3건 |
 | `report-runs/135d1547b460` | `blocked` | 기사 단위 검증 후 `actor_not_in_article` 1건 |
 | `report-runs/b9a8f386c09d` | `blocked` | 2단계 후 `observed` 시점 1건 |
 | `report-runs/57290f3210dc` | `blocked` | 2단계 후 `observed` 시점 1건 |
@@ -78,6 +86,17 @@ uv run newscontext-pilot schemas
 | `report-runs/3f500ce7f9ef` | `blocked` | patch_shape |
 | `report-runs/1826207dcd29` | `blocked` | 이전 프롬프트 |
 | `report-runs/386460dc420e` | `blocked` | 이전 프롬프트 |
+
+2026-12-08 통합 검증:
+- 임시 `postgres:16-alpine`: `PostgresSaver.setup()`, ontology/report interrupt, 별도 프로세스 CLI `--resume` 승인·거절, `run.json`·`review-decision.json` 갱신 확인.
+- 실제 프로젝트 DB(`newscontext-pg`): MariaDB/PostgreSQL oid별 건수 일치, `langgraph` 체크포인트 테이블 생성, 합성 스레드 interrupt→별도 프로세스 재개→`delete_thread` 확인.
+- 빈 보고서는 `needs_review`와 coverage gaps를 반환하고 review interrupt를 열지 않음 확인.
+- 온톨로지 DB 재구성(`ontology-run-673fcf41`): 6타입·6관계 후보를 생성하고 사람 검토를 `held`로 기록. 예시가 한미 범위 밖이거나 인과 방향이 의심되는 항목 다수. `review-worksheet.md`·`review-decisions.json` 보존.
+- DB 재구성 실행(`947032437d88`): 슬롯별 후보 12개에도 전부 `insufficient`. 선택 프롬프트가 `candidates` ID만 보내고 `evidence` 원문을 빼먹은 것이 원인.
+- 수정 후 재실행(`2a97779d4a09`): 커버리지 통과(5 supported·3 partial·0 insufficient, gaps 0). 남은 차단은 `observed`에 “발효 시 우려” 전망을 실제 시행으로 표시한 의미 오류 1건.
+- observed 프롬프트·검증 보강 후 재실행(`e7bb2da12516`): 커버리지 통과는 유지했지만 order 근거 슬롯 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`.
+- 함께 수정: OpenAI `function_calling`, quotes 부분 행 허용, 12자리 evidence ID와 유일 접두사 보정, 구조화 응답 기록.
+- 미확인: 원본 `8ead71646576` 산출물 분석(`data/` 없음), 상위 모델 비교 또는 슬롯별 후보 제약 강화.
 
 `awaiting_human_review`는 승인·의미 검증 완료가 아니다.
 
@@ -124,8 +143,8 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 
 1. (코드 완료, 재실행 대기) **커버리지 게이트**: 기존 0 supported 실행을 `needs_review`로 차단. 실제 보고서 1회 재실행으로 판정 확인
 2. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
-3. (코드 완료, 실 DB 검증 대기) 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로 — Docker 가동 후 `setup()`·재개 왕복 확인
-4. 미충족 5행 원인 분석·검색 개선(후보·프롬프트), 필요 시 모델 비교
+3. (완료) 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로 — 임시 PG 16에서 setup·별도 프로세스 재개 확인
+4. (재실행 완료) 프롬프트 보강 후에도 order/observed/assessment_a 3건 잔존. 상위 모델 비교 또는 행별 후보 제약 강화가 다음 후보
 5. `create_agent` Part B는 1~4 이후, 읽기 전용 도구·예산 하네스·고정 baseline 비교를 거쳐 핵심으로 승격
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
 7. 이후 FastAPI·PWA·CI
@@ -137,12 +156,14 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 - `data/comparisons/` (raw-vs-web, deepseek-web)
 - `data/temporal-probes/`, `data/temporal-holdout-20261208/`, `data/temporal-frozen-holdout-20261208/`
 
+- 이 PC에는 현재 `data/` 폴더가 없다. `articles` 데이터는 PostgreSQL로 이관했지만 보고서 입력·기존 실행 결과는 별도 복사가 필요하다.
+
 일부 산출물은 다른 작업에서 생성되었으며 이 문서에서 상세를 검증하지 않았다.
 
 ## 9. 주의
 
 - `.env`, dump, `data/`는 Git에 넣지 않는다. 비밀값을 출력하지 않는다.
-- Docker 볼륨은 external이므로 새 PC에서 데이터가 자동 복제되지 않는다.
+- Docker 볼륨은 external이다. 이 PC에서 `newscontext-pgdata`를 새로 만들어 사용 중이며, 새 PC에는 자동 복제되지 않는다.
 - 동시에 다른 작업이 파일을 수정할 수 있으므로 커밋 전 `git status`, `git diff`를 확인한다.
 - 이 저장소의 `AGENTS.md`는 GitHub 계정·공식 문서 확인 규칙을 포함해 단독으로 동작한다. 상위 `D:\_GIT_PWA\AGENTS.md`가 없는 PC에서도 동일하게 적용된다.
 - 리뷰·결정에서는 `AGENTS.md`의 "비판적·적대적 검토" 규칙을 따른다.
@@ -158,11 +179,11 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 | 출력 스키마 | 모델 API가 스키마를 강제 | 지원 공급자는 API 강제, 그 외는 프롬프트에 텍스트 포함 | 부분 |
 | StateGraph | `StateGraph`·`add_node`·`add_edge`·`add_conditional_edges`·`compile().invoke` | ontology/report 동일 | 준수 |
 | 상태 | `TypedDict`, reducer는 병렬일 때만 | `PilotState`/`RunState`; reducer 없음(병렬 없음) | 준수 |
-| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | 기본 `InMemorySaver`; `--checkpoint postgres`는 `langgraph` 스키마 `PostgresSaver`+`setup()` | 준수(실 DB 미검증) |
-| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | review 노드 `interrupt()`; `--resume`이 같은 `thread_id`로 `Command(resume=...)` | 준수(실 DB 미검증) |
+| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | 기본 `InMemorySaver`; `--checkpoint postgres`는 `langgraph` 스키마 `PostgresSaver`+`setup()` | 준수(임시 PG 16 검증) |
+| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | review 노드 `interrupt()`; `--resume`이 같은 `thread_id`로 `Command(resume=...)` | 준수(임시 PG 16 검증) |
 | Agent | `create_agent`+tools+`response_format` | Part B Agent 미구현 | 미구현(범위) |
 | 재시도 | SDK retry 기본, 필요 시 조정 | `max_retries=0`+파이프라인 상한 | 준수(의도) |
 | recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |
 | tracing | LangSmith 선택 | `tracing_context(enabled=False)` | 준수 |
 
-요약: **LangGraph 그래프 구성·구조화 출력·영속 PostgresSaver·`interrupt()`/`Command(resume=...)` 경로는 구현했다.** 다만 실 PostgreSQL에서 `setup()`·재개 왕복은 검증하지 못했고(Docker 미가동), `create_agent`는 여전히 미적용이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.
+요약: **LangGraph 그래프 구성·구조화 출력·영속 PostgresSaver·`interrupt()`/`Command(resume=...)` 경로는 구현했고, 임시 PostgreSQL 16에서 ontology/report CLI 재개를 별도 프로세스로 확인했다.** 실제 코퍼스·모델 보고서 재실행과 `create_agent`는 여전히 미적용·미확인이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.

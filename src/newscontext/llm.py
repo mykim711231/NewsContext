@@ -117,16 +117,18 @@ def message_text(message) -> str:
     return content or ""
 
 
-def invoke_model(model, messages, schema=None):
+def invoke_model(model, messages, schema=None, method: str | None = None):
     """모델을 호출하고 텍스트·구조화 결과·파싱 오류·사용량을 돌려준다.
 
-    입력: model 채팅 모델, messages 메시지 목록, schema Pydantic 모델(선택).
+    입력: model 채팅 모델, messages 메시지 목록, schema Pydantic 모델(선택),
+        method 공급자 구조화 출력 방식(선택, 예: function_calling).
     출력: (text, parsed, parsing_error, usage). schema가 있으면
     `with_structured_output(schema, include_raw=True)`를 사용하고, 파싱 오류는 예외 대신 값으로 돌려준다."""
     if schema is None:
         message = model.invoke(messages)
         return message_text(message), None, None, message.usage_metadata or {}
-    runner = model.with_structured_output(schema, include_raw=True)
+    extra = {"method": method} if method else {}
+    runner = model.with_structured_output(schema, include_raw=True, **extra)
     result = runner.invoke(messages)
     raw = result.get("raw")
     parsed = result.get("parsed")

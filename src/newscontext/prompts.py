@@ -14,6 +14,7 @@ REPORT_SYSTEM = """# 역할
 - evidence_id는 candidates 값만 쓴다.
 - actor_quote·time_quote는 같은 기사 본문의 연속 원문만, 없으면 빈 문자열.
 - 날짜를 만들지 않는다. 예정과 실제 시행(observed)을 구분한다.
+- observed는 실제 시행·발효가 발생했다는 과거 표현만 supported로 둔다. 예정·전망·우려·조건부 표현은 partial/insufficient다.
 - 근거가 있으나 날짜·조건이 부족하면 partial, 근거가 없으면 insufficient.
 - 인과효과·인지율·승인을 단정하지 않는다.
 
@@ -23,6 +24,7 @@ REPORT_SYSTEM = """# 역할
 """
 
 REPORT_USER_RULES = """- 평가는 발언자별로 나누고, 시장 반응은 거래일·수치가 있는 보도만 쓴다.
+- observed는 실제 시행·발효가 발생했다는 보도만 supported로 두고, 예정·전망·우려·조건부 표현은 partial/insufficient로 둔다.
 - actor_quote·time_quote는 같은 기사 본문에서 찾고, 다른 기사·추측은 쓰지 않는다."""
 
 ONTOLOGY_SYSTEM = """# 역할
@@ -47,7 +49,9 @@ REPORT_SELECT_SYSTEM = """# 역할
 
 # 규칙
 - evidence_id는 candidates 값만 쓴다.
+- 각 evidence_id의 text·context를 읽고 질문에 맞는 근거만 고른다.
 - 날짜를 만들지 않는다. 예정과 실제 시행(observed)을 구분한다.
+- observed는 실제 시행·발효가 발생했다는 과거 표현만 supported로 둔다. 예정·전망·우려·조건부 표현은 partial/insufficient다.
 - 근거가 있으나 날짜·조건이 부족하면 partial, 근거가 없으면 insufficient.
 - 인과효과·인지율·승인을 단정하지 않는다.
 
@@ -60,6 +64,7 @@ REPORT_QUOTES_SYSTEM = """# 역할
 
 # 규칙
 - actor_quote·time_quote는 같은 기사 본문의 연속 원문만 쓴다. 없으면 빈 문자열.
+- observed·market이 supported이면 time_quote를 같은 기사에서 찾는다. 예정 시점은 실제 시행 시점으로 쓰지 않는다.
 - 선택 구간 context를 우선 확인하고, 없으면 같은 기사 본문에서 찾는다.
 - 다른 기사, 추측한 날짜·이름을 쓰지 않는다.
 - 행을 추가·삭제하지 않는다.
