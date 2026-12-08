@@ -1,6 +1,7 @@
 """시행·발효 절의 작은 시간 후보만 제공한다. 상태 분류·날짜 정규화는 하지 않는다."""
 import re
 
+from .contracts import sha256
 from .temporal_probe import Candidate, TIME_PATTERNS, Stages, Times, check_stages
 
 
@@ -11,7 +12,7 @@ def action_windows(candidate: Candidate) -> list[dict]:
     앞선 날짜 중 가까운 표현부터 절 끝까지 남기는 휴리스틱이며 사건 관계의 정답 판정은 아니다."""
     text = candidate.segment.text
     result = []
-    for index, action in enumerate(re.finditer(r"발효|시행", text)):
+    for index, action in enumerate(re.finditer(r"(?:발효|시행)(?!\s*(?:령|규칙|규정|방안|방침|일|시점|계획))", text)):
         before = text[:action.start()]
         boundaries = [m.end() for m in re.finditer(r"[,。.!?\n]|[“”\"]", before)]
         start = boundaries[-1] if boundaries else 0
@@ -37,10 +38,28 @@ def window_options(candidate: Candidate) -> dict[str, dict]:
     for window in action_windows(candidate):
         for kind, pattern in TIME_PATTERNS.items():
             for match in re.finditer(pattern, window["text"]):
-                key = f"{window['window_id']}:t{len(result)}"
+                # 해석 규칙 변경 뒤에도 예전 ID가 다른 표현을 가리키지 않도록 내용·위치를 묶는다.
+                identity = (candidate.segment.evidence_id, window["start"], window["end"],
+                            kind, match.start(), match.end(), match.group())
+                key = f"{window['window_id']}:t{sha256(repr(identity).encode())[:12]}"
                 result[key] = dict(window_id=window["window_id"], kind=kind, text=match.group(),
                                    start=window["start"]+match.start(), end=window["start"]+match.end())
     return result
+
+
+def unique_window_times(candidates: tuple[Candidate, ...]) -> Times:
+    """단일 절·단일 시점 후보만 프로그램으로 선택한다.
+
+    입력: candidates 고정 원문 후보. 출력: Times. 후보가 없거나 여러 개면 빈 선택으로 남긴다.
+    연월일을 보충하거나 여러 표현의 의미 관계를 추정하지 않는다."""
+    from .temporal_probe import TimeRow
+
+    rows = []
+    for candidate in candidates:
+        options = window_options(candidate)
+        keys = tuple(options) if len(action_windows(candidate)) == 1 and len(options) == 1 else ()
+        rows.append(TimeRow(candidate_id=candidate.candidate_id, time_ids=keys))
+    return Times(rows=tuple(rows))
 
 
 def check_window_times(times: Times, candidates: tuple[Candidate, ...]) -> list[str]:

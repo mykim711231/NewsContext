@@ -1,6 +1,7 @@
 import pytest
 
-from newscontext.report_pipeline import Source, segment_sources
+from newscontext.report_contracts import Source
+from newscontext.report_search import segment_sources
 from newscontext.temporal_probe import (
     Candidate, StageRow, Stages, TimeRow, Times, check_stages, check_times,
     run_probe, select_candidates, time_options,
@@ -108,3 +109,15 @@ def test_empty_candidates_are_not_sent_to_model():
     """입력: 빈 후보. 출력: 없음. 모델 호출 전에 잘못된 입력을 거부하는지 검증한다."""
     with pytest.raises(ValueError):
         run_probe(lambda step, request: {}, ())
+
+
+@pytest.mark.parametrize("text,allowed", [
+    ("정책은 1일부터 시행된 상태다.", True),
+    ("지난 1일 도입된 정책이다.", True),
+    ("정책이 시행된 적은 없다.", False),
+    ("정책이 도입된 적이 없다.", False),
+])
+def test_past_forms_and_their_negation(text, allowed):
+    """입력: 과거형·부정형. 출력: 없음. 실제 과거형을 허용하되 부정된 시행은 차단한다."""
+    row = Stages(rows=(StageRow(candidate_id="c0", stage="implemented"),))
+    assert (not check_stages(row, (candidate(text),))) == allowed

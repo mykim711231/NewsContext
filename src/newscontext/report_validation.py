@@ -1,0 +1,82 @@
+"""근거표 검증과 허용된 부분 수정. 모델·파일 호출 없이 값만 검사한다."""
+import re
+
+from .report_contracts import Issue, Row, SLOTS, Segment, Table
+from .report_search import FUTURE, OBSERVED
+
+FIELDS = {"status", "evidence_id", "actor_quote", "time_quote", "policy_scope", "reason"}
+
+
+def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[str, list[str]]) -> list[Issue]:
+    """근거 연결·원문 표현·시행 단서·정책 범위를 검사한다.
+
+    입력: table 근거표, segments 원문 구간, candidates 항목별 허용 후보.
+    출력: Issue 목록(구조·표현 오류가 없으면 빈 목록). 의미 지지·사실성은 보장하지 않는다."""
+    issues = []
+    def add(row_id, field, code):
+        """오류를 누적한다. 입력: row_id/field/code 오류 위치·종류. 출력: 없음(issues에 추가)."""
+        issues.append(Issue(row_id=row_id, field=field, code=code))
+    ids = [r.row_id for r in table.rows]
+    if sorted(ids) != sorted(SLOTS):
+        return [Issue(row_id="*", field="rows", code="slot_membership")]
+    for row in table.rows:
+        if row.status == "insufficient":
+            if row.evidence_id or row.actor_quote or row.time_quote:
+                add(row.row_id, "status", "insufficient_with_claim")
+            continue
+        item = segments.get(row.evidence_id)
+        if item is None or row.evidence_id not in candidates[row.row_id]:
+            add(row.row_id, "evidence_id", "unknown_or_outside_candidates")
+            continue
+        if row.actor_quote and row.actor_quote not in item.context:
+            add(row.row_id, "actor_quote", "actor_not_in_context")
+        if row.time_quote and row.time_quote not in item.context:
+            add(row.row_id, "time_quote", "time_not_in_context")
+        if row.row_id in {"notice", "assessment_a", "assessment_b"} and not row.actor_quote:
+            add(row.row_id, "actor_quote", "actor_required")
+        if row.status == "supported" and row.row_id in {"observed", "market"} and not row.time_quote:
+            add(row.row_id, "time_quote", "observation_time_required")
+        if row.row_id == "observed" and (
+            not re.search(OBSERVED, item.text) or re.search(FUTURE, item.text)
+        ):
+            add(row.row_id, "evidence_id", "observed_support_requires_review")
+        if row.row_id == "order" and not re.search(r"서명했|서명한|서명했다", item.text):
+            add(row.row_id, "evidence_id", "signature_support_requires_review")
+        if row.row_id in {"notice", "agreement", "order", "scheduled", "observed"}:
+            if row.policy_scope != "reciprocal":
+                add(row.row_id, "policy_scope", "policy_scope_mismatch")
+        if row.row_id == "market" and not re.search(r"\d", item.text):
+            add(row.row_id, "evidence_id", "market_number_missing")
+    a, b = (next(r for r in table.rows if r.row_id == k) for k in ["assessment_a", "assessment_b"])
+    if a.status != "insufficient" and b.status != "insufficient" and a.actor_quote == b.actor_quote:
+        add("assessment_b", "actor_quote", "distinct_actor_required")
+    return issues
+
+
+def apply_patch(table: Table, payload: dict, issues: list[Issue]) -> Table:
+    """허용된 행·필드의 변경만 새 근거표에 적용한다.
+
+    입력: table 이전 표, payload의 changes[{row_id, updates}], issues 수정 허용 근거.
+    출력: 새 Table; 원래 표는 유지한다. 허용 밖 변경·중복 행·잘못된 형식은 ValueError로 거부한다."""
+    if set(payload) != {"changes"} or not isinstance(payload["changes"], list):
+        raise ValueError("patch_shape")
+    allowed: dict[str, set[str]] = {}
+    for issue in issues:
+        if issue.row_id in SLOTS and issue.field in FIELDS:
+            # 근거 변경 시 같은 행의 귀속·시점·부족 상태를 함께 재검사한다.
+            allowed.setdefault(issue.row_id, set()).update(
+                FIELDS if issue.field == "evidence_id" else {issue.field, "status", "reason"})
+    rows = {r.row_id: r.model_dump() for r in table.rows}
+    seen = set()
+    for change in payload["changes"]:
+        if not isinstance(change, dict) or set(change) != {"row_id", "updates"}:
+            raise ValueError("patch_shape")
+        key, updates = change["row_id"], change["updates"]
+        if key in seen or key not in allowed or not isinstance(updates, dict) or not updates:
+            raise ValueError("patch_row_not_allowed")
+        changed_fields = {field for field, value in updates.items() if rows[key].get(field) != value}
+        if not set(updates) <= FIELDS or not changed_fields <= allowed[key]:
+            raise ValueError("patch_field_not_allowed")
+        seen.add(key)
+        rows[key].update(updates)
+    return Table(rows=tuple(Row(**rows[r.row_id]) for r in table.rows))

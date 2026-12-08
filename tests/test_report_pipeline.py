@@ -4,10 +4,11 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
-from newscontext.report_pipeline import (
-    SLOTS, Issue, Row, Source, Table, apply_patch, render_report, retrieve_candidates,
-    run_report, segment_sources, validate_table,
-)
+from newscontext.report_contracts import SLOTS, Issue, Row, Source, Table
+from newscontext.report_orchestration import run_report
+from newscontext.report_render import render_report
+from newscontext.report_search import retrieve_candidates, segment_sources
+from newscontext.report_validation import apply_patch, validate_table
 from newscontext.run_report import ReportCaller, load_sources
 
 

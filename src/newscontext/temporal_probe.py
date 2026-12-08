@@ -6,7 +6,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import Field, ValidationError
 
 from .contracts import Contract
-from .report_pipeline import Segment
+from .report_contracts import Segment
 
 
 # 표현으로 후보를 좁힐 뿐 정책의 진위·최종 상태를 확정하지 않는다.
@@ -17,7 +17,7 @@ KINDS = {
     "history_phrase": r"시행에 들어갔.*유예|시행했.*철회",
 }
 TIME_PATTERNS = {
-    "date": r"(?:\d{4}년\s*)?(?:\d{1,2}월\s*)?\d{1,2}일|이날|전날|당일|다음달|내달",
+    "date": r"(?:\d{4}년\s*)?(?:\d{1,2}월\s*)?\d{1,2}일|(?:\d{4}년\s*)?\d{1,2}월|이날|전날|당일|다음달|내달",
     "clock": r"(?:오전|오후)\s*\d{1,2}시(?:\s*\d{1,2}분)?|\d{1,2}시\s*\d{1,2}분|자정",
     "zone": r"한국시간|한국 시간|미 동부시간|미국 동부시간|현지시간|현지 시간",
 }
@@ -99,8 +99,8 @@ def check_stages(stages: Stages, candidates: tuple[Candidate, ...]) -> list[str]
     for row in stages.rows:
         text = by_id[row.candidate_id].segment.text
         if row.stage == "implemented" and (
-            re.search(r"예정|예상|않으면|유예|철회|시행되지", text)
-            or not re.search(r"시행됐|발효된|발효됐다|시행되었다|시행에 들어|시행했다", text)
+            re.search(r"예정|예상|않으면|유예|철회|시행되지|(?:시행|도입)된\s*적[이가는은]?\s*없", text)
+            or not re.search(r"시행됐|발효된|발효됐다|시행되었다|시행에 들어|시행했다|시행된|도입된|도입됐다", text)
         ):
             errors.append(f"{row.candidate_id}:implemented_requires_review")
     return errors

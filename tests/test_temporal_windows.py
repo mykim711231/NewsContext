@@ -1,8 +1,11 @@
 import pytest
 
-from newscontext.report_pipeline import Source, segment_sources
+from newscontext.report_contracts import Source
+from newscontext.report_search import segment_sources
 from newscontext.temporal_probe import Candidate, StageRow, Stages, TimeRow, Times
-from newscontext.temporal_windows import action_windows, check_window_times, run_window_selection, window_options
+from newscontext.temporal_windows import (
+    action_windows, check_window_times, run_window_selection, unique_window_times, window_options,
+)
 
 
 def candidate(text, context_after=""):
@@ -75,3 +78,30 @@ def test_reused_stage_is_preserved_and_only_time_is_called():
     assert calls == ["locate_window_time"]
     assert result["stages"]["rows"][0]["stage"] == "conditional"
     assert result["status"] == "awaiting_human_review"
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("시행 방안을 확정하고 7월부터 시행하기로 했다.", "7월"),
+    ("31일 당국에 따르면 시행령 개정에 따라 9월부터 바뀐 제도가 시행된다.", "9월"),
+    ("지난 1일 도입된 제도가 최근 시행되며 적용 범위가 확대됐다.", "1일"),
+])
+def test_month_precision_and_non_action_nouns(text, expected):
+    """입력: 월 단위·시행 명사 문장. 출력: 없음. 없는 일자를 만들지 않고 단일 후보를 선택한다."""
+    c = candidate(text)
+    assert len(action_windows(c)) == 1
+    options = window_options(c)
+    selected = unique_window_times((c,))
+    assert [options[k]["text"] for k in selected.rows[0].time_ids] == [expected]
+
+
+def test_time_identity_changes_when_window_or_source_changes():
+    """입력: 다른 원문 창. 출력: 없음. 예전 시점 ID를 새 표현으로 재사용하지 않는지 확인한다."""
+    first = window_options(candidate("1일 발표 후 9월부터 제도가 시행된다."))
+    second = window_options(candidate("1일 발표 후 10월부터 제도가 시행된다."))
+    assert set(first).isdisjoint(second)
+
+
+def test_multiple_time_options_are_not_automatically_resolved():
+    """입력: 날짜·시각 둘 다 있는 절. 출력: 없음. 의미 관계를 추측해 자동 결합하지 않는다."""
+    c = candidate("7일 오후 1시 1분부터 정책이 시행됐다.")
+    assert unique_window_times((c,)).rows[0].time_ids == ()
