@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **126 passed** (2026-12-08)
+- 검증: `ruff` 통과, `pytest` **134 passed** (2026-12-08)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -16,7 +16,8 @@
 - 온톨로지: 프로그램 오류 0·검토 대기(`ontology-run-ec8abc24`)지만 **사람 의미 검토 미완료**.
 - 보고서: 프로그램 오류 0(`report-runs/8ead71646576`)이지만 **supported 0 / partial 3 / insufficient 5**로 핵심 질문 다수를 답하지 못함.
 - 원인: 검증에 **커버리지 게이트가 없어** "거의 빈 보고서"도 통과한다.
-- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, interrupt·영속 PostgresSaver·create_agent는 미적용(§10).
+- 조치: 커버리지 게이트를 추가했다. 기존 `8ead71646576`(supported 0)은 이제 `needs_review`로 끝나며 review interrupt를 열지 않는다. **새 실행으로 재검증 필요.**
+- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현(실 DB 왕복 미검증), `create_agent`는 미적용(§10).
 
 ## 1. 다른 PC에서 시작하기
 
@@ -38,16 +39,17 @@ uv run newscontext-pilot schemas
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`(19개), ADR 001~009 |
+| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`(19개), ADR 001~011 |
 | DB | 컨테이너 가동 | `articles` 484,297건은 문서 기록이며 이번 세션에서 재검증하지 않음 |
 | Crawler | 코드 있음, 통합 재검증 전 | `src/crawler/load_news.py` (psycopg) |
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
 | 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch |
+| 커버리지 게이트 | 코드 구현, 재실행 전 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 미달 시 `needs_review` |
 | Part A 온톨로지 | 라이브 1회 검토 대기 | `ontology-run-ec8abc24`: 호출 1, 0 오류, 타입 6·관계 5, 사람 검토 전 |
-| Part B 보고서 | 프로그램 0오류, 내용 미달 | `report-runs/8ead71646576`: supported 0·partial 3·insufficient 5 |
+| Part B 보고서 | 게이트 추가, 재실행 전 | `report-runs/8ead71646576`: supported 0·partial 3·insufficient 5 → 새 게이트에서 `needs_review` 예상 |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
 | FastAPI·React PWA | 미착수 | `src/api`, `frontend` 없음 |
-| Checkpointer·interrupt·재개 | 부분 | `InMemorySaver`+`thread_id`+`recursion_limit`; 영속 PostgresSaver·`interrupt()`·`Command(resume=...)` 없음 |
+| Checkpointer·interrupt·재개 | 코드 구현, 실 DB 미검증 | 기본 `InMemorySaver`; `--checkpoint postgres`+`interrupt()`+`--resume`(`Command(resume=...)`); 단위 테스트는 InMemorySaver로 검증 |
 | 백업·복원 | 범위 제외 | `docs/13` 삭제 |
 | CI | 문서만 | `.github/workflows` 없음 |
 | 임베딩 | 미착수 | `EMBEDDING_ENABLED=false` |
@@ -83,8 +85,8 @@ uv run newscontext-pilot schemas
 
 1. 온톨로지: 프로그램 오류 0 + 사람이 원문 excerpt 대조
 2. 보고서: 프로그램 오류 0 + 주요 주장 인용 일치 + 사실/전망/정정 구분 + 상충·한계 표시 + 초안 비공개
-3. 커버리지: 분석 계약의 필수 슬롯과 최소 지원 기준 충족(미달 시 `needs_review`/`blocked`)
-4. 둘 다 + 커버리지 통과해야 핵심 기능 체크로 본다. **현재 판정: 미통과.**
+3. 커버리지: `supported≥2`, `non-insufficient≥4`, `observed`/`scheduled` 중 1개 이상, 평가 슬롯 1개 이상(미달 시 `needs_review`)
+4. 둘 다 + 커버리지 통과해야 핵심 기능 체크로 본다. **현재 판정: 미통과(게이트 추가 후 새 실행 전).**
 
 ## 6. 실행 명령 (예산 상한 준수)
 
@@ -99,11 +101,30 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 - 유료 호출은 사용자 승인 후에만 실행한다. 자동 승인·공개는 없다.
 - 산출물은 Git 제외 `data/`에 보존된다.
 
+### 영속 체크포인트·검토 재개 (2026-12-08 추가)
+
+```powershell
+# 초기 실행: langgraph 스키마에 체크포인트를 쓰고 검토 대기에서 interrupt로 멈춘다.
+uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --env-file .env --live `
+  --checkpoint postgres --thread-id ontology-<작업ID>
+
+# 재개: 같은 파일럿·입력·코드 해시일 때만 허용되며 모델을 호출하지 않는다.
+uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --env-file .env --live `
+  --checkpoint postgres --resume data/pilots/<파일럿>/ontology-run-<ID> `
+  --decision approved --reviewer mykim711231 --review-note "원문 대조 완료"
+
+# 보고서도 동일한 옵션을 쓰며 --question이 기존 run.json과 일치해야 한다.
+```
+
+- `run.json`에 `checkpoint`, `thread_id`, `code_hashes`, `review_request`가 남는다. 재개 결과는 `review-decision.json`에 기록된다.
+- `--checkpoint memory`(기본)는 기존처럼 재시작 재개를 보장하지 않는다.
+- 실 PostgreSQL `setup()`·재개 왕복은 아직 실행 검증하지 않았다.
+
 ## 7. 다음 우선순위
 
-1. **커버리지 게이트** 추가: 필수 슬롯·최소 지원 기준, 미달 시 `needs_review`/`blocked`
+1. (코드 완료, 재실행 대기) **커버리지 게이트**: 기존 0 supported 실행을 `needs_review`로 차단. 실제 보고서 1회 재실행으로 판정 확인
 2. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
-3. 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로
+3. (코드 완료, 실 DB 검증 대기) 영속 PostgresSaver + `interrupt()`/`Command(resume=...)` + CLI 재개 경로 — Docker 가동 후 `setup()`·재개 왕복 확인
 4. 미충족 5행 원인 분석·검색 개선(후보·프롬프트), 필요 시 모델 비교
 5. `create_agent` Part B는 1~4 이후, 읽기 전용 도구·예산 하네스·고정 baseline 비교를 거쳐 핵심으로 승격
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
@@ -137,11 +158,11 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 | 출력 스키마 | 모델 API가 스키마를 강제 | 지원 공급자는 API 강제, 그 외는 프롬프트에 텍스트 포함 | 부분 |
 | StateGraph | `StateGraph`·`add_node`·`add_edge`·`add_conditional_edges`·`compile().invoke` | ontology/report 동일 | 준수 |
 | 상태 | `TypedDict`, reducer는 병렬일 때만 | `PilotState`/`RunState`; reducer 없음(병렬 없음) | 준수 |
-| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | `InMemorySaver`+`thread_id`; 영속 PostgresSaver·재개 없음 | **부분 준수** |
-| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | 파일 상태 `awaiting_human_review`만 | **미준수(미구현)** |
+| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | 기본 `InMemorySaver`; `--checkpoint postgres`는 `langgraph` 스키마 `PostgresSaver`+`setup()` | 준수(실 DB 미검증) |
+| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | review 노드 `interrupt()`; `--resume`이 같은 `thread_id`로 `Command(resume=...)` | 준수(실 DB 미검증) |
 | Agent | `create_agent`+tools+`response_format` | Part B Agent 미구현 | 미구현(범위) |
 | 재시도 | SDK retry 기본, 필요 시 조정 | `max_retries=0`+파이프라인 상한 | 준수(의도) |
 | recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |
 | tracing | LangSmith 선택 | `tracing_context(enabled=False)` | 준수 |
 
-요약: **LangGraph 그래프 구성과 구조화 출력·checkpointer API는 공식 경로를 부분 반영했지만**, 영속 checkpointer(PostgresSaver), `interrupt()`/`Command(resume=...)`, `create_agent`는 아직 미적용이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.
+요약: **LangGraph 그래프 구성·구조화 출력·영속 PostgresSaver·`interrupt()`/`Command(resume=...)` 경로는 구현했다.** 다만 실 PostgreSQL에서 `setup()`·재개 왕복은 검증하지 못했고(Docker 미가동), `create_agent`는 여전히 미적용이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.

@@ -154,3 +154,24 @@ uv run newscontext-pilot schemas
 질문별 후보 탐색 → 원문 문맥 확인 → 근거표 고정 → 시간·대상·주장 충돌 검사 → 오류 필드만 수정 → 수정 전후 비교 → 보고서/지도 구성으로 보강한다. 예정·실제 시행, 사건/게시/버전 가용시각, 직접 발언자, 정책 종류·대상·조건, 시장 지표의 거래시점을 구분한다. 수정 중 다른 필드의 퇴행을 차단하고 근거표 라벨 자체의 의미 지지를 별도 검토한다. 실제 상충이나 미해결을 자유 재생성으로 감추지 않는다.
 
 저장 원문 3회 실험의 시행일 오류·연결 실패와 수작업 웹 재검토의 교정 근거 확보를 모두 기록한다. 웹 우위·자동 정확도 보장·조기 탐지 성과로 해석하지 않는다. 운영 Part B의 snapshot·허용 원문·읽기 도구 경계를 유지하며 웹은 별도 검증 환경으로 한정한다. 기존 3회/최대 5회·전체 예산·검토/공개 규칙은 유지한다. 상세 기준은 [09 실행 설계](09-agent-runtime-design[설계].md), 실험 한계는 [03 검증계획](03-corpus-feasibility[검증계획].md)에 모은다. 새 함수명·DB 상태값·온톨로지 자동 적재를 추가하지 않는다.
+
+## ADR-010 영속 체크포인터와 검토 재개 — 2026-12-08
+
+상태: 코드 구현, 실 PostgreSQL 왕복 검증 대기.
+
+온톨로지·보고서 그래프에 선택적 HITL 경로를 추가한다. `--checkpoint postgres`는 `langgraph` 스키마(기본값, `CHECKPOINT_DATABASE_SCHEMA`로 변경)의 `PostgresSaver`를 쓰고, 검사 통과 후 `interrupt()`로 사람 결정을 기다린다. `--resume <실행 폴더> --decision approved|rejected|held --reviewer ...`는 같은 `thread_id`로 `Command(resume=...)`를 호출한다. 재개는 review 노드만 다시 실행하며 모델 호출·공개·업무 DB 쓰기를 하지 않는다.
+
+체크포인트 thread_id는 실행 기록에 남기고 job과 1:1로 쓴다. 재개 전 `run.json`의 입력 해시·코드 해시·검토 대기 상태를 대조하며, 불일치는 새 작업으로 처리한다. 기본 `--checkpoint memory` 실행은 기존처럼 `InMemorySaver`이고 interrupt를 쓰지 않는다. `PostgresSaver.setup()`은 대상 스키마에 테이블을 만들므로 실행 전 스키마·권한을 확인한다. 실 DB 왕복 검증은 아직 완료하지 않았다.
+
+## ADR-011 보고서 커버리지 게이트 — 2026-12-08
+
+상태: 코드 구현, 실제 보고서 재실행 전.
+
+형식·인용 검증을 통과해도 질문의 핵심 근거가 거의 없는 보고서를 승인 경로로 보내지 않는다. `report_validation.coverage_gaps`가 8행 근거표에 대해 다음을 검사한다.
+
+- `supported` 행 2개 이상
+- `insufficient`가 아닌 행 4개 이상
+- `observed` 또는 `scheduled` 중 1개 이상이 `insufficient`가 아님
+- `assessment_a` 또는 `assessment_b` 중 1개 이상이 `insufficient`가 아님
+
+미달이면 그래프 상태를 `needs_review`로 끝내고 review interrupt를 열지 않는다. 오류 수정 루프로 되돌리지 않는 이유는, 근거 부족을 모델 재생성으로 메우도록 압박하면 근거 없는 행이 늘어날 수 있기 때문이다. `notice`·`agreement`·`order`는 현재 후보 검색이 비어 있을 수 있어 필수로 강제하지 않고, 부족은 보고서 한계에 남긴다. 임계값은 첫 파일럿 재실행 결과를 보고 조정하며, 판정은 의미 지지·사실성 검증을 대체하지 않는다.

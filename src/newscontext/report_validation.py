@@ -8,6 +8,32 @@ FIELDS = {"status", "evidence_id", "actor_quote", "time_quote", "policy_scope", 
 REQUIRED_ACTOR = {"notice", "assessment_a", "assessment_b"}
 REQUIRED_TIME = {"observed", "market"}
 
+# 파일럿 최소 커버리지. 첫 표본 결과를 보고 조정하며, 충족 전에는 승인 경로로 보내지 않는다.
+COVERAGE_MIN_SUPPORTED = 2
+COVERAGE_MIN_NON_INSUFFICIENT = 4
+COVERAGE_IMPLEMENTATION = ("observed", "scheduled")
+COVERAGE_ASSESSMENT = ("assessment_a", "assessment_b")
+
+
+def coverage_gaps(table: Table) -> list[str]:
+    """질문의 핵심 슬롯과 최소 지원 기준을 충족하는지 확인한다.
+
+    입력: table 8행 근거표. 출력: 미달 사유 코드 목록(충족이면 빈 목록).
+    형식·인용 검증과 별개이며, 통과가 의미 지지·사실성을 뜻하지 않는다."""
+    rows = {row.row_id: row for row in table.rows}
+    supported = sum(row.status == "supported" for row in rows.values())
+    non_insufficient = sum(row.status != "insufficient" for row in rows.values())
+    gaps = []
+    if supported < COVERAGE_MIN_SUPPORTED:
+        gaps.append(f"supported_min:{supported}/{COVERAGE_MIN_SUPPORTED}")
+    if non_insufficient < COVERAGE_MIN_NON_INSUFFICIENT:
+        gaps.append(f"non_insufficient_min:{non_insufficient}/{COVERAGE_MIN_NON_INSUFFICIENT}")
+    if all(rows[key].status == "insufficient" for key in COVERAGE_IMPLEMENTATION):
+        gaps.append("implementation_missing:" + "|".join(COVERAGE_IMPLEMENTATION))
+    if all(rows[key].status == "insufficient" for key in COVERAGE_ASSESSMENT):
+        gaps.append("assessment_missing:" + "|".join(COVERAGE_ASSESSMENT))
+    return gaps
+
 
 def drop_unverified_optional_quotes(table: Table, segments: dict[str, Segment],
                                      articles: dict[str, str] | None = None) -> Table:

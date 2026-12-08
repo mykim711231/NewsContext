@@ -11,6 +11,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 from pydantic import ValidationError
 
+from .checkpointing import checkpoint_exists, open_checkpointer
 from .contracts import sha256
 from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from .prompts import (
@@ -20,6 +21,7 @@ from .prompts import (
 from .report_contracts import Patch, Quotes, Row, SLOTS, Selection, Source, Table
 from .report_orchestration import run_report
 from .report_render import render_report
+from .review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
 
 
 # 이 실험(관세 회고) 전용 규칙. 다른 도메인은 이 상수를 교체한다.
@@ -196,12 +198,27 @@ class ReportCaller:
                                                 encoding="utf-8")
 
 
-def main():
-    """CLI 인자로 원문·모델을 준비하고 실험 산출물을 저장한다.
+CODE_FILES = ["run_report.py", "report_orchestration.py", "report_contracts.py", "llm.py",
+              "checkpointing.py", "review_contracts.py", "review_runtime.py"]
+FINAL_REVIEW_STATUSES = {"approved", "rejected", "held"}
 
-    입력: 명령행의 input/--question/--env-file 및 선택 --expected-hash/--max-attempts, 필수 --live.
-    출력: 반환값 없음; data/report-runs에 파일 저장 후 경로·상태 출력.
-    검토 대기가 아닌 결과는 종료 코드 1이며 자동 승인·DB 쓰기는 하지 않는다."""
+
+def _resume_generate(request):
+    """검토 재개 중 모델 호출을 차단한다.
+
+    입력: request 생성/수정 요청. 출력: 없음(항상 RuntimeError).
+    재개는 interrupt 이후 review 노드만 다시 실행하므로 생성 호출이 필요 없다."""
+    raise RuntimeError("model calls are not allowed during review resume")
+
+
+def main():
+    """CLI 인자로 원문·모델을 준비하고 실험 산출물을 저장하거나 검토를 재개한다.
+
+    입력: 명령행의 input/--question/--env-file 및 선택 --expected-hash/--max-attempts·--checkpoint·
+        --thread-id, 또는 --resume 실행 폴더/--decision/--reviewer/--review-note, 필수 --live.
+    출력: 반환값 없음; data/report-runs 또는 기존 실행 폴더에 파일 저장 후 경로·상태 출력.
+    postgres 실행은 LangGraph 스키마에 체크포인트를 쓰며 검토 대기 시 interrupt로 멈춘다.
+    검토 대기·승인·거절·보류가 아니면 종료 코드 1이며 자동 승인·DB 쓰기는 하지 않는다."""
     parser = argparse.ArgumentParser(description="저장 원문 근거표 실험. 자동 승인·DB 쓰기 없음")
     parser.add_argument("input", type=Path)
     parser.add_argument("--expected-hash")
@@ -209,36 +226,82 @@ def main():
     parser.add_argument("--env-file", type=Path, required=True)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--max-attempts", type=int, choices=range(1, 4), default=3)
+    parser.add_argument("--checkpoint", choices=["memory", "postgres"], default="memory")
+    parser.add_argument("--thread-id", help="Stable checkpoint thread ID; generated when omitted")
+    parser.add_argument("--resume", type=Path, help="Prior postgres run folder to resume after review")
+    parser.add_argument("--decision", choices=["approved", "rejected", "held"])
+    parser.add_argument("--reviewer", help="Reviewer identifier recorded with the decision")
+    parser.add_argument("--review-note", default="")
     args = parser.parse_args()
     if not args.live:
-        parser.error("모델 호출은 --live가 필요합니다")
+        parser.error("모델 호출·체크포인트 쓰기는 --live가 필요합니다")
     sources = load_sources(args.input, args.expected_hash)
-    settings = settings_from({**dotenv_values(args.env_file, interpolate=False), **os.environ})
+    values = {**dotenv_values(args.env_file, interpolate=False), **os.environ}
+    code_hashes = file_hashes({name: Path(__file__).with_name(name) for name in CODE_FILES})
+    input_hash = sha256(args.input.read_bytes())
+
+    if args.resume:
+        if args.checkpoint != "postgres" or not args.decision or not args.reviewer:
+            parser.error("--resume requires --checkpoint postgres, --decision and --reviewer")
+        try:
+            decision = build_decision(args.decision, args.reviewer, args.review_note)
+        except ValueError as exc:
+            parser.error(str(exc))
+        record = load_run_record(args.resume)
+        if record.get("question") != args.question:
+            raise ValueError("resume question mismatch")
+        thread_id = verify_resume(record, input_hashes={"input_file_hash": input_hash},
+                                  code_hashes=code_hashes)
+        # 재개는 체크포인트의 review 노드만 다시 실행한다. 모델 호출은 일어나지 않는다.
+        with open_checkpointer("postgres", values) as saver:
+            if not checkpoint_exists(saver, thread_id):
+                raise ValueError("checkpoint thread not found")
+            result = run_report(_resume_generate, sources, record.get("max_attempts", 3),
+                                checkpointer=saver, thread_id=thread_id, review=True,
+                                resume=decision.model_dump())
+        write_review_result(args.resume, thread_id=thread_id, state=result["state"], decision=decision)
+        print("재개:", args.resume.resolve(), "검토 상태:", result["state"]["status"])
+        if result["state"]["status"] not in FINAL_REVIEW_STATUSES:
+            raise SystemExit(1)
+        return
+
+    settings = settings_from(values)
     output = Path("data/report-runs") / uuid4().hex[:12]
     output.mkdir(parents=True, exist_ok=False)
     structured = supports_structured_output(settings)
+    thread_id = args.thread_id or ("report-" + uuid4().hex[:12])
     record = dict(provider=settings.provider, model=settings.model, status="started",
-                  input_file_hash=sha256(args.input.read_bytes()), question=args.question,
+                  input_file_hash=input_hash, question=args.question,
                   source_count=len(sources), max_attempts=args.max_attempts,
-                  structured_output=structured,
-                  checkpoint="in-memory: no automatic resume; durable PostgresSaver not applied",
+                  structured_output=structured, checkpoint=args.checkpoint, thread_id=thread_id,
+                  checkpoint_schema=values.get("CHECKPOINT_DATABASE_SCHEMA") or "langgraph",
+                  code_hashes=code_hashes,
                   historical_replay_verified=False, automatic_approval=False)
     caller = ReportCaller(make_chat_model(settings, max_output_tokens=3500), output, args.question,
                           max_calls=args.max_attempts + 1, structured=structured)
     try:
-        result = run_report(caller, sources, args.max_attempts)
+        # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
+        with open_checkpointer(args.checkpoint, values) as saver:
+            # 같은 thread_id에 새 입력을 겹쳐 쓰지 않는다. 검토 후 재개는 --resume으로만 한다.
+            if args.checkpoint == "postgres" and checkpoint_exists(saver, thread_id):
+                raise ValueError("checkpoint thread already exists; use --resume")
+            # memory 모드는 기존처럼 interrupt 없이 파일 상태로만 검토 대기한다.
+            result = run_report(caller, sources, args.max_attempts, checkpointer=saver,
+                                thread_id=thread_id, review=args.checkpoint == "postgres")
         (output / "result.private.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),
                                                     encoding="utf-8")
         (output / "report.private.md").write_text(render_report(result, sources), encoding="utf-8")
-        record.update(status=result["state"]["status"], attempts=result["state"]["attempt"])
+        record.update(status=result["state"]["status"], attempts=result["state"]["attempt"],
+                      coverage=result["state"].get("coverage"),
+                      review_request=result["state"].get("review_request"))
     except Exception as exc:
         record.update(status="failed_or_budget_stopped", error_type=type(exc).__name__)
     record.update(calls=len(caller.journal), reserved=caller.reserved,
                   usage={key: sum(c.get("usage", {}).get(key, 0) for c in caller.journal)
                          for key in ["input_tokens", "output_tokens", "total_tokens"]})
     (output / "run.json").write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("결과:", output.resolve(), "검토 상태:", record["status"])
-    if record["status"] != "awaiting_human_review":
+    print("결과:", output.resolve(), "검토 상태:", record["status"], "thread:", thread_id)
+    if record["status"] not in {"awaiting_human_review", *FINAL_REVIEW_STATUSES}:
         raise SystemExit(1)
 
 

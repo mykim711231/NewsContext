@@ -3,12 +3,14 @@ from typing import Callable, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 
 from .contracts import sha256
 from .report_contracts import Issue, SLOTS, Source, Table
 from .report_search import retrieve_candidates, segment_sources
-from .report_validation import apply_patch, drop_unverified_optional_quotes, validate_table
+from .report_validation import apply_patch, coverage_gaps, drop_unverified_optional_quotes, validate_table
+from .review_contracts import ReviewDecision, review_request, review_update, strip_interrupts
 
 
 class RunState(TypedDict):
@@ -21,13 +23,20 @@ class RunState(TypedDict):
     issues: list[dict]
     history: list[dict]
     status: str
+    coverage: list[str]
+    review: dict | None
 
 
-def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], max_attempts: int = 3) -> dict:
+def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], max_attempts: int = 3, *,
+               checkpointer=None, thread_id: str | None = None, review: bool = False,
+               resume: dict | None = None) -> dict:
     """후보 검색부터 근거표 생성·검사·부분 수정까지 실행한다.
 
-    입력: generate(요청 사전→모델 결과 사전) 함수, sources 원문, max_attempts 최초 포함 상한(1~3).
-    출력: state/candidates/evidence/input_hash/limitations 결과 사전.
+    입력: generate(요청 사전→모델 결과 사전) 함수, sources 원문, max_attempts 최초 포함 상한(1~3),
+        checkpointer LangGraph 체크포인터(없으면 InMemorySaver), thread_id 체크포인트 키,
+        review가 참이면 검토 대기 상태에서 interrupt로 사람 결정을 기다린다,
+        resume 검토 결정 사전(있으면 Command(resume=...)로 재개한다).
+    출력: state/candidates/evidence/input_hash/limitations 결과 사전. interrupt payload는 review_request에 담는다.
     오류 미감소·무변경은 조기 종료하며 검사 통과도 사람 검토 대기다. 생성 함수 예외는 호출자에게 전달한다."""
     if not 1 <= max_attempts <= 3:
         raise ValueError("attempt limit must be between 1 and 3")
@@ -73,22 +82,69 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
         serialized = [e.model_dump() for e in errors]
         history = state["history"] + [dict(attempt=attempt, table=current, issues=serialized, error_type=error_type)]
         improved = len(history) == 1 or len(serialized) < len(state["issues"])
-        status = "awaiting_human_review" if not errors else "repair"
+        # 형식 오류가 없어도 핵심 슬롯·최소 지원이 부족하면 승인 대기로 보내지 않는다.
+        coverage = coverage_gaps(table) if not errors else []
+        if errors:
+            status = "repair"
+        elif coverage:
+            status = "needs_review"
+        else:
+            status = "awaiting_human_review"
         if errors and (attempt >= max_attempts or not improved or current == previous and previous is not None):
             status = "blocked"
         # 전체 행 계약 위반은 보호된 부분 수정으로 변환할 수 없어 중단한다.
         if previous is not None and any(e.row_id == "*" for e in errors):
             status = "blocked"
-        return dict(attempt=attempt, table=current, issues=serialized, history=history, status=status)
+        return dict(attempt=attempt, table=current, issues=serialized, history=history,
+                    status=status, coverage=coverage)
 
+    def review_node(state):
+        """검토 대기 상태에서 사람 결정을 기다린다.
+
+        입력: state 검사 종료 상태. 출력: review·status 변경분.
+        interrupt 앞에는 부수 효과를 두지 않으며 재개 시 이 노드가 처음부터 다시 실행된다."""
+        table = state.get("table") or {}
+        summary = {"rows": {row.get("row_id"): row.get("status") for row in table.get("rows", [])}}
+        # interrupt payload는 JSON 직렬화 가능한 요약만 넘긴다. 재개 시 이 노드는 처음부터 다시 실행된다.
+        decision = interrupt(review_request("report", state, summary=summary),
+                             response_schema=ReviewDecision)
+        return review_update(ReviewDecision.model_validate(decision))
+
+    # HITL은 review=True일 때만 review 노드를 붙인다. 기본 memory 실행은 기존 루프 그대로 둔다.
+    hitl = review or resume is not None
+    # 그래프 흐름: START → extract_or_patch → (repair: 자기 자신 | 검토 대기: review | 그 외: END)
     graph = StateGraph(RunState)
     graph.add_node("extract_or_patch", step)
     graph.add_edge(START, "extract_or_patch")
-    graph.add_conditional_edges("extract_or_patch", lambda s: "again" if s["status"] == "repair" else "done",
-                                {"again": "extract_or_patch", "done": END})
-    state = graph.compile(checkpointer=InMemorySaver()).invoke(
-        dict(attempt=0, table=None, issues=[], history=[], status="start"),
-        {"configurable": {"thread_id": "report-pilot"}, "recursion_limit": 16})
+    if hitl:
+        graph.add_node("review", review_node)
+        # 검토 대기일 때만 사람 입력 노드로 보내고, repair는 같은 생성 노드로 되돌린다.
+        graph.add_conditional_edges(
+            "extract_or_patch",
+            lambda s: ("review" if s["status"] == "awaiting_human_review"
+                       else "again" if s["status"] == "repair" else "done"),
+            {"review": "review", "again": "extract_or_patch", "done": END})
+        graph.add_edge("review", END)
+    else:
+        # memory 모드는 기존처럼 interrupt 없이 검사 결과만 상태로 남긴다.
+        graph.add_conditional_edges("extract_or_patch",
+                                    lambda s: "again" if s["status"] == "repair" else "done",
+                                    {"again": "extract_or_patch", "done": END})
+    # thread_id는 checkpointer의 스레드 키다. resume은 같은 thread_id에서만 동작한다.
+    # recursion_limit은 repair 루프가 무한히 돌지 않게 막는 상한이다.
+    config = {"configurable": {"thread_id": thread_id or "report-pilot"}, "recursion_limit": 16}
+    # checkpointer가 매 super-step 상태를 저장하므로 interrupt 이후 다른 프로세스에서도 재개할 수 있다.
+    compiled = graph.compile(checkpointer=checkpointer or InMemorySaver())
+    initial = dict(attempt=0, table=None, issues=[], history=[], status="start",
+                   coverage=[], review=None)
+    if resume is not None:
+        if not thread_id:
+            raise ValueError("resume requires thread_id")
+        # Command(resume=...)만 재개 입력으로 쓴다. review 노드가 이 값을 interrupt() 반환값으로 받는다.
+        state = compiled.invoke(Command(resume=resume), config)
+    else:
+        state = compiled.invoke(initial, config)
+    state = strip_interrupts(state)
     return dict(state=state, candidates=candidates, evidence=selected,
                 input_hash=sha256("".join(s.model_dump_json() for s in sources).encode()),
                 limitations=["의미 지지는 미검증이며 검사 통과는 승인이 아닙니다.",

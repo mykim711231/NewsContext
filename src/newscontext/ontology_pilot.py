@@ -5,9 +5,11 @@ from typing import Callable, Literal, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .contracts import sha256
+from .review_contracts import ReviewDecision, review_request, review_update, strip_interrupts
 
 
 class Model(BaseModel):
@@ -132,16 +134,22 @@ class PilotState(TypedDict):
     errors: list[str]
     history: list[dict]
     status: str
+    review: dict | None
 
 
 def run_loop(generate: Callable[[dict | None, list[str]], dict], articles: dict[str, dict],
-             max_attempts: int = 3, initial_state: PilotState | None = None) -> PilotState:
+             max_attempts: int = 3, initial_state: PilotState | None = None, *,
+             checkpointer=None, thread_id: str | None = None, review: bool = False,
+             resume: dict | None = None) -> PilotState:
     """제안→검사→필요한 수정을 제한된 횟수로 실행한다.
 
     입력: generate(이전 후보, 오류→새 후보) 함수, articles 원문 사전,
-        max_attempts 최초 포함 상한(1~5), initial_state 이전 상태(선택).
-    출력: 종료 PilotState. 개선 없음·상한 도달 시 멈추고 검사 통과도 검토 대기다.
-    상한 위반은 ValueError이며 생성 함수 예외는 호출자에게 전달한다."""
+        max_attempts 최초 포함 상한(1~5), initial_state 이전 상태(선택),
+        checkpointer LangGraph 체크포인터(없으면 InMemorySaver), thread_id 체크포인트 키,
+        review가 참이면 검토 대기 상태에서 interrupt로 사람 결정을 기다린다,
+        resume 검토 결정 사전(있으면 Command(resume=...)로 재개한다).
+    출력: 종료 PilotState. 검토가 켜져 있으면 interrupt payload를 review_request에 담는다.
+    상한 위반·재개 인자 누락은 ValueError이며 생성 함수 예외는 호출자에게 전달한다."""
     if not 1 <= max_attempts <= 5:
         raise ValueError("attempt limit must be between 1 and 5")
     if initial_state and initial_state["attempt"] >= max_attempts:
@@ -177,17 +185,51 @@ def run_loop(generate: Callable[[dict | None, list[str]], dict], articles: dict[
         entry = {"attempt": state["attempt"], "errors": errors, "status": status}
         return {"errors": errors, "status": status, "history": [*state["history"], entry]}
 
+    def review_node(state):
+        """검토 대기 상태에서 사람 결정을 기다린다.
+
+        입력: state 검사 종료 상태. 출력: review·status 변경분.
+        interrupt 앞에는 부수 효과를 두지 않으며 재개 시 이 노드가 처음부터 다시 실행된다."""
+        # 재개 값은 response_schema(ReviewDecision)로 검증되어 interrupt() 반환값이 된다.
+        decision = interrupt(review_request("ontology", state),
+                             response_schema=ReviewDecision)
+        return review_update(ReviewDecision.model_validate(decision))
+
+    # HITL은 review=True일 때만 review 노드를 붙인다. 기본 memory 실행은 기존 루프 그대로 둔다.
+    hitl = review or resume is not None
+    # 그래프 흐름: START → propose → check → (retry: propose | 검토 대기: review | 그 외: END)
     graph = StateGraph(PilotState)
     graph.add_node("propose", propose)
     graph.add_node("check", check)
     graph.add_edge(START, "propose")
     graph.add_edge("propose", "check")
-    graph.add_conditional_edges("check", lambda s: "propose" if s["status"] == "retry" else END)
+    if hitl:
+        graph.add_node("review", review_node)
+        # 검토 대기일 때만 사람 입력 노드로 보내고, retry는 같은 생성 루프로 되돌린다.
+        graph.add_conditional_edges(
+            "check",
+            lambda s: ("review" if s["status"] == "awaiting_human_review"
+                       else "propose" if s["status"] == "retry" else "done"),
+            {"review": "review", "propose": "propose", "done": END})
+        graph.add_edge("review", END)
+    else:
+        # memory 모드는 기존처럼 interrupt 없이 검사 결과만 상태로 남긴다.
+        graph.add_conditional_edges("check", lambda s: "propose" if s["status"] == "retry" else END)
     initial = initial_state or {"attempt": 0, "proposal": None, "errors": [],
-                                "history": [], "status": "starting"}
-    state = graph.compile(checkpointer=InMemorySaver()).invoke(
-        initial, {"configurable": {"thread_id": "ontology-pilot"}, "recursion_limit": 16})
-    return state
+                                "history": [], "status": "starting", "review": None}
+    # thread_id는 checkpointer의 스레드 키다. resume은 같은 thread_id에서만 동작한다.
+    # recursion_limit은 retry 루프가 무한히 돌지 않게 막는 상한이다.
+    config = {"configurable": {"thread_id": thread_id or "ontology-pilot"}, "recursion_limit": 16}
+    # checkpointer가 매 super-step 상태를 저장하므로 interrupt 이후 다른 프로세스에서도 재개할 수 있다.
+    compiled = graph.compile(checkpointer=checkpointer or InMemorySaver())
+    if resume is not None:
+        if not thread_id:
+            raise ValueError("resume requires thread_id")
+        # Command(resume=...)만 재개 입력으로 쓴다. review 노드가 이 값을 interrupt() 반환값으로 받는다.
+        state = compiled.invoke(Command(resume=resume), config)
+    else:
+        state = compiled.invoke(initial, config)
+    return strip_interrupts(state)
 
 
 def render_cards(result: dict, articles: dict[str, dict]) -> str:

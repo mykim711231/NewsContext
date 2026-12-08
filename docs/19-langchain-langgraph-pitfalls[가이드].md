@@ -57,8 +57,12 @@
 
 ## 6. 이 프로젝트의 현재 상태
 
-- `InMemorySaver`만 적용되어 있다. 재시작 후 재개·time travel은 **미지원**이다.
-- `interrupt()`/`Command(resume=...)`는 **미구현**이다. `awaiting_human_review`는 파일 상태이며 LangGraph HITL이 아니다.
+- 기본 실행은 여전히 `InMemorySaver`이며 재시작 후 재개·time travel을 보장하지 않는다.
+- `--checkpoint postgres`를 주면 `langgraph` 스키마(또는 `CHECKPOINT_DATABASE_SCHEMA`)의 `PostgresSaver`를 사용하고, 검토 대기 상태에서 `interrupt()`로 멈춘다. `--resume <실행 폴더> --decision approved|rejected|held --reviewer ...`가 같은 `thread_id`로 `Command(resume=...)`를 호출한다.
+- 보고서는 커버리지 게이트(ADR-011)를 통과해야 review interrupt가 열린다. 미달 보고서는 `needs_review`로 끝나 승인 대기로 가지 않는다.
+- 재개 전에 `run.json`의 입력·코드 해시와 `thread_id`를 대조한다. 코드·스키마가 바뀐 실행은 재개하지 않고 새 작업으로 시작해야 한다.
+- 재개는 review 노드만 다시 실행하므로 모델을 호출하지 않는다. interrupt 앞에는 파일·DB 부수 효과가 없다.
+- 실제 PostgreSQL에서 `PostgresSaver.setup()`·재개 왕복은 **미검증**이다(작성 환경에서 Docker 데몬 미가동). 단위 테스트는 `InMemorySaver`로 interrupt·resume 경로만 검증한다.
 - `create_agent` 기반 Part B 도구 루프는 **미구현**이다. 읽기 전용 도구 함수도 아직 없다.
 - 구조화 출력은 OpenAI·Anthropic·Gemini에서만 `with_structured_output`을 사용하고, DeepSeek·Ollama는 JSON 텍스트 경로다. 실제 공급자 호출 검증은 미완료다.
 
@@ -71,4 +75,6 @@
 - [ ] 구조화 출력의 `include_raw`·파싱 오류·거부를 기록하는가
 - [ ] 도구가 snapshot·cutoff·프로젝트 범위를 코드로 강제하는가
 - [ ] Agent 탐색을 고정 baseline과 비교했는가
+- [ ] `PostgresSaver.setup()` 대상 스키마·권한·백업을 확인했는가
+- [ ] 재개 전 `thread_id`·입력 해시·코드 해시가 일치하는가
 - [ ] 설치 버전과 공식 문서를 확인했는가

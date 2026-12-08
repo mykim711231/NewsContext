@@ -3,6 +3,7 @@ import json
 
 import pytest
 from langchain_core.messages import AIMessage
+from langgraph.checkpoint.memory import InMemorySaver
 
 from newscontext.report_contracts import (
     SLOTS, Issue, QuoteRow, Quotes, Row, Selection, SelectionRow, Source, Table,
@@ -10,7 +11,9 @@ from newscontext.report_contracts import (
 from newscontext.report_orchestration import run_report
 from newscontext.report_render import render_report
 from newscontext.report_search import retrieve_candidates, segment_sources
-from newscontext.report_validation import apply_patch, drop_unverified_optional_quotes, validate_table
+from newscontext.report_validation import (
+    apply_patch, coverage_gaps, drop_unverified_optional_quotes, validate_table,
+)
 from newscontext.run_report import ReportCaller, load_sources
 
 
@@ -38,6 +41,23 @@ def evidence():
     """합성 원문을 검색용으로 준비한다. 입력: 없음. 출력: (구간 사전, 항목별 후보 사전)."""
     segments = segment_sources(SOURCES)
     return segments, retrieve_candidates(segments)
+
+
+def covered_table():
+    """커버리지 최소 기준을 충족하는 합성 근거표를 만든다. 입력: 없음. 출력: 8행 Table."""
+    segments, candidates = evidence()
+    scheduled = next(k for k in candidates["scheduled"] if "예정" in segments[k].text)
+    observed = next(k for k in candidates["observed"] if "시행" in segments[k].text)
+    assessment = next(k for k in candidates["assessment_a"] if "평가" in segments[k].text)
+    market = next(k for k in candidates["market"] if "환율" in segments[k].text)
+    table = changed(empty_table(), "scheduled", status="partial", evidence_id=scheduled,
+                    policy_scope="reciprocal", reason="시행 예정 보도")
+    table = changed(table, "observed", status="supported", evidence_id=observed,
+                    time_quote="7일", policy_scope="reciprocal", reason="시행 보도")
+    table = changed(table, "assessment_a", status="supported", evidence_id=assessment,
+                    actor_quote="장관", reason="긍정 평가 보도")
+    return changed(table, "market", status="partial", evidence_id=market,
+                   time_quote="이날", policy_scope="unspecified", reason="시장 수치")
 
 
 def test_source_hash_span_and_candidate_followup():
@@ -140,7 +160,7 @@ def test_graph_repairs_only_bad_row_and_does_not_approve():
     """입력: 합성 생성 함수. 출력: 없음. 오류 행 수정 후 검토 대기로 종료하는지 검증한다."""
     segments, candidates = evidence()
     future = next(k for k,s in segments.items() if "예정" in s.text)
-    initial = changed(empty_table(), "observed", status="supported", evidence_id=future,
+    initial = changed(covered_table(), "observed", status="supported", evidence_id=future,
                       time_quote="다음달", policy_scope="reciprocal")
     calls = []
     def generate(request):
@@ -199,11 +219,33 @@ def test_schema_failure_returns_actionable_field_path():
             payload["rows"] = list(payload["rows"])
             payload["rows"][0]["row_id"] = "evidence-id-instead-of-slot"
             return payload
-        return empty_table().model_dump()
+        return covered_table().model_dump()
     result = run_report(model, SOURCES)
     assert "rows.0.row_id:literal_error" in requests[1]["issues"][0]["code"]
     assert len(requests[1]["row_template"]) == 8
     assert result["state"]["status"] == "awaiting_human_review"
+
+
+def test_coverage_gate_requires_supported_and_core_slots():
+    """입력: 빈 표와 충족 표. 출력: 없음. 커버리지 게이트 판정을 검증한다."""
+    segments, candidates = evidence()
+    articles = {s.source_id: s.content for s in SOURCES}
+    assert validate_table(covered_table(), segments, candidates, articles) == []
+    assert coverage_gaps(covered_table()) == []
+    assert coverage_gaps(empty_table())
+
+    result = run_report(lambda request: empty_table().model_dump(), SOURCES)
+    assert result["state"]["status"] == "needs_review"
+    assert result["state"]["coverage"]
+
+
+def test_coverage_failure_does_not_interrupt_review():
+    """입력: 빈 표와 활성 HITL. 출력: 없음. 커버리지 미달은 검토 승인 대기로 보내지 않음을 검증한다."""
+    saver = InMemorySaver()
+    result = run_report(lambda request: empty_table().model_dump(), SOURCES,
+                        checkpointer=saver, thread_id="coverage-review", review=True)
+    assert result["state"]["status"] == "needs_review"
+    assert "review_request" not in result["state"]
 
 
 def test_loader_rejects_duplicate_and_hash_mismatch(tmp_path):

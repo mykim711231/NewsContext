@@ -10,10 +10,12 @@ from dotenv import dotenv_values
 from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 
+from .checkpointing import checkpoint_exists, open_checkpointer
 from .contracts import sha256
 from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
 from .prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
+from .review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
 
 
 # 이 실험(관세 온톨로지) 전용 입력. 다른 도메인은 이 상수를 교체한다.
@@ -109,31 +111,78 @@ class PilotCaller:
                                                 encoding="utf-8")
 
 
-def main():
-    """명시적으로 승인된 표본 실험 또는 계속 실행을 수행한다.
+CODE_FILES = ["run_ontology.py", "ontology_pilot.py", "llm.py", "checkpointing.py",
+              "review_contracts.py", "review_runtime.py"]
+FINAL_REVIEW_STATUSES = {"approved", "rejected", "held"}
 
-    입력: CLI의 pilot_dir/--env-file/필수 --live 및 선택 --max-attempts/--continue-run.
-    출력: 반환값 없이 결과·검토 카드·실행 이력을 새 폴더에 저장하고 경로·상태를 출력한다.
-    계속 실행은 입력·모델·기존 횟수/예약을 대조하며 검토 대기 외 결과는 종료 코드 1이다."""
+
+def _resume_generate(previous, errors):
+    """검토 재개 중 모델 호출을 차단한다.
+
+    입력: previous 이전 후보, errors 검사 오류. 출력: 없음(항상 RuntimeError).
+    재개는 interrupt 이후 review 노드만 다시 실행하므로 생성 호출이 필요 없다."""
+    raise RuntimeError("model calls are not allowed during review resume")
+
+
+def main():
+    """명시적으로 승인된 표본 실험·계속 실행·검토 재개를 수행한다.
+
+    입력: CLI의 pilot_dir/--env-file/필수 --live 및 선택 --max-attempts/--continue-run,
+        --checkpoint(memory|postgres)/--thread-id, --resume 실행 폴더/--decision/--reviewer/--review-note.
+    출력: 반환값 없이 실행 폴더에 결과·검토 카드·이력을 저장하고 상태를 출력한다.
+    postgres 실행은 LangGraph 스키마에 체크포인트를 쓰며 검토 대기 시 interrupt로 멈춘다.
+    재개는 입력·코드 해시가 일치하고 검토 대기 상태일 때만 허용하며 모델을 호출하지 않는다."""
     parser = argparse.ArgumentParser(description="Generate an ontology candidate, never approve or write the KG")
     parser.add_argument("pilot_dir", type=Path)
     parser.add_argument("--env-file", type=Path, required=True, help="Explicit environment-file authorization")
-    parser.add_argument("--live", action="store_true", help="Allow model calls")
+    parser.add_argument("--live", action="store_true", help="Allow model calls and checkpoint writes")
     parser.add_argument("--max-attempts", type=int, choices=range(1, 6), default=3)
     parser.add_argument("--continue-run", type=Path, help="Explicit continuation; preserves prior attempts and reservation")
+    parser.add_argument("--checkpoint", choices=["memory", "postgres"], default="memory")
+    parser.add_argument("--thread-id", help="Stable checkpoint thread ID; generated when omitted")
+    parser.add_argument("--resume", type=Path, help="Prior postgres run folder to resume after review")
+    parser.add_argument("--decision", choices=["approved", "rejected", "held"])
+    parser.add_argument("--reviewer", help="Reviewer identifier recorded with the decision")
+    parser.add_argument("--review-note", default="")
     args = parser.parse_args()
     if not args.live:
         parser.error("--live is required; no calls were made")
     values = {**dotenv_values(args.env_file, interpolate=False), **os.environ}
-    settings = settings_from(values)
     manifest, articles = load_inputs(args.pilot_dir)
     if len(articles) > 30:
         raise ValueError("pilot is limited to at most 30 articles")
+    manifest_hash = sha256((args.pilot_dir / "manifest.json").read_bytes())
+    code_hashes = file_hashes({name: Path(__file__).with_name(name) for name in CODE_FILES})
+
+    if args.resume:
+        if args.continue_run:
+            parser.error("--resume and --continue-run are mutually exclusive")
+        if args.checkpoint != "postgres" or not args.decision or not args.reviewer:
+            parser.error("--resume requires --checkpoint postgres, --decision and --reviewer")
+        try:
+            decision = build_decision(args.decision, args.reviewer, args.review_note)
+        except ValueError as exc:
+            parser.error(str(exc))
+        record = load_run_record(args.resume)
+        thread_id = verify_resume(record, input_hashes={"input_manifest_sha256": manifest_hash},
+                                  code_hashes=code_hashes)
+        # 재개는 체크포인트의 review 노드만 다시 실행한다. 모델 호출은 일어나지 않는다.
+        with open_checkpointer("postgres", values) as saver:
+            if not checkpoint_exists(saver, thread_id):
+                raise ValueError("checkpoint thread not found")
+            result = run_loop(_resume_generate, articles, record.get("max_attempts", 3),
+                              checkpointer=saver, thread_id=thread_id, review=True,
+                              resume=decision.model_dump())
+        write_review_result(args.resume, thread_id=thread_id, state=result, decision=decision)
+        print("Resume:", args.resume.resolve(), "status:", result["status"], flush=True)
+        if result["status"] not in FINAL_REVIEW_STATUSES:
+            raise SystemExit(1)
+        return
+
+    settings = settings_from(values)
     initial = None
     prior_calls = 0
     prior_reserved = 0
-    prior_run = None
-    manifest_hash = sha256((args.pilot_dir / "manifest.json").read_bytes())
     if args.continue_run:
         prior_run = json.loads((args.continue_run / "run.json").read_text(encoding="utf-8"))
         initial = json.loads((args.continue_run / "result.json").read_text(encoding="utf-8"))
@@ -146,6 +195,7 @@ def main():
             raise ValueError("continuation cannot reset the attempt/call budget")
     output = args.pilot_dir / ("ontology-run-" + uuid4().hex[:8])
     output.mkdir(exist_ok=False)
+    thread_id = args.thread_id or ("ontology-" + uuid4().hex[:12])
     metadata = {"provider": settings.provider, "model": settings.model, "status": "running",
                 "input_manifest_sha256": manifest_hash,
                 "article_count": len(articles), "max_attempts": args.max_attempts,
@@ -153,11 +203,10 @@ def main():
                 "time_limit_seconds": 300, "sdk_retries": 0,
                 "mode": "retrospective", "human_approval": "pending",
                 "structured_output": supports_structured_output(settings),
-                "checkpoint": "in-memory: no automatic resume; durable PostgresSaver not applied",
+                "checkpoint": args.checkpoint, "thread_id": thread_id,
+                "checkpoint_schema": values.get("CHECKPOINT_DATABASE_SCHEMA") or "langgraph",
                 "parent_run": str(args.continue_run) if args.continue_run else None,
-                "code_hashes": {name: sha256(Path(__file__).with_name(name).read_bytes())
-                                for name in ["run_ontology.py", "ontology_pilot.py", "llm.py"]},
-                "source_status": manifest["status"]}
+                "code_hashes": code_hashes, "source_status": manifest["status"]}
     meta_path = output / "run.json"
     meta_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Provider={settings.provider}, model={settings.model}, articles={len(articles)}", flush=True)
@@ -168,18 +217,27 @@ def main():
                                  json.loads((args.continue_run / "calls.json").read_text(encoding="utf-8"))))
                              if args.continue_run else 300,
                              structured=supports_structured_output(settings))
-        result = run_loop(caller, articles, args.max_attempts, initial_state=initial)
+        # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
+        with open_checkpointer(args.checkpoint, values) as saver:
+            # 같은 thread_id에 새 입력을 겹쳐 쓰지 않는다. 검토 후 재개는 --resume으로만 한다.
+            if args.checkpoint == "postgres" and checkpoint_exists(saver, thread_id):
+                raise ValueError("checkpoint thread already exists; use --resume")
+            result = run_loop(caller, articles, args.max_attempts, initial_state=initial,
+                              checkpointer=saver, thread_id=thread_id,
+                              # memory 모드는 기존처럼 interrupt 없이 파일 상태로만 검토 대기한다.
+                              review=args.checkpoint == "postgres")
         (output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         (output / "review-cards.md").write_text(render_cards(result, articles), encoding="utf-8")
         metadata.update(status=result["status"], calls=prior_calls + caller.calls,
-                        reserved_text_token_upper_bound=prior_reserved + caller.reserved)
+                        reserved_text_token_upper_bound=prior_reserved + caller.reserved,
+                        review_request=result.get("review_request"))
     except Exception as exc:
         # 예외 본문에는 키·원문이 포함될 수 있으므로 예외 종류만 기록한다.
         metadata.update(status="failed_or_budget_stopped", error_type=type(exc).__name__)
     finally:
         meta_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("Run:", output.resolve(), "status:", metadata["status"], flush=True)
-    if metadata["status"] != "awaiting_human_review":
+    print("Run:", output.resolve(), "status:", metadata["status"], "thread:", thread_id, flush=True)
+    if metadata["status"] not in {"awaiting_human_review", *FINAL_REVIEW_STATUSES}:
         raise SystemExit(1)
 
 
