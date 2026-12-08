@@ -123,7 +123,7 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 - `.env`, dump, `data/`는 Git에 넣지 않는다. 비밀값을 출력하지 않는다.
 - Docker 볼륨은 external이므로 새 PC에서 데이터가 자동 복제되지 않는다.
 - 동시에 다른 작업이 파일을 수정할 수 있으므로 커밋 전 `git status`, `git diff`를 확인한다.
-- 상위 `D:\_GIT_PWA\AGENTS.md`는 이 저장소 밖이라 Git에 포함되지 않는다. 다른 PC에서는 프로젝트 `AGENTS.md` 규칙을 따른다.
+- 이 저장소의 `AGENTS.md`는 GitHub 계정·공식 문서 확인 규칙을 포함해 단독으로 동작한다. 상위 `D:\_GIT_PWA\AGENTS.md`가 없는 PC에서도 동일하게 적용된다.
 - 리뷰·결정에서는 `AGENTS.md`의 "비판적·적대적 검토" 규칙을 따른다.
 
 ## 10. LangChain/LangGraph 공식 지침 준수 점검 (2026-12-08)
