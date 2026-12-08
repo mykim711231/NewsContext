@@ -265,7 +265,7 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
                          for e in exc.errors()]
                 errors = [Issue(row_id="*", field="rows", code=c) for c in codes]
             else:
-                errors = [Issue(row_id="*", field="rows", code="invalid_output_or_patch")]
+                errors = [Issue(row_id="*", field="rows", code=str(exc) or "invalid_output_or_patch")]
             current = previous
             error_type = type(exc).__name__
         else:

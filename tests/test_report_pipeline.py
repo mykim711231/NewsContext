@@ -245,6 +245,17 @@ def test_same_actor_and_insufficient_claim_are_flagged():
     assert "insufficient_with_claim" in {i.code for i in validate_table(table, segments, candidates)}
 
 
+def test_caller_strips_json_code_fence(tmp_path):
+    """입력: 코드펜스로 감싼 응답. 출력: 없음. 펜스를 벗겨 JSON을 파싱하는지 검증한다."""
+    class Fenced:
+        """모델 호출 테스트 대역. 입력: 테스트 요청. 출력: 펜스로 감싼 JSON."""
+        def invoke(self, messages):
+            """합성 모델을 호출한다. 입력: messages 메시지 목록. 출력: 코드펜스 JSON 응답."""
+            return AIMessage(content='```json\n{"ok": true}\n```')
+    caller = ReportCaller(Fenced(), tmp_path, "합성", max_calls=1)
+    assert caller({"mode": "extract"}) == {"ok": True}
+
+
 def test_model_error_never_logs_error_body(tmp_path):
     """입력: tmp_path 임시 폴더. 출력: 없음. 예외 본문의 민감값이 로그에 남지 않는지 검증한다."""
     class Broken:

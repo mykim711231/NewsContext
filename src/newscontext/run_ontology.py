@@ -12,7 +12,7 @@ from langsmith import tracing_context
 
 from .contracts import sha256
 from .llm import make_chat_model, settings_from
-from .ontology_pilot import OntologyProposal, load_inputs, render_cards, run_loop
+from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
 
 
 SYSTEM = """경제뉴스 최소 온톨로지 설계자다. 한국어로 답한다.
@@ -23,9 +23,9 @@ SYSTEM = """경제뉴스 최소 온톨로지 설계자다. 한국어로 답한�
 한국/일본·상호관세/자동차 품목별 관세·예정/실제 발효·장중/마감 수치를 구분한다.
 서로 다른 발효 예정일을 자동으로 정정보도나 모순이라고 확정하지 않는다.
 base_date는 목록 날짜이며 발행/가용 시각이 아니다. 현재 자료로는 회고 분석만 가능하다.
-각 타입·관계는 source_id와 그 기사의 verbatim_excerpts 중 하나를 quote로 그대로 복사한다.
-예시는 정의마다 1개로 시작한다. 문구를 줄이거나 문장부호를 바꾸거나 다른 기사 ID와 섞지 않는다.
-이 구간은 프로그램이 원문을 기계적으로 잘라 제공하므로 완전한 문장이 아닐 수도 있다.
+각 타입·관계 예시는 source_id와 그 기사의 excerpts 중 excerpt_id 하나를 지정한다. quote 필드는 쓰지 않는다.
+예시는 정의마다 1개로 시작한다. 다른 기사 ID와 섞지 않는다.
+excerpt는 프로그램이 원문을 기계적으로 자른 구간이며 완전한 문장이 아닐 수도 있다.
 정의만으로 현실의 사실·인과효과를 확정하지 않는다.
 기본 사전 추출은 base, 질문 때 추출할 정보는 question으로 제안한다.
 검증 오류가 전달되면 오류 부분만 수정하고 전체 JSON을 반환한다.
@@ -64,7 +64,7 @@ class PilotCaller:
         호출 전 예약·원문 응답·사용량을 기록한다. 예산 초과는 BudgetExceeded, 호출/파일 오류는 전파한다."""
         body = json.dumps({"schema": OntologyProposal.model_json_schema(), "articles": [
             {"source_id": key, "title": a["title"], "base_date": a["base_date"],
-             "verbatim_excerpts": [a["content"][i:i + 220] for i in range(0, len(a["content"]), 220)]}
+             "excerpts": article_excerpts(key, a["content"])}
             for key, a in self.articles.items()], "previous": previous, "errors": errors}, ensure_ascii=False)
         # 입력 UTF-8 바이트에 출력 상한·메시지 여유를 더해 보수적으로 예약한다.
         reservation = len((SYSTEM + body).encode()) + self.output_tokens + 2048

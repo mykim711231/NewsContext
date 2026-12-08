@@ -14,10 +14,29 @@ class Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+EXCERPT_LIMIT = 220
+
+
+def article_excerpts(source_id: str, content: str) -> list[dict]:
+    """원문을 고정 길이 구간으로 나누고 선택 가능한 excerpt_id를 부여한다.
+
+    입력: source_id 기사 키, content 정규화 원문. 출력: [{"excerpt_id", "text"}] 목록.
+    ID는 source_id·구간 위치·문구로 계산한 안정 해시이며 모델은 문구를 복사하지 않고 ID만 선택한다."""
+    result = []
+    for index in range(0, len(content), EXCERPT_LIMIT):
+        text = content[index:index + EXCERPT_LIMIT]
+        if text:
+            result.append({"excerpt_id": sha256(f"{source_id}:{index}:{text}".encode())[:12], "text": text})
+    return result
+
+
 class Example(Model):
-    """정의에 첨부할 원문 사례. 입력: source_id 기사 키, quote 연속 인용문. 출력: 검토용 사례 객체."""
+    """정의에 첨부할 원문 사례.
+
+    입력: source_id 기사 키, excerpt_id 프로그램이 부여한 원문 구간 ID.
+    출력: 검토용 사례 객체. 모델은 원문 문구를 복사하지 않고 이 ID만 선택한다."""
     source_id: str
-    quote: str = Field(min_length=1)
+    excerpt_id: str = Field(min_length=1)
 
 
 class TypeDefinition(Model):
@@ -86,6 +105,7 @@ def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> 
     입력: proposal 후보 객체, articles 기사 키→원문 사전. 출력: 중복 제거한 정렬 오류 문자열 목록.
     빈 목록도 의미 정확성·반례 충분성·사람 승인을 뜻하지 않는다."""
     errors = []
+    excerpts = {key: {e["excerpt_id"] for e in article_excerpts(key, a["content"])} for key, a in articles.items()}
     names = [t.name for t in proposal.types]
     if len(names) != len(set(names)):
         errors.append("duplicate type name")
@@ -97,11 +117,10 @@ def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> 
             errors.append(f"unknown relation endpoint: {relation.name}")
     for definition in [*proposal.types, *proposal.relations]:
         for example in definition.examples:
-            article = articles.get(example.source_id)
-            if article is None:
+            if example.source_id not in articles:
                 errors.append(f"unknown source: {definition.name}/{example.source_id}")
-            elif example.quote not in article["content"]:
-                errors.append(f"quote mismatch: {definition.name}/{example.source_id}")
+            elif example.excerpt_id not in excerpts[example.source_id]:
+                errors.append(f"unknown excerpt: {definition.name}/{example.source_id}/{example.excerpt_id}")
     return sorted(set(errors))
 
 
@@ -178,7 +197,7 @@ def render_cards(result: dict, articles: dict[str, dict]) -> str:
     인용 불일치도 표시하며 다른 출처를 자동 교체하거나 승인·KG 적재를 수행하지 않는다."""
     lines = ["# 최소 온톨로지 후보 검토", "", f"실행 상태: {result['status']}",
              f"생성 시도: {result['attempt']}", "",
-             "자동 검사는 구조·타입 참조·원문 문구 일치만 확인합니다.",
+             "자동 검사는 구조·타입 참조·원문 excerpt 일치만 확인합니다.",
              "의미 지지·반례 충분성은 미검증이며 사람 승인 전입니다. 베이스 KG에 적재하지 않았습니다.", ""]
     if result["errors"]:
         lines.extend(["## 미해결 검사 오류", *[f"- {e}" for e in result["errors"]], ""])
@@ -186,6 +205,8 @@ def render_cards(result: dict, articles: dict[str, dict]) -> str:
         proposal = OntologyProposal.model_validate(result["proposal"])
     except ValidationError:
         return "\n".join(lines)
+    excerpts = {key: {e["excerpt_id"]: e["text"] for e in article_excerpts(key, a["content"])}
+                for key, a in articles.items()}
     lines.extend(["## 제안 이유", proposal.rationale, "", "## 미확인·한계",
                   *[f"- {item}" for item in proposal.limitations], ""])
     for definition in [*proposal.types, *proposal.relations]:
@@ -197,22 +218,20 @@ def render_cards(result: dict, articles: dict[str, dict]) -> str:
             lines.append(f"관계: {definition.source_type} → {definition.target_type}")
         for example in definition.examples:
             a = articles.get(example.source_id)
-            if a is None or example.quote not in a["content"]:
+            text = excerpts.get(example.source_id, {}).get(example.excerpt_id)
+            if a is None or text is None:
                 lines.extend(["", "**원문 검증 실패 — 이 예시는 근거로 사용할 수 없음**",
                               f"AI가 지정한 출처: {example.source_id}",
-                              f"AI가 제시한 미검증 문구: {example.quote}"])
+                              f"AI가 지정한 excerpt_id: {example.excerpt_id}"])
                 if a is not None:
                     lines.extend([f"대조할 원문: {a['article_url']}",
                                   f"지정 원문의 첫 구간: {a['content'][:220]}"])
-                alternatives = [key for key, item in articles.items() if example.quote in item["content"]]
-                if alternatives:
-                    lines.append("동일 문구가 있는 다른 출처(자동 교체 안 함): " + ", ".join(alternatives))
                 continue
-            start = a["content"].index(example.quote)
-            context = a["content"][max(0, start - 100):start + len(example.quote) + 100]
+            start = a["content"].index(text)
+            context = a["content"][max(0, start - 100):start + len(text) + 100]
             lines.extend(["", f"출처: {example.source_id}, 목록 날짜 {a['base_date']}",
-                          f"원문: {a['article_url']}", f"문구: {example.quote}", f"앞뒤 문맥: {context}",
-                          f"위치: [{start}, {start + len(example.quote)}) (동일 문구 최초 위치)",
+                          f"원문: {a['article_url']}", f"문구: {text}", f"앞뒤 문맥: {context}",
+                          f"위치: [{start}, {start + len(text)}) (excerpt 구간)",
                           f"원문 SHA-256: {sha256(a['content'].encode())}"])
         check_note = ("실행 전체에 미해결 오류가 있으므로 승인/적재 차단. 위 검사 결과 확인."
                       if result["errors"] else "타입 참조·예시 원문 일치 통과. 의미 정확성은 미판정.")

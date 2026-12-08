@@ -5,7 +5,7 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from newscontext.llm import PROVIDERS, settings_from, make_chat_model
-from newscontext.ontology_pilot import run_loop, render_cards, load_inputs
+from newscontext.ontology_pilot import run_loop, render_cards, load_inputs, article_excerpts
 from newscontext.run_ontology import BudgetExceeded, PilotCaller
 from newscontext.contracts import sha256
 
@@ -14,9 +14,18 @@ ARTICLES = {"009/demo": {"content": "[합성] 다음달 시행할 예정이다."
                          "base_date": "20250707", "article_url": "https://example.org/demo"}}
 
 
+def excerpt_id(needle):
+    """합성 원문에서 needle을 포함한 excerpt_id를 찾는다. 입력: needle 문구. 출력: excerpt_id."""
+    for item in article_excerpts("009/demo", ARTICLES["009/demo"]["content"]):
+        if needle in item["text"]:
+            return item["excerpt_id"]
+    raise AssertionError(needle)
+
+
 def proposal():
     return {"rationale": "합성 시험", "types": [{"name": "Policy", "meaning": "정책 후보",
-            "extract_when": "base", "examples": [{"source_id": "009/demo", "quote": "시행할 예정이다"}]}],
+            "extract_when": "base", "examples": [{"source_id": "009/demo",
+            "excerpt_id": excerpt_id("시행할 예정이다")}]}],
             "relations": [], "supported_questions": ["시행이 예정됐는가?"], "limitations": ["의미 검토 전"]}
 
 
@@ -57,7 +66,7 @@ def test_valid_first_pass_waits_for_human_and_cards_have_evidence():
 
 def test_bad_quote_then_repair():
     bad = proposal()
-    bad["types"][0]["examples"][0]["quote"] = "실제로 시행했다"
+    bad["types"][0]["examples"][0]["excerpt_id"] = "no-such-excerpt"
     candidates = iter([bad, proposal()])
     result = run_loop(lambda p, e: next(candidates), ARTICLES)
     assert result["attempt"] == 2
@@ -76,7 +85,7 @@ def test_repeated_error_stops_without_approval():
 
 def test_explicit_continuation_preserves_attempts():
     bad = proposal()
-    bad["types"][0]["examples"][0]["quote"] = "not present"
+    bad["types"][0]["examples"][0]["excerpt_id"] = "not present"
     stopped = run_loop(lambda p, e: bad, ARTICLES)
     continued = run_loop(lambda p, e: proposal(), ARTICLES, initial_state=stopped)
     assert continued["attempt"] == 3

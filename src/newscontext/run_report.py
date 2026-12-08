@@ -122,6 +122,8 @@ class ReportCaller:
             text = response.content
             if isinstance(text, list):
                 text = "".join(b.get("text", "") for b in text if isinstance(b, dict))
+            if text.strip().startswith("```"):
+                text = "\n".join(text.strip().splitlines()[1:-1])
             (self.output / f"response-{number}.private.txt").write_text(text, encoding="utf-8")
             try:
                 return json.loads(text)
