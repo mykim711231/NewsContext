@@ -1,7 +1,7 @@
-"""Offline report guards for typed, evidence-linked observations.
+"""타입이 있는 근거 연결 관측의 오프라인 보고서 검사 도구.
 
-Input labels require semantic review; these guards cannot establish their truth.
-No retrieval, LLM calls, KG mutation, or approval is performed here.
+라벨은 의미 검토를 전제하며 이 검사는 라벨의 진실을 입증하지 않는다.
+검색·LLM 호출·KG 변경·승인은 수행하지 않는다.
 """
 from datetime import datetime
 from typing import Literal

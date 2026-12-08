@@ -131,8 +131,8 @@ def run_loop(generate: Callable[[dict | None, list[str]], dict], articles: dict[
         raise ValueError("attempt budget is already exhausted")
 
     def propose(state):
-        # 호출 예약은 생성 함수가 담당하고, 정상 반환한 시도 수는 아래에서 갱신한다.
         """모델 후보를 요청한다. 입력: state 이전 후보·오류. 출력: 다음 시도 수와 후보 변경분. 호출 오류는 전파한다."""
+        # 호출 예약은 생성 함수가 담당하고, 정상 반환한 시도 수는 아래에서 갱신한다.
         candidate = generate(state["proposal"], state["errors"])
         return {"attempt": state["attempt"] + 1, "proposal": candidate}
 
