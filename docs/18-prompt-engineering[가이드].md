@@ -30,20 +30,23 @@
 
 | 위치 | 담당 | 예 |
 |---|---|---|
-| 시스템 프롬프트 | 역할, 핵심 불변식, 출력 계약 | `REPORT_SYSTEM`, `ONTOLOGY_SYSTEM`, `TEMPORAL_PROMPTS` |
-| 사용자 프롬프트 | 입력 데이터, 질문, 작업, 스키마 | `render_user_prompt(...)`로 조립 |
+| 시스템 프롬프트 | 역할, 공통 불변식, 출력 계약 | `REPORT_SYSTEM`, `ONTOLOGY_SYSTEM`, `TEMPORAL_PROMPTS` |
+| 사용자 프롬프트 | 입력 데이터, 질문·작업, 이 파일럿 전용 규칙, 스키마 | `render_user_prompt(...)`로 조립 |
 | 코드 검증 | 기계적 규칙 | `validate_table`, `apply_patch`, `validate_proposal` |
 | Caller | 모델 호출·예산·기록 | `ReportCaller`, `PilotCaller`, 공통 런타임 |
 
 시스템에 기계적 검증을 길게 반복하지 않는다. 8행 완전성, `row_id` enum, 후보 소속, 문자열 포함, `observed`/`future` 표지, patch 허용 필드는 코드가 검사한다.
 
+이 파일럿에만 해당하는 규칙(예: `policy_scope` 매핑, 한국/일본·상호관세/자동차 구분, `base_date` 주의)은 시스템이 아니라 유저 프롬프트의 `rules`·`domain_rules` 섹션에 둔다.
+
 ## 4. 현재 구조
 
-- `src/newscontext/prompts.py`: 시스템 문구와 사용자 프롬프트 렌더러.
-  - 시스템 섹션: `# 역할`, `# 맥락`, `# 핵심 규칙`, `# 출력`.
+- `src/newscontext/prompts.py`: 시스템 문구와 사용자 프롬프트 렌더러. **도메인 중립**을 유지한다.
+  - 시스템 섹션: `# 역할`, `# 규칙`, `# 출력`.
   - 사용자 섹션: `## 한국어 소제목` + `<tag>`.
-- 보고서 사용자 프롬프트 순서: `candidates` → `evidence` → `previous` → `issues` → `question` → `task` → `output_schema` → `row_template`.
-- 온톨로지: `documents` → `previous` → `issues` → `question` → `output_schema`.
+- 파일럿 전용 질문·규칙(예: 관세 정책 구분, `policy_scope` 매핑)은 각 `run_*.py`의 `PILOT_QUESTION`·`PILOT_DOMAIN_RULES` 상수로 두고 유저 프롬프트에 주입한다. 다른 도메인은 이 상수만 교체한다.
+- 보고서 사용자 프롬프트 순서: `candidates` → `evidence` → `previous` → `issues` → `question` → `task` → `rules` → `output_schema` → `row_template`.
+- 온톨로지: `documents` → `previous` → `issues` → `question` → `domain_rules` → `output_schema`.
 - 시간 진단: `input`.
 - 실행 기록에는 시스템+사용자 텍스트의 `prompt_hash`가 남는다. 프롬프트를 바꾸면 이전 실행과 같은 조건이 아니다.
 
