@@ -40,8 +40,8 @@
 
 ```text
 Crawler: fetch → parse → normalize → hash → save_version
-Part A: question_types → ontology/contract → approve → extract → validate/resolve → KG → publish_snapshot
-Part B: brief → pin_contract_and_snapshot → retrieve/compare → draft → validate → review/publish
+Part A: question_types → ontology/contract → adversarial_verify → extract → validate/resolve → KG → publish_snapshot
+Part B: brief → pin_contract_and_snapshot → retrieve/compare → draft → validate → adversarial_verify/publish
 ```
 
 파싱 함수에 DB 연결을 전달하거나 validator 안에서 LLM을 재호출하지 않습니다. 재시도와 수정 호출은 조립 계층에서 보이도록 둡니다. 업무 실패는 `ValidationResult`, `Skipped`, `NeedsReview`처럼 분류된 결과로 반환하고 인프라 오류는 명시적 예외로 전달합니다. 파일 경로·현재 시각·실행 ID는 실행 경계에서 결정합니다.
@@ -96,7 +96,7 @@ Agent는 질문을 좁히고 필요한 도구를 선택하며 충분하지 않�
 
 `langgraph-checkpoint-postgres`를 사용해 로컬 PostgreSQL의 별도 `langgraph` 스키마에 저장합니다. 패키지의 setup·schema/search_path·connection 설정은 설치 버전으로 검증하고 라이브러리 테이블에 수동 SQL을 임의로 추가하지 않습니다. 공식 checkpoint 저장과 외부 업무 쓰기는 자동으로 한 트랜잭션이 되지 않습니다. 멱등 적재와 작업 완료 대조가 필요합니다. [체크포인터](https://docs.langchain.com/oss/python/langgraph/checkpointers)
 
-승인 대상 해시와 schema 버전을 확인하고 interrupt 노드 앞에서 중복 외부 쓰기를 피합니다. 진행 중·검토 대기는 보존하고 완료 thread 정리는 지원 API·검증된 절차로 수행합니다. 코드 변경 후 과거 checkpoint를 무조건 재개하지 말고 실행 버전 호환 여부를 검사해 재개 또는 새 작업으로 분기합니다.
+검증 대상 해시와 schema 버전을 확인하고 interrupt 노드 앞에서 중복 외부 쓰기를 피합니다. 진행 중·검증 대기는 보존하고 완료 thread 정리는 지원 API·검증된 절차로 수행합니다. 코드 변경 후 과거 checkpoint를 무조건 재개하지 말고 실행 버전 호환 여부를 검사해 재개 또는 새 작업으로 분기합니다.
 
 Part A는 원문 version/hash 목록인 corpus manifest·추출/적재 batch·코드/모델/프롬프트를 고정합니다. Part B의 재개 계약은 `analysis_contract_version`, `ontology_version`, `kg_snapshot_id`, brief 해시, 코드·프롬프트·모델 버전을 함께 고정합니다. checkpoint에는 큰 원문·보고서 사본을 매번 넣지 않고 그 버전의 정본 ID를 넣습니다. 체크포인트에 참조된 정본을 먼저 삭제하면 재개가 깨지므로 삭제 정책도 함께 관리합니다. 같은 thread의 동시 재개를 job lease와 실행 토큰으로 차단하고, lease가 만료된 이전 Worker의 늦은 완료 쓰기는 현재 토큰 비교로 거부합니다.
 
@@ -110,7 +110,7 @@ FK 미사용은 구현 부담을 DB에서 프로그램으로 옮기는 선택입
 
 업무 transaction은 짧게 유지합니다. LLM·HTTP 응답을 기다리는 동안 row lock이나 DB 연결을 점유하지 않습니다. psycopg connection context의 commit/rollback을 명시적으로 사용하고 작은 connection pool로 시작합니다. 로컬 Worker·관리 API·체크포인터의 합산 연결 수를 관리합니다. [psycopg pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)
 
-작업 상태와 보고서 상태는 분리합니다. 작업은 queued/running/waiting_review/waiting_part_a/completed/failed/cancelled, 보고서 버전은 draft/needs_revision/approved/published/withdrawn으로 관리합니다(정본: [README 단계명·상태값](../README.md)). 코드에서 허용 전이를 검사하고 중복 요청 키·보고서 content_hash·인용 manifest를 승인에 묶습니다. `published` 포인터 갱신은 PostgreSQL의 한 트랜잭션으로 처리하며 독자에게 서로 다른 버전의 본문·인용·다운로드가 섞이지 않도록 `report_version_id`를 응답과 다운로드에 고정합니다.
+작업 상태와 보고서 상태는 분리합니다. 작업은 queued/running/verifying/waiting_part_a/completed/failed/cancelled, 보고서 버전은 draft/needs_revision/verified/published/withdrawn으로 관리합니다(정본: [README 단계명·상태값](../README.md)). 코드에서 허용 전이를 검사하고 중복 요청 키·보고서 content_hash·인용 manifest를 검증에 묶습니다. `published` 포인터 갱신은 PostgreSQL의 한 트랜잭션으로 처리하며 독자에게 서로 다른 버전의 본문·인용·다운로드가 섞이지 않도록 `report_version_id`를 응답과 다운로드에 고정합니다.
 
 필수 인덱스는 기사 식별·원문 버전·프로젝트/상태/생성시각별 작업·참조 ID입니다. 사용하지 않는 JSONB 전체 GIN 인덱스를 미리 추가하지 않습니다. 키워드는 초기 ILIKE와 구조화 필터로 시작하고 느려지면 `pg_trgm` GIN을 측정합니다. 이는 임베딩이 아니라 문자 기반 인덱스이며 짧은 검색어·한국어 표현별 효율을 확인해야 합니다. [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)
 

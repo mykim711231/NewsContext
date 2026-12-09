@@ -21,6 +21,7 @@
 - 재구성 실행 `e7bb2da12516`: observed 프롬프트 보강 후에도 커버리지 통과(5 supported·3 partial, gaps 0)했지만 order 슬롯 근거 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`. gpt-4o-mini의 슬롯·의미 준수 한계로 보인다.
 - 원인 분석으로 선택 프롬프트 evidence 누락, OpenAI 구조화 출력 방식, quotes 부분 누락, 20자리 ID 복사 오류를 찾아 수정했다. 원본 `8ead71646576` 산출물은 아직 없어 직접 대조하지 못했다.
 - LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현·임시/프로젝트 PostgreSQL 왕복 검증 완료, `create_agent`는 미적용(§10).
+- **2026-12-09 설계 변경(ADR-015):** 온톨로지·보고서의 사람 승인 필수 게이트를 제거하고, LLM 적대 검증(인과 방향·범위·의미·양태 검사)으로 대체했다. 상태값은 `verifying`/`verified`로 바뀌며, 실패 시 `needs_revision`/`blocked`·비공개가 기본이다. **코드·테스트 마이그레이션은 미완료**다.
 
 ## 1. 다른 PC에서 시작하기
 
@@ -98,7 +99,7 @@ uv run newscontext-pilot schemas
 - 함께 수정: OpenAI `function_calling`, quotes 부분 행 허용, 12자리 evidence ID와 유일 접두사 보정, 구조화 응답 기록.
 - 미확인: 원본 `8ead71646576` 산출물 분석(`data/` 없음), 상위 모델 비교 또는 슬롯별 후보 제약 강화.
 
-`awaiting_human_review`는 승인·의미 검증 완료가 아니다.
+`awaiting_human_review`(과거 상태)는 승인·의미 검증 완료가 아니다. ADR-015 이후에는 LLM 적대 검증 `verifying`으로 대체한다.
 
 ## 5. 핵심 기능 통과 기준
 
@@ -117,7 +118,7 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/tariff-korea-202
 uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
-- 유료 호출은 사용자 승인 후에만 실행한다. 자동 승인·공개는 없다.
+- 유료 호출은 사용자 승인 후에만 실행한다. 산출물 승인·공개는 LLM 적대 검증 통과 시에만 자동 처리하며(ADR-015), 사람 승인 필수 게이트는 없다. 검증 실패 시 비공개가 기본이다.
 - 산출물은 Git 제외 `data/`에 보존된다.
 
 ### 영속 체크포인트·검토 재개 (2026-12-08 추가)

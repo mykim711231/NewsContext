@@ -24,27 +24,27 @@ DSR·예금보호 기사 진단 후 월 단위(`7월·9월`) 시점도 원문 �
 
 `temporal_probe.py`는 기존 보고서 파이프라인을 대체하지 않는 독립 진단 시제품이다. 같은 원문에서 네 짧은 문맥을 골라 **상태 분류만 수행 → 분류 결과를 숨기고 시간 표현 ID만 선택 → 프로그램 결합·검사**로 연결했다. 각 단계는 한 번만 호출하고 재시도하지 않는다. 모델에 근거 문구를 재작성시키지 않고 프로그램이 고정 원문·ID를 연결한다. 후보 검색 규칙은 진단 표본을 고르는 장치이며 사건의 정답을 확정하지 않는다.
 
-실제 분류 네 개는 원문과 부합했으나 시간 선택은 이웃 시장 문단의 시각을 시행 시점에 섞었다. 따라서 ID 존재 검사 외에 **문맥에만 있는 시점·여러 날짜 선택은 사건과의 관계 검토 필요**로 표시한다. 문맥의 날짜가 언제나 잘못됐다는 규칙이 아니며, 표현 단위 검사로 의미 지지를 보장하지 않는다. 분류 통과를 최종 정책 시행일 확정이나 전체 보고서 성공으로 승격하지 않는다. 모델 호출 두 번과 사후 계약 변경·재검사 한계는 [03 검증계획](03-corpus-feasibility[검증계획].md)에 기록했다. 운영 snapshot·KG·DB·웹 검색·자동 승인은 연결하지 않는다.
+실제 분류 네 개는 원문과 부합했으나 시간 선택은 이웃 시장 문단의 시각을 시행 시점에 섞었다. 따라서 ID 존재 검사 외에 **문맥에만 있는 시점·여러 날짜 선택은 사건과의 관계 검토 필요**로 표시한다. 문맥의 날짜가 언제나 잘못됐다는 규칙이 아니며, 표현 단위 검사로 의미 지지를 보장하지 않는다. 분류 통과를 최종 정책 시행일 확정이나 전체 보고서 성공으로 승격하지 않는다. 모델 호출 두 번과 사후 계약 변경·재검사 한계는 [03 검증계획](03-corpus-feasibility[검증계획].md)에 기록했다. 운영 snapshot·KG·DB·웹 검색·적대 검증 게이트는 연결하지 않는다.
 
 > **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../README.md)의 “현재 진행 기준”이다.
 
-> **상태: 전체 운영 구조는 제안 설계, 일부 파일 기반 시제품은 구현·실행 확인.** 온톨로지 제안과 저장 원문 보고서의 LangGraph 반복을 설치 환경에서 실행했지만, KG 인계·DB 영속 재개·승인·PWA를 포함한 전체 실행은 미검증입니다. 단계명·상태값은 [README 단계명·상태값 정본](../README.md)을 따르며, 이 문서는 그 이름 위에 상태 필드·분기·도구·하네스를 정의합니다. 충돌하면 README가 우선합니다.
+> **상태: 전체 운영 구조는 제안 설계, 일부 파일 기반 시제품은 구현·실행 확인.** 온톨로지 제안과 저장 원문 보고서의 LangGraph 반복을 설치 환경에서 실행했지만, KG 인계·DB 영속 재개·LLM 적대 검증·자동 공개·PWA를 포함한 전체 실행은 미검증입니다. 단계명·상태값은 [README 단계명·상태값 정본](../README.md)을 따르며, 이 문서는 그 이름 위에 상태 필드·분기·도구·하네스를 정의합니다. 충돌하면 README가 우선합니다.
 
 ## 첫 종단 실험의 전체 파이프라인 — 2026-12-07
 
-이 절은 관세 정책 변화 1개·기존 기사 약 20건으로 처음 연결할 실행 흐름이다. 세부 클래스·노드 분할보다 끝까지 연결하는 것을 우선한다. 단계·상태값 정본은 README를 유지하고, 본 문서는 전체 실행 연결을 관리한다. 기사 표본 선정·온톨로지 제안 호출·독립 보고서 시제품 실행은 수행했으며 전체 KG 구축·인계·승인 보고서 완성은 아직 수행하지 않았다. 각 실측과 실패는 본문 및 03 검증계획에서 구분한다.
+이 절은 관세 정책 변화 1개·기존 기사 약 20건으로 처음 연결할 실행 흐름이다. 세부 클래스·노드 분할보다 끝까지 연결하는 것을 우선한다. 단계·상태값 정본은 README를 유지하고, 본 문서는 전체 실행 연결을 관리한다. 기사 표본 선정·온톨로지 제안 호출·독립 보고서 시제품 실행은 수행했으며 전체 KG 구축·인계·적대 검증·자동 공개 보고서 완성은 아직 수행하지 않았다. 각 실측과 실패는 본문 및 03 검증계획에서 구분한다.
 
 | 단계 | AI/Agent 역할 | 프로그램·사람 역할 | 남기는 결과 |
 |---|---|---|---|
 | 1. 기사 표본 준비 | 필요 시 주제 후보 비교 보조 | 기존 기사에서 같은 정책·기간·대상 선택, 원문 버전 고정 | 약 20건의 표본과 선정 이유 |
 | 2. 최소 온톨로지 제안 | 질문·표본으로 필요한 타입·관계·추출 범위 제안 | 구조 검사·기존 정의 재사용 검사 | 후보와 필요 이유·원문 사례 |
-| 3. 근거 기반 검토 | 반례·모호성 검토 보조 | 검토 자료 자동 조립, 사람이 승인·거절·보류 | 판단 대상 버전과 검토 기록 |
-| 4. 최소 베이스 KG | 승인 계약으로 공통 핵심 정보 추출 | 근거 검증·정합화·저장, 선택 범위 검증 후 ready | 최소 KG와 원문/추출 manifest |
+| 3. 적대 검증 | 반례·모호성 검토 보조 | 검증 자료 자동 조립, LLM 적대 검증기가 `PASS`/`FAIL`/`UNKNOWN` 판정 | 판단 대상 버전과 검증 기록 |
+| 4. 최소 베이스 KG | 검증된 계약으로 공통 핵심 정보 추출 | 근거 검증·정합화·저장, 선택 범위 검증 후 ready | 최소 KG와 원문/추출 manifest |
 | 5. 질문·범위 확인 | 대상·기간·질문 의도 해석 | 사용자가 범위 확인, 프로그램이 입력 고정 | 질문 brief·계약·snapshot |
 | 6. 탐색·필요 부분 보강 | 읽기 도구 선택·충분성 판단 | 허용 원문만 검색·제한 추출·근거 검증 | 인용 가능한 근거와 미확인 |
-| 7. 보고서·지도 | 유형에 맞는 비교·설명·지도 의미 구조 구성 | 인용 검사·입력 보존·관리자 검토·명시적 공개·렌더링 | 보고서 1편과 간단한 접힘 지도 |
+| 7. 보고서·지도 | 유형에 맞는 비교·설명·지도 의미 구조 구성 | 인용 검사·입력 보존·LLM 적대 검증·자동 공개·렌더링 | 보고서 1편과 간단한 접힘 지도 |
 
-모든 단계를 자율 Agent로 만들지 않는다. LLM의 고정 구조 추출과 결정적 함수도 사용하며, LangGraph는 순서·조건 분기·검토 대기·재개를 관리한다. Agent는 질문/근거에 맞는 탐색 선택을 담당한다. 세부 실행 API·라이브러리 조합은 구현 시 검증한다.
+모든 단계를 자율 Agent로 만들지 않는다. LLM의 고정 구조 추출과 결정적 함수도 사용하며, LangGraph는 순서·조건 분기·검증 대기·재개를 관리한다. Agent는 질문/근거에 맞는 탐색 선택을 담당한다. 세부 실행 API·라이브러리 조합은 구현 시 검증한다.
 
 ```mermaid
 flowchart TD
@@ -53,11 +53,11 @@ flowchart TD
     V --> AV{자동 검증 판단}
     AV -->|수정 가능·기본 3회/최대 5회 이내| O
     AV -->|반복 오류·상한·예산 종료| WAIT
-    AV -->|검토 자료 준비됨| H{사람 판단}
-    H -->|명시적 수정 요청·잔여 횟수 내| O
-    H -->|거절·중지| WAIT
-    H -->|판단 보류| WAIT[미확인·추가 근거 대기]
-    H -->|승인| K[핵심 추출·검증·최소 베이스 KG]
+    AV -->|검증 자료 준비됨| H{LLM 적대 검증}
+    H -->|FAIL·수정 요청·잔여 횟수 내| O
+    H -->|FAIL·반복 오류| WAIT
+    H -->|UNKNOWN·추가 근거 필요| WAIT[미확인·추가 근거 대기]
+    H -->|전 항목 PASS| K[핵심 추출·검증·최소 베이스 KG]
     K --> KS[선택 범위 ready snapshot]
     KS --> Q[사용자 질문·범위 확인]
     Q --> R[KG·허용 원문 탐색]
@@ -68,15 +68,15 @@ flowchart TD
     C -->|충분·한계 명시 가능| F[보고서 입력 고정]
     PA --> L[부분 결과·대기, snapshot 변경 시 새 실행]
     F --> D[유형별 보고서·지도 초안]
-    D --> CHECK[인용 검증·사람 검토]
-    CHECK -->|수정 가능·상한 이내| D
-    CHECK -->|반복 오류·한도 종료·보류| STOP[미해결 기록·비공개 유지]
-    CHECK -->|검증 통과·사람 승인| PUB[명시적 공개·웹 펼침 지도·Markdown/인쇄 요약]
+    D --> CHECK[인용 검증·LLM 적대 검증]
+    CHECK -->|FAIL·수정 가능·상한 이내| D
+    CHECK -->|FAIL·반복 오류·한도 종료| STOP[미해결 기록·비공개 유지]
+    CHECK -->|전 항목 PASS| PUB[자동 공개·웹 펼침 지도·Markdown/인쇄 요약]
 ```
 
-도표의 공개 경로는 검사 통과·사람 승인일 때만 진행한다. 검증 실패·수정 요청은 예산 안에서 수정하고, 보류/실패 상태는 공개하지 않는다. 후보 수정과 보강 루프 모두 횟수·토큰·시간에 상한을 두고 초과하면 중간 결과와 이유를 남긴다. 이 표의 검토·대기 표현은 새 DB 상태값을 추가하는 계약이 아니다.
+도표의 공개 경로는 검사 통과·LLM 적대 검증 전 항목 `PASS`일 때만 진행한다(ADR-015). 검증 실패·수정 요청은 예산 안에서 수정하고, 보류/실패 상태는 공개하지 않는다. 후보 수정과 보강 루프 모두 횟수·토큰·시간에 상한을 두고 초과하면 중간 결과와 이유를 남긴다. 이 표의 검토·대기 표현은 새 DB 상태값을 추가하는 계약이 아니다.
 
-검토 카드에는 판단 대상, 변경 전후/제안 이유, 원문 문맥·출처, 실제 검사 결과, 반례·미확인, 적용 영향을 모아 보여준다. 판단자가 전체 기사나 스키마를 처음부터 분석하도록 요구하지 않는다. 실제 미실행 검사를 통과로 표시하지 않는다.
+검증 카드에는 판단 대상, 변경 전후/제안 이유, 원문 문맥·출처, 실제 검사 결과, 반례·미확인, 적용 영향을 모아 보여준다. 적대 검증기가 전체 기사나 스키마를 처음부터 분석하도록 요구하지 않는다. 실제 미실행 검사를 통과로 표시하지 않는다.
 
 원문은 보존하되 모든 의미 정보를 사전 KG로 만들지 않는다. 질문별 추가 추출은 고정된 허용 원문·승인 타입 안에서만 수행하고 공통 KG를 수정하지 않는다. 사용한 근거·결과는 보고서 입력으로 보존하며 동일 입력·설정의 검증 결과만 재사용한다. 별도 보강 KG·유사도 병합·자동 승격은 이번 실험에 넣지 않는다.
 
@@ -140,7 +140,7 @@ flowchart TD
 | candidate_batch_id | extract_candidates | 후보 본문은 DB, 상태에는 ID |
 | validation_result | validate_candidates, revalidate_references | 오류 목록 ID·통과 여부 |
 | canonical_map_id | canonicalize_entities, resolve_event_candidates | |
-| review_decision | decide_review | load / review / hold / fail |
+| verification_result | adversarial_verify_ontology | pass / fail / unknown |
 | graph_batch_id | build_graph_batch | 멱등 키 |
 | batch_status | write_graph_batch, verify_graph_batch | |
 | snapshot_id | freeze_kg_manifest, publish_kg_snapshot | |
@@ -153,8 +153,8 @@ flowchart TD
 | sample_set_id | select_samples |
 | schema_draft_id | propose_ontology, normalize_schema |
 | schema_validation | validate_schema |
-| review_decision, approved_hash | review_ontology |
-| contract_version | approve_contract |
+| verification_result, verified_hash | adversarial_verify_ontology |
+| contract_version | approve_ontology |
 
 ### 2.4 Part B
 
@@ -170,7 +170,7 @@ flowchart TD
 | claim_comparison_id | compare_claims | |
 | outline_id, draft_id | build_report_outline, draft_report | |
 | validation_result, repair_count | validate_citations_and_claims | repair 상한은 계약에서 지정 |
-| report_version_id, approved_hash | save_draft, human_review | |
+| report_version_id, verified_hash, verifier_model_id | save_draft, adversarial_verify_report | |
 
 고정 필드(cutoff, 계약·온톨로지·snapshot 버전)는 시작 노드가 한 번 쓰고 이후 노드가 덮어쓰면 하네스가 거부합니다.
 
@@ -182,7 +182,7 @@ flowchart TD
 |---|---|---|
 | filter_topic | split_article | excluded이면 skipped로 종료 |
 | validate_candidates | load_aliases | 오류는 제한 횟수 재추출, 초과 시 failed |
-| decide_review | build_graph_batch | review면 interrupt(승인 해시 검증 후 재개), hold면 보류로 종료 |
+| adversarial_verify_ontology | build_graph_batch | 전 항목 `PASS`면 진행, `FAIL`/`UNKNOWN`이면 재제안 또는 보류로 종료 |
 | write_graph_batch | verify_graph_batch | 한 트랜잭션. 중단되면 롤백 후 lease 만료 뒤 같은 멱등 키로 재실행 |
 | verify_graph_batch | freeze_kg_manifest | 불일치는 failed |
 | validate_report_readiness | publish_kg_snapshot | 미달이면 snapshot을 failed로 표시 |
@@ -197,8 +197,8 @@ flowchart TD
 | assess_coverage | compare_claims | 예산 소진 시 한계를 기록하고 진행 |
 | validate_citations_and_claims | save_draft | 통과 |
 | validate_citations_and_claims | draft_report | 수정 가능하면 repair_count 한도 내 재작성 후 재검증 |
-| human_review | publish_version | 승인(해시 일치 시만) |
-| human_review | draft_report | needs_revision |
+| adversarial_verify_report | publish_version | 전 항목 `PASS`(검증 해시 일치 시만) |
+| adversarial_verify_report | draft_report | needs_revision 또는 blocked |
 | publish_version | render_markdown | 결정적 renderer |
 
 ### 질문별 보강의 최소 연결
@@ -206,7 +206,7 @@ flowchart TD
 `retrieve_evidence → assess_coverage`에서 기존 KG 검색 누락, 허용 원문 미추출, 원문/계약 부재를 나눕니다. 미추출이면 공용 추출·검증 함수를 호출하고 근거를 보고서 입력에 고정한 뒤 작성합니다. 이는 Agent의 공통 KG 쓰기 도구가 아닙니다. 사용량은 기존 실행 예산에 포함하고 동일 입력·설정의 검증 결과만 재사용합니다. 새 상태 필드·노드 분할은 종단 표본 구현에서 정하며 상세 기준은 [최소 보강 전략](16-interactive-research-report[설계].md)을 따릅니다.
 
 ### 3.3 재개 규칙
-- 검토 노드는 interrupt 이후 처음부터 다시 실행될 수 있으므로 interrupt 앞의 코드는 부작용이 없어야 합니다.
+- 재개 노드는 interrupt 이후 처음부터 다시 실행될 수 있으므로 interrupt 앞의 코드는 부작용이 없어야 합니다.
 - 중단 신호를 일반 예외 처리로 삼키지 않습니다.
 - 같은 `thread_id`로 재개하고 thread_id↔job ID 매핑을 보존합니다.
 
@@ -340,8 +340,8 @@ flowchart LR
 
 고정 8행 ID와 근거 ID를 별도 타입으로 두며 구조 오류는 필드 경로를 피드백한다. 이후 수정은 허용 행·필드의 차이만 적용하고 정상 행은 그대로 보존한다. 같은 값의 재전송은 변경으로 세지 않지만 허용 범위 밖 새 값은 거부한다. 기본 최대 3회(이 시제품은 4~5회 미지원), 오류 미감소·무변경·잘못된 부분 수정은 조기 종료한다. 모델 호출 전 UTF-8 바이트 기반 입력 예약+출력 상한+프레이밍 여유·호출 수·시간을 검사하고 SDK 재시도는 끈다. 이 시간 검사는 요청 전 게이트이며 전체 실행의 강제 타이머는 아니다.
 
-검사 통과 결과도 `awaiting_human_review`이며 의미 지지·역사적 가용성·승인 완료를 뜻하지 않는다. 막힌 결과와 중간 근거표는 차단 표시로 보존한다. 실제 모델 검증과 미해결은 [03 실행 기록](03-corpus-feasibility[검증계획].md)을 따른다.
+검사 통과 결과는 적대 검증 대기이며 의미 지지·역사적 가용성·검증 통과를 뜻하지 않는다. 과거 실행의 `awaiting_human_review`는 당시의 사람 검토 상태다. 막힌 결과와 중간 근거표는 차단 표시로 보존한다. 실제 모델 검증과 미해결은 [03 실행 기록](03-corpus-feasibility[검증계획].md)을 따른다.
 
 ## 2026-12-07 구현 확인: 온톨로지 제안 실험
 
-`src/newscontext/ontology_pilot.py`에 고정 생성·프로그램 검증·조건 분기 Loop를 구현했다. 통과는 awaiting_human_review이며 자동 승인이 아니다. 현재는 standalone 파일 산출물 방식으로 PG checkpointer·자동 재개·전체 Part A/B Agent 구현을 뜻하지 않는다. 명시적 계속 실행은 같은 입력/모델과 기존 횟수·예약 예산을 대조한다. 첫 실제 실험은 3회 후 인용 불일치로 차단됐고 의미 검증은 사람 검토 대상으로 남았다. 유료 호출 실패/불명 상태의 완전한 운영 복구는 미해결이다.
+`src/newscontext/ontology_pilot.py`에 고정 생성·프로그램 검증·조건 분기 Loop를 구현했다. 과거 구현의 통과 상태는 당시 `awaiting_human_review`였으며, ADR-015 이후에는 LLM 적대 검증 게이트로 대체한다. 현재는 standalone 파일 산출물 방식으로 PG checkpointer·자동 재개·전체 Part A/B Agent 구현을 뜻하지 않는다. 명시적 계속 실행은 같은 입력/모델과 기존 횟수·예약 예산을 대조한다. 첫 실제 실험은 3회 후 인용 불일치로 차단됐고 의미 검증은 적대 검증 대상으로 남았다. 유료 호출 실패/불명 상태의 완전한 운영 복구는 미해결이다.

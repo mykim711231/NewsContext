@@ -6,15 +6,15 @@
 
 ## 현재 진행 기준 — 큰 흐름부터 구현 (2026-12-07)
 
-**원문 수집 → AI의 최소 온톨로지 제안 → 핵심 근거를 보고 검토 → 베이스 KG 구축 → 사용자 질문 → 필요한 원문 보강 → 보고서·지도 제공**
+**원문 수집 → AI의 최소 온톨로지 제안 → LLM 적대 검증 → 베이스 KG 구축 → 사용자 질문 → 필요한 원문 보강 → 보고서·지도 제공**
 
 - 모든 의미 정보를 처음부터 KG에 만들지 않는다. 공통 핵심 정보부터 시작하되 구체적 타입·필드·사전 추출 범위는 작은 기사 표본으로 검증하며 보강한다.
-- AI에게 목적·근거 보존·중복/과잉 정의 방지 지침을 주고 후보를 받는다. 사람은 원문과 비교한 핵심 근거로 판단하며, 모든 클래스·필드의 선행 확정을 구현 진입 조건으로 삼지 않는다.
-- 검토에는 판단 대상, 제안/변경 차이, 원문 문맥·출처, 실제 검사 결과, 반례·미확인, 적용 영향을 자동으로 모아 제시한다. 승인·거절·보류를 선택할 수 있게 한다. AI의 설명을 검사 증거나 사람 결정으로 대신하지 않는다.
+- AI에게 목적·근거 보존·중복/과잉 정의 방지 지침을 주고 후보를 받는다. LLM 적대 검증기가 원문과 비교한 핵심 근거로 판정하며, 모든 클래스·필드의 선행 확정을 구현 진입 조건으로 삼지 않는다.
+- 검증에는 판단 대상, 제안/변경 차이, 원문 문맥·출처, 실제 검사 결과, 반례·미확인, 적용 영향을 자동으로 모아 제시한다. 적대 검증기가 항목별 `PASS`/`FAIL`/`UNKNOWN`과 근거를 남기며, 사람 승인·거절·보류 단계는 두지 않는다(ADR-015). AI의 설명을 검증 통과로 대신하지 않는다.
 - 질문에 부족한 정보는 고정된 허용 원문과 기존 계약 안에서 제한 추출·검증해 보고서 입력으로 보존한다. 새 원문·새 의미 정의가 필요할 때 Part A 보완을 요청한다.
 - 클래스 세부 필드, 상세 DDL·API·자동 통과 임계값은 구현하면서 정한다. 별도 보강 KG·유사도 병합·자동 승격은 실측 필요성이 확인될 때까지 보류한다.
 - 기존 근거·시간·버전·권한·안전한 재처리 원칙은 유지한다. 아래 세부 설계는 구현 후보/검증 항목으로 읽으며 구현 완료를 뜻하지 않는다.
-- 다음 작업은 작은 표본으로 위 흐름을 한 번 연결하고 소요시간·비용·근거 정확성·답변 충족도를 확인하는 것이다. 공개 보고서의 기존 검토·명시적 공개 절차는 유지한다.
+- 다음 작업은 작은 표본으로 위 흐름을 한 번 연결하고 소요시간·비용·근거 정확성·답변 충족도를 확인하는 것이다. 온톨로지·보고서는 LLM 적대 검증을 통과할 때만 자동 승인·공개하고, 실패·미확인 시 비공개를 유지한다(ADR-015).
 
 첫 종단 실험은 **관세 정책 변화 1개·기존 기사 약 20건·보고서 1편·간단한 지도**로 확정했습니다. 구체적 정책·기간은 후보 기사 확인 후 정합니다. [실험 범위](docs/03-corpus-feasibility[검증계획].md)를 따르며 현재는 선정·실행 전입니다.
 
@@ -24,7 +24,7 @@
 
 기사 단위 검색에서 한 걸음 나아가 “어떤 기관이 언제 무엇을 했으며, 어느 기사가 이를 뒷받침하는가?”를 확인할 수 있도록 합니다. 원문 저장과 지식그래프(노드·관계 테이블) 모두 로컬 PostgreSQL이 담당하고 LangChain과 LangGraph를 이용해 추출·검증·재처리 흐름을 구성합니다.
 
-최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 관리자가 검토·공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/08-report-output[설계].md)를 기준으로 합니다.
+최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 LLM 적대 검증 통과 시 자동 공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/08-report-output[설계].md)를 기준으로 합니다.
 
 주요 사용자는 경제 뉴스를 조사하는 학습자와 리서치 담당자입니다. MVP는 로컬 환경의 본체(수집·Part A·Part B·관리자 조작)를 구현합니다.
 
@@ -48,10 +48,10 @@
 ### 핵심 사용자 시나리오
 
 1. 관리자가 언론사와 수집 기간을 지정하면 기사가 저장되고 수집 결과를 확인합니다.
-2. Part A에서 LLM과 표본 기사를 활용해 온톨로지·분석 계약을 설계·검증·승인합니다.
+2. Part A에서 LLM과 표본 기사를 활용해 온톨로지·분석 계약을 설계·검증하고, 적대 검증 통과 시 자동 승인합니다.
 3. Part A가 기사에서 이슈·대상·사건·보도 반응·근거를 추출하고 검증·정합화·KG 적재를 완료하여 ready snapshot을 발행합니다.
 4. 관리자가 연구 질문·대상·기간·정보 기준 시점을 지정하면 Part B의 Agent가 근거를 탐색·비교하고 보고서를 작성합니다.
-5. 보고서의 인용·주장·상충 정보·한계를 검증하고 관리자 검토 후 공개합니다. 사용자는 PWA에서 보고서와 원문 근거를 확인하고 Markdown을 내려받습니다.
+5. 보고서의 인용·주장·상충 정보·한계를 검증하고 LLM 적대 검증 통과 시 자동 공개합니다. 사용자는 PWA에서 보고서와 원문 근거를 확인하고 Markdown을 내려받습니다.
 6. 실패한 작업은 실패 단계에서 재개하고, 수정된 기사·분석 설정은 새 보고서 버전으로 처리합니다.
 
 ## 2. 전체 구성
@@ -61,30 +61,30 @@
 | 단계 | 목적 | 함수 파이프라인 | 산출물·다음 단계 진입 조건 |
 |---|---|---|---|
 | 1. Crawler | 뉴스 원문 수집·정제·버전 저장 | 범위 검증 → 목록 수집 → 본문 파싱 → 정규화 → 버전 저장 | 로컬 PostgreSQL 원문 버전·수집 이력 |
-| 2. Part A | LLM 기반 온톨로지 설계·KG 구축·검증 | 질문/분석 계약 → 온톨로지 후보·승인 → 기사 추출 → 근거 검증 → 정합화 → KG 적재 → manifest 확정 | 승인 분석 계약·온톨로지·검증된 KG·ready snapshot |
-| 3. Part B | Part A KG 기반 심층 보고서 작성 | 계약·snapshot·개별 질문 확인 → 근거 탐색·비교 → 분석 → 작성 → 인용 검증 → 검토·공개 | 근거 기반 심층 보고서·Markdown·실행 이력 |
+| 2. Part A | LLM 기반 온톨로지 설계·KG 구축·검증 | 질문/분석 계약 → 온톨로지 후보·적대 검증·승인 → 기사 추출 → 근거 검증 → 정합화 → KG 적재 → manifest 확정 | 검증된 분석 계약·온톨로지·KG·ready snapshot |
+| 3. Part B | Part A KG 기반 심층 보고서 작성 | 계약·snapshot·개별 질문 확인 → 근거 탐색·비교 → 분석 → 작성 → 인용 검증 → 적대 검증·자동 공개 | 근거 기반 심층 보고서·Markdown·실행 이력 |
 
 Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/06-part-a-planning[설계].md)를 따릅니다.
 
-Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 승인 계약으로 KG에 추가합니다. Part B는 미추출 정보를 허용 원문에서 제한적으로 보강하며 KG를 자동 수정하지 않습니다. 원문 부재·스키마 미지원·KG 오류는 Part A 보완 요청으로 구분합니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 승인·추출 주장 검토는 Part A에서, 보고서 승인·공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
+Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 검증된 계약으로 KG에 추가합니다. Part B는 미추출 정보를 허용 원문에서 제한적으로 보강하며 KG를 자동 수정하지 않습니다. 원문 부재·스키마 미지원·KG 오류는 Part A 보완 요청으로 구분합니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 적대 검증·자동 승인은 Part A에서, 보고서 적대 검증·자동 공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
 
 ```mermaid
 flowchart TD
     S[뉴스 수집 대상] --> C[크롤러: 목록·본문 수집]
     C --> R[(로컬 PostgreSQL: 기사·원문 버전·작업 이력)]
     R --> PA[Part A: LLM 온톨로지·분석 계약 설계]
-    PA --> O[승인된 온톨로지·분석 계약]
+    PA --> O[검증된 온톨로지·분석 계약]
     R --> W[Part A: LangGraph KG 생성·검증 워크플로]
     O --> W
     W --> L[LangChain: 구조화 추출]
     L --> V[타입·근거·수치·참조 검증]
-    V --> H[정합화·필요시 사람 검토]
+    V --> H[정합화·적대 검증]
     H --> N[(로컬 PostgreSQL 그래프 테이블: 검증된 지식그래프)]
     H --> R
     N --> KS[Part A: 검증된 KG snapshot·근거 manifest]
     KS --> RP[Part B: 근거 탐색·비교·보고서 작성 Agent]
     R --> RP
-    RP --> RV[보고서 인용 검증·관리자 검토]
+    RP --> RV[보고서 인용 검증·적대 검증]
     RV --> R
     R --> A[FastAPI 조회 API]
     N --> A
@@ -219,7 +219,7 @@ NewsContext/
 | 추출 계약 | Pydantic | LLM 출력과 검증 오류를 구조화 |
 | LLM 연동 | LangChain, 선택 공급자 연동 패키지 | 구조화 출력과 모델 교체 지원 |
 | 후속 검색 실험 | LangChain embedding adapter, PostgreSQL pgvector | 임베딩 없는 성과·실패 분석 후 필요 시에만 구현·비교·선택 활성화 |
-| 실행 흐름 | LangGraph | 상태 기반 분기·검토 대기·재개 |
+| 실행 흐름 | LangGraph | 상태 기반 분기·검증 대기·재개 |
 | 체크포인트 | langgraph-checkpoint-postgres, psycopg 3 | 로컬 PostgreSQL에 실행 상태 영속 저장·중단/재시작 복구 |
 | 그래프 저장 | 로컬 PostgreSQL 그래프 테이블(노드·관계·snapshot membership), 고정 SQL 조회 | 기관·사건·주장·근거 탐색. [그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정) |
 | API | FastAPI, Uvicorn | 수집·검색·검토 기능의 공통 인터페이스 |
@@ -410,29 +410,29 @@ Crawler: make_list_url → fetch_html → parse_links → normalize_url
       → fetch_html → parse_article → normalize_article → save_article_version
 
 Part A-온톨로지: define_questions → select_samples → propose_ontology
-        → normalize_schema → validate_schema → review_ontology → approve_contract
+        → normalize_schema → validate_schema → adversarial_verify_ontology → approve_ontology
 
 Part A-KG: load_article_version → load_approved_contract → filter_topic → split_article
       → extract_candidates → validate_candidates
       → load_aliases → canonicalize_entities → resolve_event_candidates
-      → revalidate_references → decide_review
+      → revalidate_references → adversarial_verify_ontology
       → build_graph_batch → write_graph_batch
       → verify_graph_batch → freeze_kg_manifest → validate_report_readiness → publish_kg_snapshot
 
 Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_and_scope
       → plan_questions → retrieve_evidence → assess_coverage → compare_claims
       → build_report_outline → draft_report → validate_citations_and_claims
-      → save_draft → human_review → publish_version → render_markdown
+      → save_draft → adversarial_verify_report → publish_version → render_markdown
 ```
 
 #### 단계명·상태값 정본
 
-위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/06-part-a-planning[설계].md)·[보고서 출력](docs/08-report-output[설계].md)·[시퀀스](docs/10-sequences[다이어그램].md)·[기술 스택 분석](docs/04-tech-stack-analysis[분석].md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 검토 interrupt)만 각 문서에서 설명합니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
+위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/06-part-a-planning[설계].md)·[보고서 출력](docs/08-report-output[설계].md)·[시퀀스](docs/10-sequences[다이어그램].md)·[기술 스택 분석](docs/04-tech-stack-analysis[분석].md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 적대 검증 게이트)만 각 문서에서 설명합니다. 사람 승인 게이트는 [ADR-015](docs/05-implementation-decisions[결정기록].md)로 제거되었습니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
 
 | 대상 | 상태값 | 비고 |
 |---|---|---|
-| Part B 작업(`research_jobs.status`) | queued / running / waiting_review / waiting_part_a / completed / failed / cancelled | waiting_part_a는 `request_part_a_enrichment` 후 보완 대기 |
-| 보고서 버전(`report_versions.status`) | draft / needs_revision / approved / published / withdrawn | approved에서 명시적 publish로만 published |
+| Part B 작업(`research_jobs.status`) | queued / running / verifying / waiting_part_a / completed / failed / cancelled | `verifying`은 LLM 적대 검증 실행 중, waiting_part_a는 `request_part_a_enrichment` 후 보완 대기 |
+| 보고서 버전(`report_versions.status`) | draft / needs_revision / verified / published / withdrawn | 적대 검증 전 항목 통과(`verified`) 시 자동 `published`; 실패는 비공개 |
 | KG snapshot(`kg_snapshots.status`) | building / validating / ready / withdrawn / failed | Part B는 ready만 사용 |
 
 **그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 같은 원문 버전·처리 범위의 대표 결과 비교·교체와 처리 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
@@ -440,7 +440,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 함수 유형 | 대표 함수 | 설계 규칙 |
 |---|---|---|
 | 순수 변환 | parse_links, normalize_article, split_article, build_graph_batch | 같은 입력이면 같은 출력; 원본 인자를 수정하지 않고 새 값 반환 |
-| 순수 판정 | validate_candidates, decide_review | 검증 오류와 분기 결과를 값으로 반환; DB·모델 호출 금지 |
+| 순수 판정 | validate_candidates, evaluate_verification_gate | 검증 오류와 분기 결과를 값으로 반환; DB·모델 호출 금지 |
 | 외부 조회·호출 | fetch_html, load_article_version, extract_candidates | 클라이언트·설정을 명시적으로 주입; 타임아웃·비용 기록 |
 | 외부 저장 | save_article_version, write_graph_batch, save_draft | 트랜잭션·고유 키·멱등성 보장; write_graph_batch는 완료 기록까지 한 트랜잭션 |
 | 실행 조립 | run_crawl, build_processing_graph | 순서·분기·재시도 정책 구성; 업무 규칙은 하위 함수에 배치 |
@@ -462,7 +462,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 도구 사용 에이전트 | `from langchain.agents import create_agent` | Part B 추가 근거 탐색의 제한된 읽기 도구 Agent에 사용([실행 구조 설계](docs/09-agent-runtime-design[설계].md)); Part A 추출에는 쓰지 않음 |
 | 에이전트 구조화 출력 | `response_format`, `ProviderStrategy`, `ToolStrategy` | 공급자 기능에 맞게 선택; 결과는 `structured_response`에서 읽음 |
 | 프로세스 조립 | `StateGraph`, `START`, `END`, 함수 노드·조건부 edge | 신규 처리 흐름의 기본 구현 |
-| 검토·재개 | `interrupt`, `Command(resume=...)`, 영속 checkpointer | 같은 `thread_id`로 재개; 승인 대상 해시 검증 |
+| 검증·재개 | `interrupt`, `Command(resume=...)`, 영속 checkpointer | 같은 `thread_id`로 재개; 적대 검증·검증 대상 해시 확인 |
 | 상태 계약 | `TypedDict` 실행 상태, Pydantic 업무 데이터 | 노드는 상태를 직접 수정하지 않고 변경분 반환 |
 | 확장 | `Send`와 reducer | 문단 병렬 추출이 필요할 때만 도입; 병합·중복 규칙을 먼저 정의 |
 
@@ -482,15 +482,15 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | F02 DB 생성 | FK 없이 PK·인덱스 구성, 논리 참조 검사·잠금·삭제 제한 구현 | db/, integrity.py, migrations/ | 데이터 보존, FK 미생성, 잘못된 참조·삭제 거부, 동시 쓰기 경합 검증 |
 | F03 뉴스 수집 | 목록→URL 정규화→본문·발행 시각 파싱→저장 | crawler/, 수집 CLI | 고정 HTML 파싱 통과, 지정 범위 수집 결과·오류 집계 |
 | F04 중복·수정 처리 | 기사 키와 본문 해시 비교, 변경 시 새 원문 버전 생성 | 버전 저장·재수집 로직 | 동일 입력 재수집은 버전 불변, 본문 변경은 새 버전 생성 |
-| F05 Part A 분석 설계 | 질문·표본·온톨로지·분석/보고서/근거 계약 생성·검증·승인 | ontology/, analysis/, 승인 계약 | 질문 표현 가능, 미승인 계약의 KG 생성·보고서 사용 차단 |
+| F05 Part A 분석 설계 | 질문·표본·온톨로지·분석/보고서/근거 계약 생성·검증·적대 검증·자동 승인 | ontology/, analysis/, 검증된 계약 | 질문 표현 가능, 미검증 계약의 KG 생성·보고서 사용 차단 |
 | F06 Part A 구조화 추출 | 주제 필터, 문단 분할, LangChain 출력 모델·프롬프트 구현 | extraction/, prompts/ | 후보 JSON 생성, 근거 원문 구간 유지, 긴 기사 누락 평가 |
 | F07 Part A 검증·정합화 | 참조·근거·단위·시간 검사, 기관 별칭 및 사건 후보 매칭 | validators.py, canonicalization.py | 근거 없는 주장 차단, 부정·동명기관·단위 오류 사례 통과 |
-| F08 워크플로 | 단계 상태·조건 분기·제한 재시도·검토 대기·재개 구현 | workflows/ | 중간 실패 후 복구, 거절 후보 미적재, 무한 수정 루프 방지 |
+| F08 워크플로 | 단계 상태·조건 분기·제한 재시도·적대 검증 대기·재개 구현 | workflows/ | 중간 실패 후 복구, 검증 실패 후보 미적재, 무한 수정 루프 방지 |
 | F09 Part A KG 인계 | 고유 제약·멱등 적재·버전 manifest·ready snapshot 확정 | graph/, analysis/snapshots.py | 중복·부분 적재 방지, ready 자료만 B 사용, 입력 근거 재현 |
 | F10 조회 API | 기사·기관 사건·근거·작업 상태·검토 API 구현 | api/, API 문서 | 원문 버전까지 추적, 필터·페이지 처리·오류 응답 검증 |
 | F11 PWA 화면 | 반응형 사용자·관리자 화면, 인증·설치·캐시·업데이트 구현 | frontend/, 관리자 API 의존성 | 근거 탐색·관리 기능, 미인증 변경 차단, 설치·오프라인·업데이트 검증 |
 | F12 품질·백업 | 고정 평가셋·정기 dump·별도 보관·복원 검증·비용 보고 | scripts/, tests/, evaluation/, 백업 문서 | 정기 dump·별도 사본·실제 복원 및 재실행·정정 검증 통과 |
-| F13 Part B 보고서 | 승인 계약·ready snapshot 확인·질문별 근거 탐색·비교·작성·검토·공개 | research/, 보고서 API·PWA | A→B 버전 일치, 주요 주장 근거 연결, 초안 미공개, 버전 고정 다운로드 |
+| F13 Part B 보고서 | 검증된 계약·ready snapshot 확인·질문별 근거 탐색·비교·작성·적대 검증·자동 공개 | research/, 보고서 API·PWA | A→B 버전 일치, 주요 주장 근거 연결, 검증 실패 초안 미공개, 버전 고정 다운로드 |
 | F14 참조·검색 실험 | 원본 source/commit/license 기록, schema/정합화/보고서 retrieval embedding 비교 | references.yaml, retrieval/, evaluation/ | baseline 대비 검색/최종근거 개선·snapshot 필터·차원/용량/비용 검증 후 기능별 활성화 |
 
 ### 크롤러 구현 세부 방침
@@ -514,15 +514,15 @@ load_version → filter_topic → split_text → extract → validate
   └─ 예산 초과·복구 불가 → failed
 ```
 
-상태에는 `job_id`, 원문 버전, 후보, 검증 오류, 스키마·프롬프트·모델 버전, 재시도 횟수, 사용 토큰, 경과시간을 둡니다. 일시 오류 재시도와 의미 수정 재호출은 별도로 집계하고 최대 횟수·총 토큰·총 시간을 제한합니다. 승인 시 후보 해시를 저장하고 후보가 변경되면 재검토합니다.
+상태에는 `job_id`, 원문 버전, 후보, 검증 오류, 스키마·프롬프트·모델 버전, 재시도 횟수, 사용 토큰, 경과시간을 둡니다. 일시 오류 재시도와 의미 수정 재호출은 별도로 집계하고 최대 횟수·총 토큰·총 시간을 제한합니다. 검증 통과 시 후보 해시를 저장하고 후보가 변경되면 재검증합니다.
 
 영속 checkpointer와 동일 실행 식별자로 재개합니다. 그래프 테이블 반영과 작업 완료 표시는 같은 PostgreSQL 트랜잭션으로 묶고, 재실행에 대비해 그래프 쓰기는 멱등 upsert로 구성합니다. 트랜잭션이 실패하면 롤백 후 같은 작업을 재실행합니다. 기사 정정은 원문 버전 사이의 변경 관계로 기록하고 수정 전·후 주장과 근거를 함께 보존합니다. 새 원문 버전이라는 이유만으로 이전 주장을 분석에서 제거하거나 모두 철회하지 않습니다. 단순 본문 변경과 명시적 정정·철회는 구분하고, 명시적 정정도 해당 주장·필드에 근거를 연결합니다. `claim_status_events`의 처리 대체 상태는 같은 원문에 대한 대표 추출 결과 선택과 구분하여 기록하며, 보도 이력 조회를 현재 `active` 결과만으로 제한하지 않습니다.
 
-**원문 이력과 처리 번호 분리(2026-12-07 확정):** 원문 버전은 관측한 보도 이력이고 처리 번호는 같은 원문을 재처리할 때 올리는 단조 증가 번호입니다. 대표 결과 선택 범위는 `(project_id, article_version_id, analysis_contract_version, ontology_version)`로 고정합니다. 선택 범위마다 목표 처리 번호와 대표 결과 ID를 관리하며, 목표 번호는 작업 등록 시 같은 부모 행 잠금 안에서 증가시킵니다. 유효 실행 토큰을 가진 작업 결과는 이력으로 보존하되, 대표 포인터는 목표 처리 번호 일치·필수 검증/승인 통과 시에만 같은 잠금·트랜잭션 안에서 교체합니다. 같은 작업 재시도는 처리 번호를 유지하고, 새 재처리는 새 번호를 부여합니다. 실행 토큰 또는 초기화 세대가 무효인 Worker의 쓰기는 기존 규칙대로 거부합니다. 새 처리가 실패하면 기존 대표 결과를 보존하고 이전 처리 기준임을 표시하며 자동으로 과거 작업을 승격하지 않습니다. 원문 v1·v2는 각각 대표 결과를 가질 수 있고 완료 순서로 서로 대체하지 않습니다. snapshot은 선택한 원문 버전·결과 ID·처리 번호를 불변으로 고정합니다.
+**원문 이력과 처리 번호 분리(2026-12-07 확정):** 원문 버전은 관측한 보도 이력이고 처리 번호는 같은 원문을 재처리할 때 올리는 단조 증가 번호입니다. 대표 결과 선택 범위는 `(project_id, article_version_id, analysis_contract_version, ontology_version)`로 고정합니다. 선택 범위마다 목표 처리 번호와 대표 결과 ID를 관리하며, 목표 번호는 작업 등록 시 같은 부모 행 잠금 안에서 증가시킵니다. 유효 실행 토큰을 가진 작업 결과는 이력으로 보존하되, 대표 포인터는 목표 처리 번호 일치·필수 검증(적대 검증 포함) 통과 시에만 같은 잠금·트랜잭션 안에서 교체합니다. 같은 작업 재시도는 처리 번호를 유지하고, 새 재처리는 새 번호를 부여합니다. 실행 토큰 또는 초기화 세대가 무효인 Worker의 쓰기는 기존 규칙대로 거부합니다. 새 처리가 실패하면 기존 대표 결과를 보존하고 이전 처리 기준임을 표시하며 자동으로 과거 작업을 승격하지 않습니다. 원문 v1·v2는 각각 대표 결과를 가질 수 있고 완료 순서로 서로 대체하지 않습니다. snapshot은 선택한 원문 버전·결과 ID·처리 번호를 불변으로 고정합니다.
 
 체크포인트는 **로컬 PostgreSQL의 `langgraph` 스키마**로 통일합니다. `langgraph-checkpoint-postgres`의 `PostgresSaver`를 사용하고 비동기 경로에는 `AsyncPostgresSaver`를 적용합니다. 라이브러리 연결의 search_path를 전용 스키마로 고정하고 초기화 단계에서 `setup()`을 실행하도록 설계합니다. 설치 버전의 실제 테이블·인덱스·FK 미생성 및 스키마 적용을 통합 검사로 확인합니다. 직접 psycopg 연결을 생성할 때 필요한 autocommit·row factory 설정도 해당 버전에 맞춰 검증합니다. 연결은 직접 연결 또는 session pooler를 사용하며 체크포인트 상태에 DB 연결 객체를 저장하지 않습니다. [공식 영속성 안내](https://docs.langchain.com/oss/python/langgraph/persistence)
 
-원문과 작업 테이블이 같은 PostgreSQL에 있어도 체크포인트 저장과 업무 저장은 서로 다른 트랜잭션일 수 있으므로 자동 원자성을 가정하지 않습니다. thread_id와 작업 ID의 대응을 보존하고 재시작 후 승인 대기·실패 지점에서 재개합니다. 실행 중·검토 대기 체크포인트는 유지하고 완료 작업은 보존 정책에 따라 정리합니다. SQLite·임시 파일시스템은 영속 저장소로 사용하지 않습니다.
+원문과 작업 테이블이 같은 PostgreSQL에 있어도 체크포인트 저장과 업무 저장은 서로 다른 트랜잭션일 수 있으므로 자동 원자성을 가정하지 않습니다. thread_id와 작업 ID의 대응을 보존하고 재시작 후 검증 대기·실패 지점에서 재개합니다. 실행 중·검증 대기 체크포인트는 유지하고 완료 작업은 보존 정책에 따라 정리합니다. SQLite·임시 파일시스템은 영속 저장소로 사용하지 않습니다.
 
 ### API 및 화면 계획
 
@@ -536,8 +536,8 @@ load_version → filter_topic → split_text → extract → validate
 | `GET /processing-jobs/{id}` | 처리 단계·오류·비용 조회 | 처리 현황 |
 | `GET /entities/{id}/events` | 기간별 사건·주장 조회 | 기관 타임라인 |
 | `GET /claims/{id}/evidence` | 필드별 인용·원문 위치 조회 | 근거 상세 |
-| `GET /reviews`, `POST /reviews/{id}/decision` | 검토 목록 및 승인·거절 | 검토 화면 |
-| `POST /admin/analysis-contracts`, `POST /admin/analysis-contracts/{id}/approve` | Part A 분석 계약 생성·승인 | 계약 설계·검토 |
+| `GET /verifications`, `POST /verifications/{id}/run` | 적대 검증 목록·실행·판정 | 검증 화면 |
+| `POST /admin/analysis-contracts`, `POST /admin/analysis-contracts/{id}/verify` | Part A 분석 계약 생성·적대 검증(통과 시 자동 승인) | 계약 설계·검증 |
 | `POST /admin/kg-snapshots`, `GET /admin/kg-snapshots/{id}` | Part A 인계 manifest 생성·검증·상태 조회 | KG 인계 |
 | `POST /research-jobs` | Part B 브리프·ready snapshot 기반 보고서 생성 | 보고서 실행 |
 | `GET /reports`, `GET /reports/{id}`, `GET /reports/{id}/markdown` | 공개된 보고서·고정 버전·다운로드 | 공개 보고서 |
@@ -548,11 +548,11 @@ load_version → filter_topic → split_text → extract → validate
 
 ### 관리자 화면 구성
 
-Part B 메뉴는 **리서치 보고서**를 중심으로 구성합니다. 개별 brief(질문·대상·기간·정보 기준 시점·분석 모드)와 Part A의 승인 분석 계약·온톨로지·ready snapshot을 지정하여 생성합니다. 문장별 근거·상충 보도·검증 오류를 검토한 뒤 공개하고 재작성은 새 초안 버전으로 처리합니다.
+Part B 메뉴는 **리서치 보고서**를 중심으로 구성합니다. 개별 brief(질문·대상·기간·정보 기준 시점·분석 모드)와 Part A의 승인 분석 계약·온톨로지·ready snapshot을 지정하여 생성합니다. 문장별 근거·상충 보도·검증 오류를 LLM 적대 검증으로 확인한 뒤 자동 공개하고 재작성은 새 초안 버전으로 처리합니다.
 
 사용자·관리자 화면은 하나의 React PWA로 제공합니다. `/`는 사용자 조회, `/admin` 아래는 관리자 기능으로 나눕니다. 모바일은 단일 패널·카드 중심, 데스크톱은 표와 원문/후보 비교 패널을 사용하고, 긴 표·스키마 편집은 작은 화면에서도 접근할 수 있도록 구성합니다.
 
-관리자 주 메뉴는 **Crawler / Part A / Part B**이며 관리·백업은 공통 메뉴입니다. Crawler에는 수집·원문 버전, Part A에는 온톨로지/분석 계약·추출·근거/정합화 검토·KG 적재·snapshot 확정·초기화, Part B에는 snapshot 선택·보고서 생성·인용 검토·공개·재작성을 배치합니다. Part A 수정은 새 후보 해시와 재검증을 요구하며 승인 버전·KG를 삭제하고 재작업할 수 있습니다.
+관리자 주 메뉴는 **Crawler / Part A / Part B**이며 관리·백업은 공통 메뉴입니다. Crawler에는 수집·원문 버전, Part A에는 온톨로지/분석 계약·추출·근거/정합화 검토·KG 적재·snapshot 확정·초기화, Part B에는 snapshot 선택·보고서 생성·적대 검증·자동 공개·재작성을 배치합니다. Part A 수정은 새 후보 해시와 재검증을 요구하며 승인 버전·KG를 삭제하고 재작업할 수 있습니다.
 
 #### Part A 삭제·초기화·재작업
 
@@ -581,7 +581,7 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 | 관리 대시보드 | 수집 건수, 대기·실행·실패·검토 건수, Worker heartbeat, DB 연결 상태 | 상세 작업으로 이동; 비밀값 없는 상태 정보만 표시 |
 | 뉴스 수집 | 출처·언론사·기간·페이지 제한, 수집 이력·실패 사유 | 수집 등록, 실패 범위 재수집, 중지 요청 |
 | 처리 작업 | 원문 버전, 단계, 시도 횟수, 오류, 모델·프롬프트·스키마 버전 | 추출 등록, 실패 작업 재시도, 특정 버전 재처리 |
-| 추출 검토 | 후보·필드별 원문 근거·단위·기관 후보·검증 오류 | 승인·거절과 사유 기록; 변경된 후보는 재검토 |
+| 추출 검토 | 후보·필드별 원문 근거·단위·기관 후보·검증 오류 | 적대 검증 판정과 사유 기록; 변경된 후보는 재검증 |
 | 기사·정정 이력 | 기사 버전, 내용 해시, 최신 여부, 연결 주장 상태 | 버전 비교, 정정 재처리; 원문 직접 수정은 제공하지 않음 |
 | 품질·비용 | 실행별 토큰·추정 비용·지연, 평가 결과·실패 유형 | 기간별 집계, 평가 보고서 확인 |
 | 설정·버전 | 활성 출처, 처리 정책, 모델·온톨로지·프롬프트 버전 | MVP는 비밀값을 제외한 조회만 제공; 설정 변경은 파일·검증·재시작 절차 사용 |
@@ -592,7 +592,7 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 
 로컬 단일 관리자 MVP는 관리자 화면에서 입력한 토큰을 `POST /auth/login`으로 전송해 서버의 `ADMIN_API_TOKEN`과 비교한 뒤, 서버 측 만료 가능한 세션을 생성하는 방식으로 구성합니다. 브라우저는 HttpOnly·SameSite 세션 쿠키를 사용하고 HTTPS 환경에서 Secure를 적용합니다. 변경 API에는 CSRF 토큰·Origin 검증을 적용합니다. 원본 관리자 토큰은 프런트엔드 빌드·localStorage·캐시·로그에 저장하지 않습니다. `POST /auth/logout`은 세션을 폐기하고 화면의 관리자 조회 상태도 비웁니다. 미설정·불일치·세션 만료 시 관리 API는 거부합니다. 다중 사용자 환경에서는 인증 의존성을 개인별 인증·역할로 전환합니다.
 
-관리자 조작은 `admin_actions` 테이블에 작업 ID·행위·대상 버전·변경 전후 상태·사유·시각·결과를 기록합니다. 단일 토큰 방식의 행위자는 공유 관리자 식별자로 기록하며 개인별 추적은 다중 사용자 인증 단계에서 제공합니다. 작업 변경과 감사 기록은 같은 PostgreSQL 트랜잭션으로 처리합니다. 검토 결정은 별도 검토 이력과 연결합니다.
+관리자 조작은 `admin_actions` 테이블에 작업 ID·행위·대상 버전·변경 전후 상태·사유·시각·결과를 기록합니다. 단일 토큰 방식의 행위자는 공유 관리자 식별자로 기록하며 개인별 추적은 다중 사용자 인증 단계에서 제공합니다. 작업 변경과 감사 기록은 같은 PostgreSQL 트랜잭션으로 처리합니다. 적대 검증 결정은 별도 이력과 연결합니다.
 
 완료 기준에는 미인증 변경 차단, 중복 실행 요청의 중복 작업 방지, 중지·완료 경합 처리, 실패 재시도, 승인 대상 해시 검증, 비밀값 비노출, 관리자 조작 이력 보존을 포함합니다. DB 전체 초기화·스키마 변경은 CLI 절차로 유지하고, 범위가 정해진 Part A 삭제·재생성은 관리자 화면에서 제공합니다.
 
@@ -601,13 +601,13 @@ Part B 참조가 없는 Part A 데이터는 사용 중 작업을 확인한 뒤 �
 **로컬 본체를 먼저 구현합니다**(2026-11-13 결정). MVP의 PWA·FastAPI·Crawler·Part A·Part B Worker는 로컬 PC에서 `local_admin`으로 실행하고 결과(지식그래프 포함)를 로컬 PostgreSQL에 저장합니다. GitHub는 소스·빌드 이력을 관리합니다.
 
 
-`APP_MODE`는 `local_admin` 하나만 사용합니다. 관리자·인증·작업 등록·승인·삭제 라우트는 이 모드에서 등록합니다.
+`APP_MODE`는 `local_admin` 하나만 사용합니다. 관리자·인증·작업 등록·검증·삭제 라우트는 이 모드에서 등록합니다.
 
 로컬 관리자와 Worker는 `local_admin`으로 실행하고 쓰기·LLM·체크포인트 권한을 사용합니다. Worker는 PC가 켜져 있고 프로세스가 실행 중일 때만 처리하며 PC 종료 전 체크포인트를 저장하고 종료합니다.
 
 dump는 **로컬 Windows 작업 스케줄러가 로컬 PostgreSQL(정본)에서 생성**하고 `BACKUP_DIR`과 별도 위치(`BACKUP_COPY_DIR`)에 보관합니다. PC 종료로 누락된 예약은 다음 실행 가능 시 보완하며, 마지막 정상 백업 시각과 실패를 확인합니다.
 
-Web App Manifest에 앱 이름·아이콘·시작 경로·표시 모드를 정의하고 Service Worker는 정적 앱 파일만 캐시합니다. `/api` 요청과 인증·관리자 데이터는 캐시하지 않으며, API 응답은 `Cache-Control: no-store`를 적용합니다. 오프라인에서는 안내 화면을 표시하고 실행·승인·삭제·재생성을 비활성화합니다. 변경 요청의 오프라인 큐나 자동 재전송은 구현하지 않습니다.
+Web App Manifest에 앱 이름·아이콘·시작 경로·표시 모드를 정의하고 Service Worker는 정적 앱 파일만 캐시합니다. `/api` 요청과 인증·관리자 데이터는 캐시하지 않으며, API 응답은 `Cache-Control: no-store`를 적용합니다. 오프라인에서는 안내 화면을 표시하고 실행·검증·삭제·재생성을 비활성화합니다. 변경 요청의 오프라인 큐나 자동 재전송은 구현하지 않습니다.
 
 크롤링·온톨로지 생성·KG 생성은 서버 Worker가 처리하므로 브라우저 종료와 독립적으로 진행합니다. 작업 상태는 온라인에서 polling으로 확인하고, 재접속 시 서버에서 다시 조회합니다. 연결이 끊긴 시점의 상태를 완료로 표시하지 않습니다. 요청 결과가 불명확하면 요청 식별 키로 기존 작업을 확인한 뒤 재시도합니다.
 
@@ -665,7 +665,7 @@ TP·FP·FN과 판정 규칙을 함께 기록하며 분모가 0인 precision/reca
 | 위험 | 대응 |
 |---|---|
 | 뉴스 접근 제한·HTML 변경 | 출처별 활성화 설정, 오류 감지, 고정 HTML 회귀 검증 |
-| 잘못된 사건·보도 반응·수치·시간 추출 | 관측/전망/해석 구분, 필드별 근거, 결정적 검증과 사람 검토 |
+| 잘못된 사건·보도 반응·수치·시간 추출 | 관측/전망/해석 구분, 필드별 근거, 결정적 검증과 LLM 적대 검증 |
 | 기관·사건 과잉 병합 | 모호한 항목은 보류하고 병합 이력·취소 경로 확보 |
 | 기사 정정과 추출 재처리 혼동 | 수정 전·후 보도 이력·변경 관계 보존, 같은 원문의 대표 처리 결과만 번호 비교로 교체 |
 | RDB·그래프 간 부분 완료 | 작업 상태·멱등 키·재처리 및 대조 작업으로 복구 |
@@ -719,12 +719,12 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 
 유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/09-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
 
-온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 사람 판단 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/09-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
+온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 검증·재개 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/09-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
 
 
 ### 2026-12-07 저장 원문 보고서 파이프라인 시제품
 
-`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증·사람 승인·운영 snapshot/DB 연결·PWA·웹 검색은 아직 없습니다.
+`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증(적대 검증)·운영 snapshot/DB 연결·PWA·웹 검색은 아직 없습니다.
 
 ```powershell
 uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."

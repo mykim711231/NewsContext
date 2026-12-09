@@ -27,7 +27,7 @@
 - `validate_evidence`는 버전 일치·범위·문구 일치만 검사한다. **의미 지지·사실성은 검사하지 않는다.**
 - `publisher_oid`는 현재 `009`(매일경제)·`011`(서울경제)·`015`(한국경제)만 허용한다.
 - `Source.url`은 `https://`만 허용한다.
-- 검사 통과는 승인이 아니다. 온톨로지는 `awaiting_human_review`, 보고서는 사람 검토 대기로 끝난다.
+- 검사 통과는 승인이 아니다. 현재 코드는 온톨로지·보고서가 `awaiting_human_review`/사람 검토 대기로 끝난다. ADR-015 설계는 이를 LLM 적대 검증(`verifying`/`verified`)으로 대체하지만 코드·테스트는 미반영이다.
 - 자동 fallback·암묵적 환경파일 로드·SDK 재시도는 없다. CLI는 `--env-file`과 `--live`를 명시해야 한다.
 
 ## 실행

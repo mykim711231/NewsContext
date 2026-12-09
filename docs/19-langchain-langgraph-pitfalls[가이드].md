@@ -19,21 +19,21 @@
 - 코드·스키마·프롬프트·계약 버전이 바뀌면 기존 체크포인트와 호환되지 않을 수 있다. 재개 전에 호환성을 검사하고, 불명확하면 새 작업으로 시작한다.
 - `PostgresSaver.setup()`은 스키마에 테이블을 만든다. 운영 DB에 적용하기 전에 대상 스키마·권한·백업을 확인한다.
 
-## 2. Interrupt·사람 검토
+## 2. Interrupt·재개 게이트
 
 - `interrupt()`를 쓰려면 **영속 checkpointer + 같은 `thread_id` + `Command(resume=...)`**가 필요하다.
 - 재개 시 노드는 **처음부터 다시 실행**된다. `interrupt()` 앞의 코드·외부 호출은 **멱등**이어야 한다.
 - `interrupt()`를 **맨 `try/except`로 감싸지 않는다.** 인터럽트 신호가 예외로 구현되므로 삼켜질 수 있다.
 - 인터럽트 호출 순서를 조건·루프로 바꾸지 않는다. 인덱스 기반 매칭이 깨진다. 검증 루프는 `while True` 대신 조건부 edge로 돌린다.
 - 인터럽트 payload는 JSON 직렬화 가능한 값만 쓴다. 함수·클래스 인스턴스를 넣지 않는다.
-- 승인/거절 이후의 부수 효과는 `interrupt()` 뒤에 두고, 재시도 중복을 막는 멱등 처리를 둔다.
+- 게이트 판정(적대 검증 결과 적용) 이후의 부수 효과는 `interrupt()` 뒤에 두고, 재시도 중복을 막는 멱등 처리를 둔다.
 
 ## 3. 구조화 출력
 
 - 공급자별 지원이 다르다. OpenAI·Anthropic·Gemini는 네이티브 구조화 출력을 쓰고, 미지원 공급자는 ToolStrategy 또는 JSON 텍스트 경로가 필요하다.
 - `create_agent`에 JSON Schema 딕셔너리를 넘길 때는 `ProviderStrategy`/`ToolStrategy`로 감싼다. 그냥 dict를 `response_format`에 넣지 않는다.
 - `with_structured_output(..., include_raw=True)`로 **파싱 결과와 원문·usage를 함께 보관**한다. 디버깅·감사에 필요하다.
-- 스키마 통과는 **형식 검증**일 뿐 의미·사실·근거 지지의 보증이 아니다. 별도 검증·사람 검토가 필요하다.
+- 스키마 통과는 **형식 검증**일 뿐 의미·사실·근거 지지의 보증이 아니다. 별도 의미 검증이 필요하며, 이 프로젝트는 LLM 적대 검증(ADR-015)이 그 역할을 한다. 사람 승인 필수 게이트는 두지 않는다.
 - 모델 거부(refusal)·파싱 오류·부분 출력을 처리한다. `parsing_error`/`structured_error`를 삼키지 않는다.
 - 도구 호출과 구조화 출력의 동시 지원 여부를 가정하지 않는다. 실행 전에 모델·공급자 기능을 검사한다.
 
@@ -58,7 +58,7 @@
 ## 6. 이 프로젝트의 현재 상태
 
 - 기본 실행은 여전히 `InMemorySaver`이며 재시작 후 재개·time travel을 보장하지 않는다.
-- `--checkpoint postgres`를 주면 `langgraph` 스키마(또는 `CHECKPOINT_DATABASE_SCHEMA`)의 `PostgresSaver`를 사용하고, 검토 대기 상태에서 `interrupt()`로 멈춘다. `--resume <실행 폴더> --decision approved|rejected|held --reviewer ...`가 같은 `thread_id`로 `Command(resume=...)`를 호출한다.
+- `--checkpoint postgres`를 주면 `langgraph` 스키마(또는 `CHECKPOINT_DATABASE_SCHEMA`)의 `PostgresSaver`를 사용한다. 레거시 사람 검토 경로에서는 검토 대기 상태에서 `interrupt()`로 멈추고 `--resume <실행 폴더> --decision approved|rejected|held --reviewer ...`가 같은 `thread_id`로 `Command(resume=...)`를 호출한다. ADR-015로 사람 승인 필수 경로는 제외되어 이 CLI는 새 흐름에서 사용하지 않는다.
 - 보고서는 커버리지 게이트(ADR-011)를 통과해야 review interrupt가 열린다. 미달 보고서는 `needs_review`로 끝나 승인 대기로 가지 않는다.
 - 재개 전에 `run.json`의 입력·코드 해시와 `thread_id`를 대조한다. 코드·스키마가 바뀐 실행은 재개하지 않고 새 작업으로 시작해야 한다.
 - 재개는 review 노드만 다시 실행하므로 모델을 호출하지 않는다. interrupt 앞에는 파일·DB 부수 효과가 없다.

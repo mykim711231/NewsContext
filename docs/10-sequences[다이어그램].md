@@ -52,7 +52,7 @@ sequenceDiagram
     API->>DB: KG 작업·corpus manifest 등록
     Worker->>A: 작업 선점·추출/검증/정합화 실행
     opt 추출 주장 검토 필요
-        A->>DB: 후보·검토 대기 checkpoint 저장
+        A->>DB: 후보·검증 대기 checkpoint 저장
         Admin->>API: 주장 후보 해시 지정 승인 또는 거절
         API->>DB: 결정·재개 작업 등록
         Worker->>A: 동일 KG 작업 thread로 재개
@@ -61,19 +61,19 @@ sequenceDiagram
     A->>DB: 적재 대조·불변 kg_snapshot_id를 ready로 발행
     Admin->>API: 보고서 brief·기간·cutoff·계약·snapshot 지정
     API->>DB: research job 등록
-    Worker->>DB: 실행 선점·승인 계약·ready snapshot 고정
+    Worker->>DB: 실행 선점·검증된 계약·ready snapshot 고정
     Worker->>B: job_id·실행 토큰·입력 manifest 전달
     B->>DB: 고정 snapshot의 원문·근거 로드
     B->>KG: 고정 snapshot membership으로 관계 조회
     B->>B: 제한된 근거 조회·상충 비교·보고서 초안 작성
     B->>DB: draft·문장별 인용·manifest·검증 결과 저장
     Admin->>API: 보고서 본문/인용 해시 검토·승인
-    API->>DB: approved 상태 저장
+    API->>DB: verified 상태 저장
     Admin->>API: 승인 보고서 버전 공개
     API->>DB: published 포인터 원자적 변경
 ```
 
-지원하지 않는 brief·미승인 계약·검증 실패·초안 상태는 공개로 진행하지 않습니다. 자료가 부족하면 분석 한계를 명시하거나 검토로 보류합니다. 이미 승인된 계약과 ready KG snapshot이 질문·기간을 지원하면 Part A를 반복하지 않고 Part B를 새 brief로 실행할 수 있습니다. Part A는 온톨로지·KG를 구축하는 단계이며 런타임 전문가 검색·팀 구성 기능을 뜻하지 않습니다.
+지원하지 않는 brief·미검증 계약·검증 실패·초안 상태는 공개로 진행하지 않습니다. 자료가 부족하면 분석 한계를 명시하거나 검토로 보류합니다. 이미 검증된 계약과 ready KG snapshot이 질문·기간을 지원하면 Part A를 반복하지 않고 Part B를 새 brief로 실행할 수 있습니다. Part A는 온톨로지·KG를 구축하는 단계이며 런타임 전문가 검색·팀 구성 기능을 뜻하지 않습니다.
 
 ### Part A 하위: 온톨로지·분석 계약 설계·승인
 
@@ -102,7 +102,7 @@ sequenceDiagram
         Admin->>API: 후보 해시·검토 사유 제출
         API->>DB: 대상 잠금·검증·권한·현재 해시 확인
         API->>DB: 불변 analysis_contract_version·승인 이력 저장
-        API-->>Admin: KG 구축에 사용할 승인 계약·온톨로지 버전
+        API-->>Admin: KG 구축에 사용할 검증된 계약·온톨로지 버전
     else 거절
         Admin->>API: 거절·사유
         API->>DB: 거절 이력 저장
@@ -261,7 +261,7 @@ sequenceDiagram
         DB-->>Flow: 정합화 참조 데이터
         Flow->>Resolve: 유효 후보·별칭·참조 데이터
         Resolve-->>Flow: 정합화 후보·모호성
-        Flow->>Pure: 정합화 후 참조 재검증 → decide_review
+        Flow->>Pure: 정합화 후 참조 재검증 → adversarial_verify_ontology
         Pure-->>Flow: 적재 / 검토 / 보류 / 실패
         Flow->>DB: 후보·검증 결과·사용량 저장
     else 주제 제외
@@ -287,7 +287,7 @@ sequenceDiagram
     Flow->>DB: 검토 항목 멱등 저장(result_id, candidate_hash)
     Flow->>Flow: 별도 review 노드에서 interrupt(payload)
     Flow->>CP: 실행 상태 저장
-    Flow-->>Worker: 검토 대기
+    Flow-->>Worker: 검증 대기
     Reviewer->>API: 검토 목록·근거 조회
     API->>DB: 후보·원문·검증 오류 조회
     DB-->>API: 검토 자료
@@ -442,7 +442,7 @@ sequenceDiagram
             UI->>API: 인증된 작업 상세 조회
             API->>DB: 단계·오류·집계 조회
             DB-->>API: 상태 정보
-            API-->>UI: 진행·완료·실패·검토 대기
+            API-->>UI: 진행·완료·실패·검증 대기
         end
     end
     Note over UI,DB: 화면은 DB에 직접 쓰지 않으며 API 인증·업무 상태 검증을 공통 적용
@@ -574,9 +574,9 @@ sequenceDiagram
     alt 오류 또는 근거 부족
         Worker->>DB: 제한 수정 또는 needs_revision·실패 기록
     else 검증 통과
-        Worker->>DB: draft 저장·검토 대기 checkpoint
+        Worker->>DB: draft 저장·검증 대기 checkpoint
         Admin->>API: 문장별 근거 검토·버전 해시 지정 승인
-        API->>DB: approved·승인 이력
+        API->>DB: verified·검증 이력
         Admin->>API: 승인 버전 공개
         API->>DB: published 포인터 변경
     end

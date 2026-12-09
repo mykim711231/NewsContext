@@ -35,7 +35,7 @@ KG manifest와 검색 인덱스 manifest는 분리합니다. Part A의 `kg_snaps
 ## 4. 검색 흐름과 필터
 
 ```text
-질문·승인 계약·snapshot 검증
+질문·검증된 계약·snapshot 검증
  → 구조화 필터·키워드/별칭·그래프 테이블 조회 후보
  → embedding 활성 시 질문 벡터·동일 profile 검색 (허용 ID·시간 조건 DB 사전 필터)
  → snapshot/cutoff/프로젝트 소속 재검증
