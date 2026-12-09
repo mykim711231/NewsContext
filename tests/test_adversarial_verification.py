@@ -1,0 +1,197 @@
+"""역할 분리 적대 검증·섀도 측정의 순수 집계와 기록 단위 테스트. 실제 모델은 호출하지 않는다."""
+from types import SimpleNamespace
+
+import pytest
+
+from newscontext.adversarial_verification import (
+    build_record, summarize_shadow, verification_request,
+)
+from newscontext.verification_contracts import RoleReport, ShadowCase, ShadowCaseResult
+from newscontext.verification_runtime import (
+    load_verification_record, ontology_target, report_target, run_shadow_measurement,
+    run_verification, write_verification_record,
+)
+
+PROMPT_HASH = "0" * 64
+PASS_ONTOLOGY = {
+    "scope_auditor": ({"scope": "PASS"}, ()),
+    "causal_auditor": ({"causal_direction": "PASS"}, ()),
+    "semantic_auditor": ({"semantic_support": "PASS"}, ()),
+    "redundancy_auditor": ({"redundancy_boundary": "PASS"}, ()),
+    "modality_auditor": ({"modality_time": "PASS"}, ()),
+    "red_team": ({}, ()),
+}
+
+
+def _raw_report(role: str, verdicts: dict[str, str], findings: tuple[str, ...] = ()) -> dict:
+    """역할 caller 반환값을 만든다. 입력: 역할·검사 판정·소견. 출력: RoleReport 필드 사전."""
+    return {
+        "model_id": "fake-model",
+        "prompt_hash": PROMPT_HASH,
+        "blind_context": True,
+        "self_check": False,
+        "checks": [{"check_id": key, "verdict": value, "evidence": "span", "reason": "합성"}
+                   for key, value in verdicts.items()],
+        "findings": list(findings),
+    }
+
+
+def _callers(spec: dict[str, tuple[dict[str, str], tuple[str, ...]]]):
+    """역할별 고정 응답 caller 묶음을 만든다. 입력: 역할→(판정, 소견). 출력: 역할→caller."""
+    def make(role: str, verdicts: dict[str, str], findings: tuple[str, ...]):
+        def caller(_role: str, _request: dict) -> dict:
+            return _raw_report(role, verdicts, findings)
+        return caller
+    return {role: make(role, verdicts, findings) for role, (verdicts, findings) in spec.items()}
+
+
+def _record(kind: str, spec, *, mode="live", run_id="run-1"):
+    """검증 기록을 만든다. 입력: 대상 종류·역할 명세·mode·run_id. 출력: VerificationRecord."""
+    return run_verification(kind, {"sample": True}, {"evidence": "e"},
+                            _callers(spec), mode=mode, run_id=run_id,
+                            rubric_version="adr-015-v1", created_at="2026-12-09T00:00:00+00:00")
+
+
+def test_all_pass_live_is_verified_and_activated():
+    record = _record("ontology", PASS_ONTOLOGY)
+    assert record.final_decision == "verified"
+    assert record.activation_allowed is True
+    assert record.missing_checks == ()
+    assert len(record.verification_id) == 24
+    assert len(record.target_hash) == 64
+
+
+def test_reversed_causal_direction_is_not_activated():
+    spec = {**PASS_ONTOLOGY, "causal_auditor": ({"causal_direction": "FAIL"}, ("방향 반대",))}
+    record = _record("ontology", spec)
+    assert record.final_decision == "needs_revision"
+    assert record.activation_allowed is False
+    assert "causal_direction" in record.reason
+
+
+def test_scope_out_example_is_not_activated():
+    spec = {**PASS_ONTOLOGY, "scope_auditor": ({"scope": "FAIL"}, ())}
+    record = _record("ontology", spec)
+    assert record.final_decision == "needs_revision"
+    assert record.activation_allowed is False
+
+
+def test_missing_required_check_blocks():
+    spec = dict(PASS_ONTOLOGY)
+    spec.pop("semantic_auditor")
+    record = _record("ontology", spec)
+    assert record.final_decision == "blocked"
+    assert "semantic_support" in record.missing_checks
+
+
+def test_unknown_verdict_is_not_verified():
+    spec = {**PASS_ONTOLOGY, "modality_auditor": ({"modality_time": "UNKNOWN"}, ())}
+    record = _record("ontology", spec)
+    assert record.final_decision == "needs_revision"
+    assert record.activation_allowed is False
+
+
+def test_red_team_finding_overrides_pass():
+    spec = {**PASS_ONTOLOGY, "red_team": ({}, ("범위 밖 사례",))}
+    record = _record("ontology", spec)
+    assert record.final_decision == "needs_revision"
+    assert record.red_team_overrides == ("범위 밖 사례",)
+    assert record.activation_allowed is False
+
+
+def test_role_cannot_report_unassigned_check():
+    spec = {**PASS_ONTOLOGY, "scope_auditor": ({"causal_direction": "PASS"}, ())}
+    record = _record("ontology", spec)
+    assert record.final_decision == "blocked"
+    assert "unexpected_check" in record.reason
+
+
+def test_shadow_mode_never_activates():
+    record = _record("ontology", PASS_ONTOLOGY, mode="shadow")
+    assert record.final_decision == "verified"
+    assert record.activation_allowed is False
+
+
+def test_report_checks_cover_citation_and_coverage():
+    spec = {
+        "causal_auditor": ({"causal_no_overclaim": "PASS"}, ()),
+        "citation_auditor": ({"citation_span": "PASS", "semantic_support": "PASS"}, ()),
+        "modality_auditor": ({"modality": "PASS"}, ()),
+        "contradiction_auditor": ({"contradiction_limits": "PASS"}, ()),
+        "coverage_auditor": ({"coverage": "PASS"}, ()),
+        "red_team": ({}, ()),
+    }
+    record = _record("report", spec)
+    assert record.final_decision == "verified"
+    assert record.activation_allowed is True
+
+
+def test_record_is_content_addressed_and_append_only(tmp_path):
+    record = _record("ontology", PASS_ONTOLOGY)
+    path = write_verification_record(tmp_path, record)
+    assert path == tmp_path / f"verification-{record.verification_id}.json"
+    assert load_verification_record(path) == record
+    assert write_verification_record(tmp_path, record) == path
+    path.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="conflict"):
+        write_verification_record(tmp_path, record)
+
+
+def test_summarize_shadow_requires_bad_fail_and_no_false_fail():
+    good = ShadowCaseResult(case_id="g1", expected="known_good",
+                            final_decision="verified", activation_allowed=True)
+    bad = ShadowCaseResult(case_id="b1", expected="known_bad",
+                           final_decision="needs_revision", activation_allowed=False)
+    passed = summarize_shadow("v1", (bad, good))
+    assert passed.activation_allowed is True
+    assert passed.false_fail == 0
+    leaked = ShadowCaseResult(case_id="b2", expected="known_bad",
+                              final_decision="verified", activation_allowed=True)
+    failed = summarize_shadow("v1", (bad, leaked, good))
+    assert failed.activation_allowed is False
+    assert failed.known_bad_failed == 1
+    noisy = ShadowCaseResult(case_id="g2", expected="known_good",
+                             final_decision="needs_revision", activation_allowed=False)
+    over = summarize_shadow("v1", (bad, good, noisy), max_false_fail=0)
+    assert over.false_fail == 1
+    assert over.activation_allowed is False
+
+
+def test_run_shadow_measurement_maps_cases_through_verifier():
+    cases = (ShadowCase(case_id="bad", target_kind="ontology", target={}, expected="known_bad"),
+             ShadowCase(case_id="good", target_kind="ontology", target={}, expected="known_good"))
+
+    def verifier(case):
+        decision = "needs_revision" if case.expected == "known_bad" else "verified"
+        return SimpleNamespace(final_decision=decision, activation_allowed=False)
+
+    result = run_shadow_measurement(cases, verifier, rubric_version="v1")
+    assert result.known_bad_total == 1 and result.known_good_total == 1
+    assert result.activation_allowed is True
+
+
+def test_verification_request_lists_required_checks_and_constraints():
+    request = verification_request("ontology", {"types": []}, {"evidence": "e"},
+                                    rubric_version="v1", mode="shadow")
+    assert set(request["required_checks"]) == {
+        "causal_direction", "scope", "semantic_support", "redundancy_boundary", "modality_time"}
+    assert request["role_checks"]["causal_auditor"] == ["causal_direction"]
+    assert any("근거 없는 PASS" in item for item in request["constraints"])
+
+
+def test_adapters_extract_targets():
+    assert ontology_target({"proposal": {"types": [1]}}) == {"types": [1]}
+    assert ontology_target({"proposal": None}) == {}
+    assert report_target({"state": {"table": {"rows": []}}}) == {"rows": []}
+    assert report_target({}) == {}
+
+
+def test_build_record_is_deterministic_for_same_identity():
+    roles = tuple(RoleReport.model_validate({**_raw_report(role, verdicts, findings), "role": role})
+                  for role, (verdicts, findings) in PASS_ONTOLOGY.items())
+    first = build_record("ontology", {"a": 1}, roles, mode="live", run_id="r1",
+                         rubric_version="v1", created_at="t1")
+    second = build_record("ontology", {"a": 1}, roles, mode="live", run_id="r1",
+                          rubric_version="v1", created_at="t2")
+    assert first.verification_id == second.verification_id
+    assert first.created_at != second.created_at

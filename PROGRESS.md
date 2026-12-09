@@ -43,12 +43,13 @@ uv run newscontext-pilot schemas
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 문서·설계 | 진행 | `README.md`, `AGENTS.md`(91줄), `docs/`(20개), ADR 001~014; 코드 규칙은 `docs/20-code-conventions.md` |
+| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`, ADR 001~015; 코드 규칙은 `docs/20-code-conventions.md` |
 | DB | 이관·검증 완료 | MariaDB 원본 484,297건 → PostgreSQL `newscontext.articles` 484,297건, oid 11종 분포 일치, `langgraph` 체크포인트 테이블 생성 |
 | Crawler | 코드 있음, 통합 재검증 전 | `src/crawler/load_news.py` (psycopg) |
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
 | 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch; select에 후보 evidence 포함 수정 |
 | 커버리지 게이트 | 동작 확인 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 최신 실행 gaps 0, 미달 시 `needs_review` |
+| 적대 검증·섀도 측정 | 코드 추가·오프라인 테스트 | `verification_contracts.py`·`adversarial_verification.py`·`verification_runtime.py`; `tests/test_adversarial_verification.py` 15 통과; CLI 연결·실측은 미완료 |
 | Part A 온톨로지 | DB 재구성 후보 보류 | `ontology-run-673fcf41`: 6타입·6관계, 호출 1, 0 오류, 사람 검토 `held`; 원본 `ec8abc24` 검토는 산출물 없어 미완료 |
 | Part B 보고서 | 파이프라인 수정·재실행 완료 | `report-runs/e7bb2da12516`: 5 supported·3 partial·0 insufficient, gaps 0; order/observed/assessment_a 3건으로 `blocked` |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
@@ -141,6 +142,8 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 - 실 PostgreSQL `setup()`·재개 왕복은 아직 실행 검증하지 않았다.
 
 ## 7. 다음 우선순위
+
+> 2026-12-09 추가: 역할 분리 적대 검증·섀도 측정 코드는 추가됐고, 다음은 CLI 연결과 고정 평가셋 섀도 실행이다.
 
 1. (코드 완료, 재실행 대기) **커버리지 게이트**: 기존 0 supported 실행을 `needs_review`로 차단. 실제 보고서 1회 재실행으로 판정 확인
 2. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
