@@ -11,7 +11,7 @@
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
-## 0. 핵심 기능 판정 — **LLM 검증 통과 후보 1건, live/공개 미통과**
+## 0. 핵심 기능 판정 — **LLM 검증 통과 후보 2건, live/공개 미통과**
 
 - 온톨로지: 프로그램 오류 0·검토 대기(`ontology-run-ec8abc24`)지만 **사람 의미 검토 미완료**.
 - 보고서: 프로그램 오류 0(`report-runs/8ead71646576`)이지만 **supported 0 / partial 3 / insufficient 5**로 핵심 질문 다수를 답하지 못함.
@@ -43,6 +43,8 @@
 - **2026-12-09 보고서 근거-주장 보정:** `normalize_policy_scope`(notice/agreement/market)와 `normalize_generic_actors`를 추가했다. 선택 구간 문맥에 범위·발언자 표현이 없으면 partial/unspecified 또는 근거 표현으로 낮춘다. `ruff` 통과, `pytest` **168 passed**. live 재실행 `report-runs/1baa56584c53`은 **OpenAIRateLimitError** 로 result 없이 `failed_or_budget_stopped`; red_team 개선 효과는 미확인이다.
 - **2026-12-09 rate limit 재시도:** 70초 대기 후 `report-runs/7df80ddd2d88`도 `OpenAIRateLimitError`(호출 1, usage 0)로 중단됐다. 짧은 대기로 해소되지 않아 OpenAI quota·키·rate limit 상태 확인 전 추가 재시도는 중단한다.
 - **2026-12-09 NVIDIA NIM 검증 통과:** `f3a6088eba55`에 `normalize_quote_span`·`normalize_policy_scope`·`normalize_generic_actors`를 적용하고, 행별 check_id를 상위 검사로 집계한 뒤 `nvidia/nemotron-3-ultra-550b-a55b`로 검증했다. 6개 검사 모두 PASS·red_team 0·`verified`, activation false(shadow). live는 known_good·8ead/holdout 부재로 미완료다.
+- **2026-12-09 온톨로지 NVIDIA 검증:** `af9453b6`의 modality 지적 2건(`TariffImplementation`의 예정 발표 예시 `f2b64f8cc8c4`, `TariffInterpretation`의 단순 보도 예시 `193c88a5ac8b`)을 제거한 후보가 6검사 PASS·red_team 0·`verified`(shadow)를 기록했다. 예시 제거는 현재 수동 후보 보정이며 온톨로지 생성 파이프라인에는 자동 반영되지 않았다.
+- **2026-12-09 live 게이트 확인:** `load_shadow_gate(data/shadow-measurements/55e33688e1a8/shadow-measurement.json)`는 `shadow gate did not allow activation`으로 차단됐다. known_good 0/0, `8ead71646576`·holdout 부재가 원인이다.
 - **2026-12-09 NVIDIA NIM provider:** `LLM_PROVIDER=nvidia`, `NVIDIA_API_KEY`, `NVIDIA_MODEL`을 지원하고 기본 base URL을 `https://integrate.api.nvidia.com/v1`로 추가했다. OpenAI 호환 `ChatOpenAI`를 쓰고 구조화 출력은 JSON 텍스트 fallback으로 처리한다. `.env`는 수정·출력하지 않았고, 실제 NVIDIA 호출은 키 입력 후 미실행이다. `ruff` 통과, `pytest` **170 passed**.
 
 ## 1. 다른 PC에서 시작하기
@@ -121,6 +123,8 @@ uv run newscontext-pilot schemas
 | `ontology-run-e864c37e` | `failed_or_budget_stopped` | OpenAIRateLimitError, result 없음, 3라운드 재시도 불가 |
 | `report-runs/7ce7afe9e452` | `needs_revision` (gpt-4o 생성·검증) | modality/red_team, 수정 1회 blocked 폐기, 최선은 `f3a6088eba55` |
 | `f3a6088eba55` normalized / `verification-nvidia-fixed-2` | `verified` (shadow) | 6검사 PASS, red_team 0, activation false; NVIDIA nemotron |
+| `af9453b6` fixed / `verification-nvidia-fixed` | `verified` (shadow) | 6검사 PASS, red_team 0, activation false; 잘못 분류된 예시 2건 제거 |
+| `shadow-measurements/55e33688e1a8` live gate | `blocked` | shadow gate did not allow activation; known_good 0/0 |
 | `report-runs/1baa56584c53` | `failed_or_budget_stopped` | OpenAIRateLimitError, result 없음, 근거-주장 보정 후 live 재검증 미완료 |
 | `report-runs/7df80ddd2d88` | `failed_or_budget_stopped` | 70초 후 재시도도 OpenAIRateLimitError, 호출 1·usage 0 |
 | `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 → 새 게이트에서는 `needs_review` |
