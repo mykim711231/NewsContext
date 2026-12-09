@@ -136,6 +136,7 @@ class ShadowCaseResult(Contract):
     expected: ExpectedOutcome
     final_decision: FinalDecision
     activation_allowed: bool
+    verifier_errors: int = Field(default=0, ge=0)
 
 
 class ShadowMeasurement(Contract):

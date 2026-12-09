@@ -9,7 +9,7 @@ from newscontext.adversarial_verification import (
 from newscontext.verification_contracts import RoleReport, ShadowCase, ShadowCaseResult
 from newscontext.verification_runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
-    run_verification, write_verification_record,
+    run_verification, verifier_error_count, write_verification_record,
 )
 
 PROMPT_HASH = "0" * 64
@@ -163,7 +163,7 @@ def test_run_shadow_measurement_maps_cases_through_verifier():
 
     def verifier(case):
         decision = "needs_revision" if case.expected == "known_bad" else "verified"
-        return SimpleNamespace(final_decision=decision, activation_allowed=False)
+        return SimpleNamespace(final_decision=decision, activation_allowed=False, roles=())
 
     result = run_shadow_measurement(cases, verifier, rubric_version="v1")
     assert result.known_bad_total == 1 and result.known_good_total == 1
@@ -195,3 +195,31 @@ def test_build_record_is_deterministic_for_same_identity():
                           rubric_version="v1", created_at="t2")
     assert first.verification_id == second.verification_id
     assert first.created_at != second.created_at
+
+
+def test_verifier_errors_invalidate_measurement():
+    bad_invalid = ShadowCaseResult(case_id="b1", expected="known_bad",
+                                   final_decision="blocked", activation_allowed=False,
+                                   verifier_errors=3)
+    good = ShadowCaseResult(case_id="g1", expected="known_good",
+                            final_decision="verified", activation_allowed=False)
+    measurement = summarize_shadow("v1", (bad_invalid, good))
+    assert measurement.activation_allowed is False
+    assert "검증자 오류" in measurement.reason
+    assert measurement.known_bad_failed == 0
+
+
+def test_verifier_error_count_only_counts_failure_reasons():
+    failure = RoleReport.model_validate({
+        "role": "scope_auditor", "model_id": "m", "prompt_hash": PROMPT_HASH,
+        "checks": [{"check_id": "scope", "verdict": "UNKNOWN",
+                    "reason": "verifier error: OpenAIPermissionDeniedError"}]})
+    semantic = RoleReport.model_validate({
+        "role": "scope_auditor", "model_id": "m", "prompt_hash": PROMPT_HASH,
+        "checks": [{"check_id": "scope", "verdict": "UNKNOWN", "reason": "근거가 약함"}]})
+    failed = build_record("ontology", {"a": 1}, (failure,), mode="shadow", run_id="r",
+                          rubric_version="v1", created_at="t")
+    judged = build_record("ontology", {"a": 1}, (semantic,), mode="shadow", run_id="r",
+                          rubric_version="v1", created_at="t")
+    assert verifier_error_count(failed) == 1
+    assert verifier_error_count(judged) == 0

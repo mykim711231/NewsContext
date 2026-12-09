@@ -60,18 +60,43 @@ def load_verification_record(path: Path) -> VerificationRecord:
     return VerificationRecord.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
 
+VERIFIER_ERROR_PREFIXES = (
+    "verifier error:",
+    "structured output failed",
+    "verification call budget exhausted",
+)
+
+
+def verifier_error_count(record: VerificationRecord) -> int:
+    """검증 기록에서 호출 실패로 닫힌 UNKNOWN 수를 센다.
+
+    입력: record 검증 기록. 출력: 호출 실패 항목 수.
+    판정 UNKNOWN이 모두 호출 실패는 아니므로, 실패 문구로 시작하는 항목만 센다."""
+    count = 0
+    for report in record.roles:
+        for check in report.checks:
+            reason = (check.reason or "").strip().lower()
+            if check.verdict == "UNKNOWN" and reason.startswith(VERIFIER_ERROR_PREFIXES):
+                count += 1
+        for finding in report.findings:
+            if finding.strip().lower().startswith(VERIFIER_ERROR_PREFIXES):
+                count += 1
+    return count
+
+
 def run_shadow_measurement(cases: Sequence[ShadowCase], verifier: CaseVerifier, *,
                            rubric_version: str, max_false_fail: int = 0) -> ShadowMeasurement:
     """고정 사례에 검증기를 적용해 섀도 측정을 실행한다.
 
     입력: cases 고정 평가 사례, verifier 사례→검증 기록, rubric_version, max_false_fail 허용 오탐 수.
-    출력: ShadowMeasurement. 실제 공개·KG 쓰기는 하지 않는다."""
+    출력: ShadowMeasurement. 검증자 호출 실패가 있는 사례는 valid로 세지 않으며, 실제 공개·KG 쓰기는 하지 않는다."""
     results = []
     for case in cases:
         record = verifier(case)
         results.append(ShadowCaseResult(case_id=case.case_id, expected=case.expected,
                                         final_decision=record.final_decision,
-                                        activation_allowed=record.activation_allowed))
+                                        activation_allowed=record.activation_allowed,
+                                        verifier_errors=verifier_error_count(record)))
     return summarize_shadow(rubric_version, tuple(results), max_false_fail=max_false_fail)
 
 

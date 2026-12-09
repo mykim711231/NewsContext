@@ -161,14 +161,21 @@ def summarize_shadow(rubric_version: str, results: Sequence[ShadowCaseResult], *
     정상 사례 오탐이 허용치를 넘거나 두 분류가 비면 활성 허용은 False다."""
     known_bad = [item for item in results if item.expected == "known_bad"]
     known_good = [item for item in results if item.expected == "known_good"]
-    known_bad_failed = sum(item.final_decision != "verified" for item in known_bad)
-    known_good_passed = sum(item.final_decision == "verified" for item in known_good)
-    false_fail = len(known_good) - known_good_passed
+    # 검증자 호출 실패는 실제 탐지가 아니므로 recall·오탐 계산에서 제외하고 활성화를 막는다.
+    invalid = [item for item in results if item.verifier_errors > 0]
+    valid_bad = [item for item in known_bad if item.verifier_errors == 0]
+    valid_good = [item for item in known_good if item.verifier_errors == 0]
+    leaked_bad = [item for item in valid_bad if item.final_decision == "verified"]
+    known_bad_failed = len(valid_bad) - len(leaked_bad)
+    known_good_passed = sum(item.final_decision == "verified" for item in valid_good)
+    false_fail = len(valid_good) - known_good_passed
     reasons = []
+    if invalid:
+        reasons.append(f"검증자 오류 {len(invalid)}건")
     if not known_bad:
         reasons.append("known_bad 표본 없음")
-    if known_bad_failed != len(known_bad):
-        reasons.append(f"나쁜 사례 통과 {len(known_bad) - known_bad_failed}건")
+    if leaked_bad:
+        reasons.append(f"나쁜 사례 통과 {len(leaked_bad)}건")
     if not known_good:
         reasons.append("known_good 표본 없음")
     if false_fail > max_false_fail:

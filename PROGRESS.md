@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **173 passed** (2026-12-09)
+- 검증: `ruff` 통과, `pytest` **175 passed** (2026-12-10)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -25,6 +25,7 @@
 - **2026-12-09 CLI 게이트:** `run_ontology`·`run_report`에 `--verification off|shadow|live`를 연결했다. 기본 shadow, live는 통과한 `--shadow-gate`가 필요하다.
 - **2026-12-09 shadow 실측:** 10건 subset `ontology-run-cda7a800`에서 제안 1회+검증 6회, 검증 판정 `needs_revision`(전 항목 FAIL, red_team 소견), activation false. red_team이 담당 밖 checks를 내던 역할 위반은 소견만 사용하도록 수정했다.
 - **2026-12-09 고정 평가셋 섀도 측정:** `configs/shadow-eval-20261209.json`으로 `data/shadow-measurements/55e33688e1a8` 생성. known_bad 2건(`673fcf41`·`e7bb2da12516`) 모두 `needs_revision`, known_good 0건, `8ead71646576`·holdout 입력 없음 → activation false. 역할별 모델·live는 미완료다.
+- **2026-12-10 섀도 재실측(3건):** `data/shadow-measurements/9508d239758c`에서 known_bad 3건(`673fcf41`·`e7bb2da12516`·`8ead71646576`)을 NVIDIA 검증자로 실행했으나 18회 전부 `OpenAIPermissionDeniedError`로 실패했다. 표시된 `known_bad 3/3`은 fail-closed 결과일 뿐 실제 탐지가 아니다. known_good·holdout 입력이 없어 activation false. 검증자 호출 오류를 recall·오탐에서 제외하도록 측정 코드를 수정했다(`verifier_errors`·`verifier_error_count`, 오류 시 activation 차단).
 - **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
 - **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
 - **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
