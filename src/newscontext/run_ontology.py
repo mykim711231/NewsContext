@@ -22,7 +22,8 @@ from .verification_gate import live_status, verification_feedback, verify_result
 
 # 이 실험(관세 온톨로지) 전용 입력. 다른 도메인은 이 상수를 교체한다.
 PILOT_QUESTION = "한미 상호관세의 발언·발표·확정·시행 과정에서 무엇이 달라졌고 해석이 어떻게 갈리는가?"
-PILOT_DOMAIN_RULES = "- 한국/일본, 상호관세/자동차, 장중/마감도 구분한다."
+PILOT_DOMAIN_RULES = "- 한국/일본, 상호관세/자동차, 장중/마감도 구분한다.\n" \
+                     "- 타입·관계·예시는 한미 상호관세 파일럿 범위만 쓴다. 한국·미국 외 국가(일본·인도네시아·필리핀 등) 사례나 일반 Country/President 타입은 쓰지 않는다."
 
 
 class BudgetExceeded(RuntimeError):
@@ -157,6 +158,8 @@ def main():
     parser.add_argument("--shadow-gate", type=Path, help="Passing ShadowMeasurement JSON for live")
     parser.add_argument("--verification-attempts", type=int, choices=range(1, 4), default=1,
                         help="Verification/feedback rounds (default 1)")
+    parser.add_argument("--verifier-config", type=Path, default=Path("configs/verifier-roles.json"),
+                        help="Role-specific verifier provider/model JSON")
     args = parser.parse_args()
     if args.resume:
         if args.verification not in (None, "off"):
@@ -265,7 +268,8 @@ def main():
                         "ontology", result, mode=args.verification, output_dir=vdir,
                         settings=settings, run_id=thread_id,
                         created_at=datetime.now(UTC).isoformat(), articles=articles,
-                        shadow_gate=args.shadow_gate)
+                        shadow_gate=args.shadow_gate, values=values,
+                        verifier_config=args.verifier_config)
                 except Exception as exc:
                     metadata.update(verification_error=type(exc).__name__)
                     if args.verification == "live":
@@ -298,8 +302,22 @@ def main():
                 initial_state = {key: result.get(key) for key in
                                  ("attempt", "proposal", "errors", "history", "status", "review")}
                 initial_state.update(errors=feedback, status="starting")
-                result = run_loop(caller, articles, args.max_attempts,
-                                  initial_state=initial_state, review=False)
+                try:
+                    candidate = run_loop(caller, articles, args.max_attempts,
+                                         initial_state=initial_state, review=False)
+                except Exception as exc:
+                    # 피드백 호출 예산·오류는 직전 후보를 유지하고 실행 실패로 승격하지 않는다.
+                    metadata.setdefault("feedback_discarded", []).append({
+                        "round": index + 1, "status": "error",
+                        "error_type": type(exc).__name__})
+                    break
+                # 피드백 제안이 프로그램 검사를 통과하지 못하면 직전 후보를 유지한다.
+                if candidate.get("status") != "awaiting_human_review":
+                    metadata.setdefault("feedback_discarded", []).append({
+                        "round": index + 1, "status": candidate.get("status"),
+                        "errors": candidate.get("errors", [])})
+                    break
+                result = candidate
             if (args.verification == "live" and last_record is not None
                     and result.get("status") == "awaiting_human_review"):
                 result["status"] = live_status(last_record)

@@ -21,14 +21,14 @@ _VERDICT_RANK = {"PASS": 0, "UNKNOWN": 1, "FAIL": 2}
 # 역할별 검증 지침. 요청에 실어 호출자가 역할 에이전트 시스템 문구로 쓴다.
 ROLE_GUIDANCE: dict[str, str] = {
     "scope_auditor": "예시·대상이 프로젝트 범위(한미 상호관세, 기간, 대상)를 벗어나면 FAIL.",
-    "causal_auditor": "관계 source→target이 원문 서술과 반대이거나 인과효과를 단정하면 FAIL.",
+    "causal_auditor": "관계 source→target이 원문 서술과 반대이거나 인과효과를 단정하면 FAIL. 인과 단정 문장이 없으면 PASS.",
     "semantic_auditor": "원문 구간이 정의·문장의 의미를 실제로 지지하지 않으면 FAIL.",
     "redundancy_auditor": "다른 정의와 구분되지 않거나 불필요하게 겹치면 FAIL.",
-    "modality_auditor": "발언/시행, 예정/발생, 상호/품목별 관세를 혼동하면 FAIL.",
+    "modality_auditor": "supported 행의 status·시점이 원문 양태와 다르면 FAIL. partial/insufficient는 보수적이므로 그것만으로 FAIL하지 않는다.",
     "citation_auditor": "인용 offset·구간이 원문과 다르거나 문장을 지지하지 않으면 FAIL.",
-    "contradiction_auditor": "알려진 상충·한계를 숨기면 FAIL.",
-    "coverage_auditor": "커버리지 최소 기준을 충족하지 못하면 FAIL.",
-    "red_team": "범위 밖·역방향·근거 약함을 공격한다. 구체적 반례의 근거 위치·문구가 있을 때만 findings에 적고, 추측·가능성만 있는 소견은 남기지 않는다.",
+    "contradiction_auditor": "evidence.limitations에 알려진 상충·한계가 표시되어 있으면 PASS. 숨기면 FAIL.",
+    "coverage_auditor": "evidence.program.coverage가 비어 있으면 PASS, 비어 있지 않으면 FAIL. 프로그램 게이트와 다른 기준을 추가하지 않는다.",
+    "red_team": "supported 행의 근거가 문장을 지지하지 않거나 범위 밖·역방향일 때만 findings에 적는다. partial/insufficient는 이미 보수적이므로 공격하지 않는다. 추측은 남기지 않는다.",
 }
 
 

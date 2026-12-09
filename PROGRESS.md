@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **163 passed** (2026-12-09)
+- 검증: `ruff` 통과, `pytest` **168 passed** (2026-12-09)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -28,7 +28,20 @@
 - **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
 - **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
 - **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
-- **2026-12-09 온톨로지 피드백 루프:** `--verification-attempts 2`로 `ontology-run-d0415b6a` 실행. 1차 findings를 다음 제안 오류로 넘겼고, 2라운드 모두 `needs_revision`, 검증 12회(6+6), 메인 2회. 보고서 피드백 루프는 미구현이다.
+- **2026-12-09 온톨로지 피드백 루프:** `--verification-attempts 2`로 `ontology-run-d0415b6a` 실행. 1차 findings를 다음 제안 오류로 넘겼고, 2라운드 모두 `needs_revision`, 검증 12회(6+6), 메인 2회.
+- **2026-12-09 보고서 피드백 루프:** `report-runs/ab48be888944`에서 수정 1회+검증 2라운드(12회), 둘 다 `needs_revision`. observed·assessment_b가 insufficient로 낮아져 프로그램 오류 0이 됐지만 modality/coverage/red_team 지적이 남았다.
+- **2026-12-09 프롬프트·범위 강화:** 보고서 `f3a6088eba55`는 5개 역할 모두 PASS, red_team 소견만 남아 `needs_revision`. 온톨로지 `7fb9f42d`는 domain-specific 4타입·4관계, 5개 역할 모두 PASS, red_team 소견만 남아 `needs_revision`. 온톨로지는 max_attempts 2 소진으로 피드백 2라운드는 실행되지 않았다.
+- **2026-12-09 추가 피드백:** 온톨로지 `01ee0c2b`는 2라운드 모두 modality FAIL·red_team 소견으로 `needs_revision`. 보고서 `415f36f03169`는 2차 수정이 notice `policy_scope` 회귀를 만들어 `blocked`였고, 1차 수정 후 후보(5역할 PASS·red_team만)가 여전히 최선이다. 수정 회귀 방지가 필요하다.
+- **2026-12-09 수정 회귀 가드:** 보고서 `fd2299bd8651`에서 수정 1회가 `needs_review`(커버리지 회귀)로 떨어져 폐기됐고, 직전 후보가 유지됐다. 최종 `needs_revision`이며, 현재 최선 후보는 여전히 `f3a6088eba55`(5역할 PASS·red_team만)다.
+- **2026-12-09 red_team 지적 보강:** 온톨로지 `80ed5d71`은 5역할 PASS·red_team 소견 4건, 피드백은 BudgetExceeded로 폐기됐다. 보고서 `2e39310dbc69`은 modality FAIL·red_team 소견, 수정 1회는 needs_review로 폐기됐다. 프롬프트 보강만으로 red_team을 통과시키지 못했다.
+- **2026-12-09 역할별 검증 모델:** `configs/verifier-roles.json`으로 역할별 provider/model과 `verification-calls-{role}.json` 기록을 연결했다. 온톨로지 `e4e14551`은 gpt-4o-mini 역할 5개 모두 FAIL·red_team(gpt-4o) 소견 3건으로 `needs_revision`; `self_check`는 mini 역할 false·red_team true로 기록됐다. mini 검증자는 너무 약해 독립 모델 선택을 다시 해야 한다.
+- **2026-12-09 Anthropic 검증자:** `.env` 모델 `claude-haiku-4-5-20251001`은 유효하지만 **Anthropic API 크레딧 부족(400 invalid_request_error)** 으로 구조화 출력·JSON fallback이 모두 실패했다. `ontology-run-4e4bc786`은 fail-closed `needs_revision`, verification error만 기록됐다. 크레딧 충전 또는 다른 provider/model 전환이 필요하다.
+- **2026-12-09 gpt-4o-mini 생성·검증:** `ontology-run-a53ca932`은 생성·검증 모두 gpt-4o-mini, self_check=true. 5개 역할 모두 FAIL·red_team 소견 1건, 2라운드 모두 `needs_revision`. mini는 생성·검증 양쪽에서 gpt-4o의 5역할 PASS 수준에 도달하지 못했다.
+- **2026-12-09 gpt-4o 생성 + mini 검증:** `ontology-run-33e132d6`은 생성 gpt-4o, 검증 gpt-4o-mini(self_check=false). 5개 역할 모두 FAIL·red_team 1건, feedback BudgetExceeded 폐기, `needs_revision`. mini 검증자는 이 파일럿에서 사용할 수 없는 수준이다.
+- **2026-12-09 gpt-4o 검증자 복귀:** `ontology-run-af9453b6`은 5역할 PASS·red_team 소견 3~4건으로 `needs_revision`(self_check=true). 보고서 `7ce7afe9e452`는 초기 modality/red_team, 수정 1회는 blocked로 폐기되어 초기 후보 유지. 최선 보고서는 여전히 `f3a6088eba55`(5역할 PASS·red_team만)다.
+- **2026-12-09 3라운드 시도:** `ontology-run-e864c37e`은 gpt-4o, verification-attempts 3으로 실행했으나 **OpenAIRateLimitError** 로 result 없이 `failed_or_budget_stopped`. 최선 온톨로지는 `af9453b6` 유지.
+- **2026-12-09 보고서 근거-주장 보정:** `normalize_policy_scope`(notice/agreement/market)와 `normalize_generic_actors`를 추가했다. 선택 구간 문맥에 범위·발언자 표현이 없으면 partial/unspecified 또는 근거 표현으로 낮춘다. `ruff` 통과, `pytest` **168 passed**. live 재실행 `report-runs/1baa56584c53`은 **OpenAIRateLimitError** 로 result 없이 `failed_or_budget_stopped`; red_team 개선 효과는 미확인이다.
+- **2026-12-09 rate limit 재시도:** 70초 대기 후 `report-runs/7df80ddd2d88`도 `OpenAIRateLimitError`(호출 1, usage 0)로 중단됐다. 짧은 대기로 해소되지 않아 OpenAI quota·키·rate limit 상태 확인 전 추가 재시도는 중단한다.
 
 ## 1. 다른 PC에서 시작하기
 
@@ -56,7 +69,7 @@ uv run newscontext-pilot schemas
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
 | 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch; select에 후보 evidence 포함 수정 |
 | 커버리지 게이트 | 동작 확인 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 최신 실행 gaps 0, 미달 시 `needs_review` |
-| 적대 검증·섀도 측정 | CLI shadow·섀도 측정·온톨로지 피드백 | `verification_*.py`·`run_shadow_measurement.py`; 163 테스트 통과; known_bad 2/2 `needs_revision`, `55e33688e1a8` activation false; 보고서 피드백·역할별 모델·live 미완료 |
+| 적대 검증·섀도 측정 | CLI shadow·섀도 측정·피드백·역할별 모델 배선 | `verification_*.py`·`run_shadow_measurement.py`·`configs/verifier-roles.json`; 166 테스트 통과; known_bad 2/2 `needs_revision`, 역할별 mini 검증자 한계 확인; live 미완료 |
 | Part A 온톨로지 | DB 재구성 후보 보류 | `ontology-run-673fcf41`: 6타입·6관계, 호출 1, 0 오류, 사람 검토 `held`; 원본 `ec8abc24` 검토는 산출물 없어 미완료 |
 | Part B 보고서 | 파이프라인 수정·재실행 완료 | `report-runs/e7bb2da12516`: 5 supported·3 partial·0 insufficient, gaps 0; order/observed/assessment_a 3건으로 `blocked` |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
@@ -90,6 +103,23 @@ uv run newscontext-pilot schemas
 | `report-runs/a3cc352281dc` | `needs_revision` (gpt-4o, 검증 실행) | 프로그램 오류 0, modality/contradiction/coverage FAIL, citation/semantic PASS |
 | `ontology-run-21d55e9c` | `needs_revision` (gpt-4o, 검증 실행) | scope FAIL, 나머지 4검사 PASS, red_team findings |
 | `ontology-run-d0415b6a` | `needs_revision` (gpt-4o, 피드백 2라운드) | 제안 2회+검증 12회, 1·2차 모두 needs_revision |
+| `report-runs/ab48be888944` | `needs_revision` (gpt-4o, 수정1+검증2) | revision 1회, 검증 12회, observed·assessment_b insufficient, modality/coverage/red_team 지적 |
+| `report-runs/f3a6088eba55` | `needs_revision` (gpt-4o, 범위 강화) | 5역할 PASS, red_team 소견 4건만 잔존 — 현재 최선 |
+| `ontology-run-7fb9f42d` | `needs_revision` (gpt-4o, 범위 강화) | domain-specific 4타입·4관계, 5역할 PASS, red_team 소견 4건만 잔존 |
+| `ontology-run-01ee0c2b` | `needs_revision` (gpt-4o, 피드백 2라운드) | 2라운드 모두 modality FAIL·red_team 소견 |
+| `report-runs/415f36f03169` | `blocked` (gpt-4o, 수정 2회) | 2차 수정이 notice policy_scope 회귀로 blocked, 1차 후보가 더 나음 |
+| `report-runs/fd2299bd8651` | `awaiting_human_review` → needs_revision (gpt-4o) | 수정 1회가 needs_review로 폐기, 직전 후보 유지. 최선은 `f3a6088eba55` |
+| `ontology-run-80ed5d71` | `needs_revision` (gpt-4o, red_team 보강) | 5역할 PASS, red_team 4, 피드백 BudgetExceeded 폐기 |
+| `report-runs/2e39310dbc69` | `needs_revision` (gpt-4o, red_team 보강) | modality/red_team 지적, 수정 needs_review 폐기 |
+| `ontology-run-e4e14551` | `needs_revision` (역할별 모델) | gpt-4o-mini 역할 5개 FAIL, red_team gpt-4o 소견 3건, self_check false/true 기록 |
+| `ontology-run-4e4bc786` | `needs_revision` (Anthropic 검증자) | 400 credit balance too low, 구조화 출력·JSON fallback 실패, fail-closed |
+| `ontology-run-a53ca932` | `needs_revision` (gpt-4o-mini 생성·검증) | 5역할 모두 FAIL·red_team 1, self_check true, 2라운드 |
+| `ontology-run-33e132d6` | `needs_revision` (gpt-4o 생성 + mini 검증) | 5역할 모두 FAIL·red_team 1, self_check false, feedback 예산 폐기 |
+| `ontology-run-af9453b6` | `needs_revision` (gpt-4o 생성·검증) | 5역할 PASS, red_team 3~4건, self_check true |
+| `ontology-run-e864c37e` | `failed_or_budget_stopped` | OpenAIRateLimitError, result 없음, 3라운드 재시도 불가 |
+| `report-runs/7ce7afe9e452` | `needs_revision` (gpt-4o 생성·검증) | modality/red_team, 수정 1회 blocked 폐기, 최선은 `f3a6088eba55` |
+| `report-runs/1baa56584c53` | `failed_or_budget_stopped` | OpenAIRateLimitError, result 없음, 근거-주장 보정 후 live 재검증 미완료 |
+| `report-runs/7df80ddd2d88` | `failed_or_budget_stopped` | 70초 후 재시도도 OpenAIRateLimitError, 호출 1·usage 0 |
 | `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 → 새 게이트에서는 `needs_review` |
 | `report-runs/947032437d88` | `needs_review` | DB 재구성 30건, select+quotes 2호출, 5,087토큰, 전부 insufficient; select evidence 누락 원인 |
 | `report-runs/93a37db94187` | `blocked` | 5 supported·3 partial, gaps 0; observed evidence 20→19자리 복사 오류 1건 |

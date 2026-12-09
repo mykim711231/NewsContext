@@ -7,6 +7,12 @@ from .report_search import FUTURE, OBSERVED
 FIELDS = {"status", "evidence_id", "actor_quote", "time_quote", "policy_scope", "reason"}
 REQUIRED_ACTOR = {"notice", "assessment_a", "assessment_b"}
 REQUIRED_TIME = {"observed", "market"}
+SCOPE_TERMS = {
+    "reciprocal": ("상호관세", "상호 관세", "reciprocal"),
+    "automobile": ("자동차 관세", "자동차 부품", "자동차 산업", "automobile tariff", "auto tariff"),
+}
+SCOPE_ROWS = {"notice", "agreement", "market"}
+GENERIC_ACTORS = {"주요 외신", "주요외신", "복수 외신", "외신", "전문가", "관계자"}
 
 # 파일럿 최소 커버리지. 첫 표본 결과를 보고 조정하며, 충족 전에는 승인 경로로 보내지 않는다.
 COVERAGE_MIN_SUPPORTED = 2
@@ -73,6 +79,21 @@ def _quote_in(quote: str, segment: Segment, articles: dict[str, str] | None) -> 
     return quote in articles.get(segment.source_id, "")
 
 
+def normalize_unknown_evidence(table: Table, candidates: dict[str, list[str]]) -> Table:
+    """같은 행 후보 밖 evidence ID를 insufficient로 낮춘다.
+
+    입력: table 근거표, candidates 항목별 허용 후보 ID. 출력: 후보 밖 ID를 비운 Table.
+    다른 행 후보로 바꾸거나 의미를 추측하지 않고, 근거 없음으로 보수적으로 처리한다."""
+    rows = []
+    for row in table.rows:
+        data = row.model_dump()
+        if row.evidence_id and row.evidence_id not in candidates[row.row_id]:
+            data.update(status="insufficient", evidence_id=None, actor_quote="", time_quote="",
+                        reason=(data["reason"] + " | 근거 후보 밖").strip()[:500])
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
 def normalize_observed_status(table: Table, segments: dict[str, Segment]) -> Table:
     """전망·예정 표현을 supported observed에서 partial로 낮춘다.
 
@@ -88,6 +109,67 @@ def normalize_observed_status(table: Table, segments: dict[str, Segment]) -> Tab
             data["reason"] = (data["reason"] + " | 전망/예정 표현").strip()[:500]
         rows.append(Row(**data))
     return Table(rows=tuple(rows))
+
+
+def normalize_policy_scope(table: Table, segments: dict[str, Segment],
+                            articles: dict[str, str] | None = None) -> Table:
+    """근거에 없는 정책 범위 주장을 낮춘다.
+
+    입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
+    출력: 근거에 범위 표현이 없으면 policy_scope를 unspecified로 바꾸고 supported 행을 partial로 낮춘 Table.
+    범위를 추측하거나 근거를 바꾸지 않는다."""
+    rows = []
+    for row in table.rows:
+        item = segments.get(row.evidence_id) if row.evidence_id else None
+        data = row.model_dump()
+        if (item is not None and row.row_id in SCOPE_ROWS
+                and row.policy_scope in SCOPE_TERMS and not _scope_in(row.policy_scope, item, articles)):
+            data["policy_scope"] = "unspecified"
+            if row.row_id in {"notice", "agreement"} and row.status == "supported":
+                data["status"] = "partial"
+            data["reason"] = (data["reason"].replace("상호관세", "관세")
+                              .replace("상호 관세", "관세") + " | 정책 범위 근거 미확인").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
+def normalize_generic_actors(table: Table, segments: dict[str, Segment],
+                             articles: dict[str, str] | None = None) -> Table:
+    """일반명 분류 발언자를 근거에 있는 더 좁은 표현으로 바꾼다.
+
+    입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
+    출력: '주요 외신' 같은 일반명을 근거의 '외신' 등으로 좁히고, 근거에 표현이 없으면 supported를 partial로 낮춘 Table.
+    발언자를 추측하거나 새로 만들지 않는다."""
+    rows = []
+    for row in table.rows:
+        item = segments.get(row.evidence_id) if row.evidence_id else None
+        data = row.model_dump()
+        actor = row.actor_quote.strip()
+        if item is not None and row.row_id in {"assessment_a", "assessment_b"} and actor in GENERIC_ACTORS:
+            text = item.text + "\n" + item.context
+            replacement = next((term for term in ("외신", "전문가", "관계자")
+                                if term in actor and term in text), "")
+            if replacement:
+                data["actor_quote"] = replacement
+                data["reason"] = (data["reason"].replace(actor, replacement)
+                                  .replace("주요 외신", "외신")).strip()[:500]
+            else:
+                data["actor_quote"] = ""
+                if row.status == "supported":
+                    data["status"] = "partial"
+                data["reason"] = (data["reason"] + " | 발언자 귀속 근거 미확인").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
+def _scope_in(scope: str, segment: Segment, articles: dict[str, str] | None) -> bool:
+    """정책 범위 표현이 근거 원문에 있는지 확인한다.
+
+    입력: scope 정책 범위, segment 근거 구간, articles 호환용(선택).
+    출력: 선택 구간의 text·context에 범위 표현이 있는지 여부.
+    기사 전체가 아니라 red_team이 보는 근거 구간을 기준으로 보수적으로 판정한다."""
+    text = (segment.text + "\n" + segment.context).lower()
+    return any(term.lower() in text for term in SCOPE_TERMS.get(scope, ()))
 
 
 def normalize_required_actors(table: Table, segments: dict[str, Segment],
@@ -158,7 +240,8 @@ def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[
         if row.time_quote and not _quote_in(row.time_quote, item, articles):
             add(row.row_id, "time_quote",
                 "time_not_in_context" if articles is None else "time_not_in_article")
-        if row.row_id in {"notice", "assessment_a", "assessment_b"} and not row.actor_quote:
+        if (row.status == "supported" and row.row_id in {"notice", "assessment_a", "assessment_b"}
+                and not row.actor_quote):
             add(row.row_id, "actor_quote", "actor_required")
         if row.status == "supported" and row.row_id in {"observed", "market"} and not row.time_quote:
             add(row.row_id, "time_quote", "observation_time_required")
@@ -168,7 +251,9 @@ def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[
         if row.row_id == "order" and not re.search(r"서명했|서명한|서명했다", item.text):
             add(row.row_id, "evidence_id", "signature_support_requires_review")
         if row.row_id in {"notice", "agreement", "order", "scheduled", "observed"}:
-            if row.policy_scope != "reciprocal":
+            if row.status == "supported" and row.policy_scope != "reciprocal":
+                add(row.row_id, "policy_scope", "policy_scope_mismatch")
+            elif row.status == "partial" and row.policy_scope not in {"unspecified", "reciprocal"}:
                 add(row.row_id, "policy_scope", "policy_scope_mismatch")
         if row.row_id == "market" and not re.search(r"\d", item.text):
             add(row.row_id, "evidence_id", "market_number_missing")

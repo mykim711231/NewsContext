@@ -11,7 +11,8 @@ from .report_contracts import Issue, SLOTS, Source, Table
 from .report_search import retrieve_candidates, segment_sources
 from .report_validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
-    normalize_observed_status, normalize_required_actors, validate_table,
+    normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
+    normalize_required_actors, normalize_unknown_evidence, validate_table,
 )
 from .review_contracts import ReviewDecision, review_request, review_update, strip_interrupts
 
@@ -28,6 +29,69 @@ class RunState(TypedDict):
     status: str
     coverage: list[str]
     review: dict | None
+
+
+def revise_report_table(generate: Callable[[dict], dict], sources: tuple[Source, ...],
+                        previous: dict, findings: list[str]) -> dict:
+    """검증 지적을 반영해 기존 근거표를 한 번 수정하고 검사한다.
+
+    입력: generate(revision 요청→Table 사전) 함수, sources 원문, previous 이전 run_report 결과,
+        findings 검증 실패·red-team 소견 문자열.
+    출력: state/candidates/evidence/input_hash/limitations 결과 사전.
+    수정 결과도 프로그램 검증·커버리지 게이트를 통과해야 status가 awaiting/needs_review가 된다."""
+    state = previous.get("state") or {}
+    previous_table = state.get("table")
+    if not isinstance(previous_table, dict):
+        raise ValueError("previous table is missing")
+    segments = segment_sources(sources)
+    candidates = retrieve_candidates(segments)
+    selected = {key: segments[key].model_dump() for keys in candidates.values() for key in keys}
+    articles = {source.source_id: source.content for source in sources}
+    template = [dict(row_id=key, status="insufficient", evidence_id=None, actor_quote="",
+                     time_quote="", policy_scope="unspecified", reason="근거 미확인") for key in SLOTS]
+    raw = generate(dict(mode="revise", candidates=candidates, evidence=selected,
+                        previous=previous_table, findings=findings, articles=articles,
+                        row_template=template))
+    attempt = state.get("attempt", 0) + 1
+    error_type = None
+    try:
+        table = Table.model_validate(raw)
+        table = normalize_evidence_ids(table, candidates)
+        table = normalize_unknown_evidence(table, candidates)
+        table = normalize_observed_status(table, segments)
+        table = drop_unverified_optional_quotes(table, segments, articles)
+        table = normalize_required_actors(table, segments, articles)
+        table = normalize_policy_scope(table, segments, articles)
+        table = normalize_generic_actors(table, segments, articles)
+        errors = validate_table(table, segments, candidates, articles)
+        current = table.model_dump(mode="json")
+        coverage = coverage_gaps(table) if not errors else []
+        if errors:
+            status = "blocked"
+        elif coverage:
+            status = "needs_review"
+        else:
+            status = "awaiting_human_review"
+    except (ValidationError, ValueError, TypeError) as exc:
+        if isinstance(exc, ValidationError):
+            codes = ["schema:" + ".".join(str(p) for p in e["loc"]) + ":" + e["type"]
+                     for e in exc.errors()]
+            errors = [Issue(row_id="*", field="rows", code=code) for code in codes]
+        else:
+            errors = [Issue(row_id="*", field="rows", code=str(exc) or "invalid_revision")]
+        current, coverage, status = previous_table, [], "blocked"
+        error_type = type(exc).__name__
+    serialized = [error.model_dump() for error in errors]
+    history = state.get("history", []) + [dict(attempt=attempt, table=current,
+                                               issues=serialized, error_type=error_type)]
+    return dict(state=dict(attempt=attempt, table=current, issues=serialized, history=history,
+                           status=status, coverage=coverage, review=None),
+                candidates=candidates, evidence=selected,
+                input_hash=previous.get("input_hash") or sha256(
+                    "".join(source.model_dump_json() for source in sources).encode()),
+                limitations=previous.get("limitations") or [
+                    "의미 지지는 미검증이며 검사 통과는 승인이 아닙니다.",
+                    "검증 피드백 수정은 프로그램 검증과 LLM 적대 검증을 다시 거쳐야 합니다."])
 
 
 def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], max_attempts: int = 3, *,
@@ -69,9 +133,12 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
                 table = apply_patch(Table.model_validate(previous), raw,
                                     [Issue(**i) for i in state["issues"]])
             table = normalize_evidence_ids(table, candidates)
+            table = normalize_unknown_evidence(table, candidates)
             table = normalize_observed_status(table, segments)
             table = drop_unverified_optional_quotes(table, segments, articles)
             table = normalize_required_actors(table, segments, articles)
+            table = normalize_policy_scope(table, segments, articles)
+            table = normalize_generic_actors(table, segments, articles)
             errors = validate_table(table, segments, candidates, articles)
             current = table.model_dump(mode="json")
         except (ValidationError, ValueError, TypeError) as exc:

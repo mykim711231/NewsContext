@@ -8,12 +8,13 @@ from langgraph.checkpoint.memory import InMemorySaver
 from newscontext.report_contracts import (
     SLOTS, Issue, QuoteRow, Quotes, Row, Selection, SelectionRow, Source, Table,
 )
-from newscontext.report_orchestration import run_report
+from newscontext.report_orchestration import revise_report_table, run_report
 from newscontext.report_render import render_report
 from newscontext.report_search import retrieve_candidates, segment_sources
 from newscontext.report_validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
-    normalize_observed_status, normalize_required_actors, validate_table,
+    normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
+    normalize_required_actors, normalize_unknown_evidence, validate_table,
 )
 from newscontext.run_report import ReportCaller, load_sources, selection_to_table
 
@@ -135,6 +136,46 @@ def test_drop_unverified_optional_quote():
                        actor_quote="없는 인용", policy_scope="reciprocal")
     kept = drop_unverified_optional_quotes(required, segments, articles)
     assert next(r for r in kept.rows if r.row_id == "notice").actor_quote == "없는 인용"
+
+
+def test_policy_scope_and_generic_actor_are_downgraded():
+    """입력: 근거에 없는 범위·일반명 발언자. 출력: 없음. partial/unspecified·근거 표현으로 낮추는지 검증한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="트럼프 대통령은 25% 관세를 통보했다.\n장관은 협상을 긍정 평가했다.\n이날 환율 종가는 1381.2원이다.\n")
+    segments = segment_sources((src,))
+    candidates = retrieve_candidates(segments)
+    notice = next(k for k in candidates["notice"] if "통보" in segments[k].text)
+    assessment = next(k for k in candidates["assessment_a"] if "평가" in segments[k].text)
+    market = next(k for k in candidates["market"] if "환율" in segments[k].text)
+    table = changed(empty_table(), "notice", status="supported", evidence_id=notice,
+                    actor_quote="트럼프 대통령", policy_scope="reciprocal", reason="상호관세 통보")
+    table = changed(table, "assessment_a", status="supported", evidence_id=assessment,
+                    actor_quote="주요 외신", policy_scope="reciprocal", reason="평가 보도")
+    table = changed(table, "market", status="supported", evidence_id=market,
+                    time_quote="이날", policy_scope="automobile", reason="자동차 주가")
+    normalized = normalize_generic_actors(normalize_policy_scope(table, segments), segments)
+    rows = {row.row_id: row for row in normalized.rows}
+    assert rows["notice"].status == "partial" and rows["notice"].policy_scope == "unspecified"
+    assert "상호관세" not in rows["notice"].reason and "정책 범위 근거 미확인" in rows["notice"].reason
+    assert rows["assessment_a"].status == "partial" and rows["assessment_a"].actor_quote == ""
+    assert rows["market"].status == "supported" and rows["market"].policy_scope == "unspecified"
+    assert validate_table(normalized, segments, candidates) == []
+
+
+def test_policy_scope_kept_when_evidence_has_term():
+    """입력: 상호관세 표현이 있는 근거. 출력: 없음. 근거가 있는 범위 주장은 유지되는지 검증한다."""
+    src = Source(source_id="grounded", url="https://example.org/grounded",
+                 content="트럼프 대통령은 상호관세를 통보했다.\n")
+    segments = segment_sources((src,))
+    eid = next(iter(segments))
+    table = changed(empty_table(), "notice", status="supported", evidence_id=eid,
+                    actor_quote="트럼프 대통령", policy_scope="reciprocal", reason="상호관세 통보")
+    candidates = {key: [] for key in SLOTS}
+    candidates["notice"] = [eid]
+    normalized = normalize_policy_scope(table, segments)
+    row = next(r for r in normalized.rows if r.row_id == "notice")
+    assert row.status == "supported" and row.policy_scope == "reciprocal"
+    assert validate_table(normalized, segments, candidates) == []
 
 
 def test_patch_preserves_other_rows_and_fields():
@@ -290,10 +331,14 @@ def test_historical_dates_are_not_fabricated():
 def test_third_attempt_budget_is_enforced_even_while_improving():
     """입력: 단계적으로 개선하는 응답. 출력: 없음. 개선 중에도 3회 상한을 지키는지 검증한다."""
     _, candidates = evidence()
-    table = empty_table()
-    for slot in ("scheduled", "observed", "market"):
-        table = changed(table, slot, status="partial", evidence_id="made-up",
-                        policy_scope="reciprocal")
+    table = changed(empty_table(), "assessment_a", status="partial",
+                    evidence_id=candidates["assessment_a"][0], actor_quote="장관")
+    table = changed(table, "assessment_b", status="partial",
+                    evidence_id=candidates["assessment_b"][0], actor_quote="장관")
+    table = changed(table, "scheduled", status="partial",
+                    evidence_id=candidates["scheduled"][0], policy_scope="automobile")
+    table = changed(table, "observed", status="partial",
+                    evidence_id=candidates["observed"][0], policy_scope="automobile")
     requests = []
     def generate(request):
         """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
@@ -301,10 +346,10 @@ def test_third_attempt_budget_is_enforced_even_while_improving():
         if len(requests) == 1:
             return table.model_dump()
         if len(requests) == 2:
-            return {"changes": [{"row_id": "scheduled", "updates": {
-                "evidence_id": candidates["scheduled"][0]}}]}
-        return {"changes": [{"row_id": "observed", "updates": {
-            "evidence_id": candidates["observed"][0]}}]}
+            return {"changes": [{"row_id": "assessment_b", "updates": {
+                "status": "insufficient", "evidence_id": None, "actor_quote": "",
+                "time_quote": "", "reason": "자료 부족"}}]}
+        return {"changes": [{"row_id": "scheduled", "updates": {"policy_scope": "reciprocal"}}]}
     result = run_report(generate, SOURCES, max_attempts=3)
     assert len(requests) == 3
     assert result["state"]["status"] == "blocked"
@@ -511,3 +556,32 @@ def test_normalize_required_actors_clears_invalid_actor():
     assert row.status == "insufficient"
     assert row.evidence_id is None and row.actor_quote == ""
     assert "발언자 인용 미확인" in row.reason
+
+
+def test_revise_report_table_applies_findings():
+    """입력: 검증 findings와 이전 표. 출력: 없음. revise 모드와 재검증 상태를 확인한다."""
+    previous = {"state": {"attempt": 1, "table": covered_table().model_dump(), "issues": [],
+                          "history": [], "status": "awaiting_human_review", "coverage": []},
+                "limitations": [], "input_hash": "x"}
+    seen = []
+    def generate(request):
+        """수정 요청을 확인한다. 입력: request. 출력: 충족 근거표."""
+        seen.append(request["mode"])
+        assert request["findings"] == ["modality: FAIL"]
+        return covered_table().model_dump()
+    result = revise_report_table(generate, SOURCES, previous, ["modality: FAIL"])
+    assert seen == ["revise"]
+    assert result["state"]["status"] == "awaiting_human_review"
+    assert result["state"]["attempt"] == 2
+
+
+def test_normalize_unknown_evidence_lowers_row():
+    """입력: 같은 행 후보 밖 evidence ID. 출력: 없음. insufficient로 낮추는지 검증한다."""
+    segments, candidates = evidence()
+    table = changed(empty_table(), "assessment_b", status="supported",
+                    evidence_id="made-up", actor_quote="장관")
+    fixed = normalize_unknown_evidence(table, candidates)
+    row = next(item for item in fixed.rows if item.row_id == "assessment_b")
+    assert row.status == "insufficient"
+    assert row.evidence_id is None and row.actor_quote == ""
+    assert "근거 후보 밖" in row.reason

@@ -16,14 +16,14 @@ from .checkpointing import checkpoint_exists, open_checkpointer
 from .contracts import sha256
 from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from .prompts import (
-    REPORT_QUOTES_SYSTEM, REPORT_SELECT_SYSTEM, REPORT_SYSTEM as SYSTEM,
+    REPORT_QUOTES_SYSTEM, REPORT_REVISE_SYSTEM, REPORT_SELECT_SYSTEM, REPORT_SYSTEM as SYSTEM,
     REPORT_USER_RULES, json_block, render_user_prompt,
 )
 from .report_contracts import Patch, Quotes, Row, SLOTS, Selection, Source, Table
-from .report_orchestration import run_report
+from .report_orchestration import revise_report_table, run_report
 from .report_render import render_report
 from .review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
-from .verification_gate import live_status, verification_metadata, verify_result
+from .verification_gate import live_status, verification_feedback, verify_result
 
 
 # 이 실험(관세 회고) 전용 규칙. 다른 도메인은 이 상수를 교체한다.
@@ -113,6 +113,24 @@ class ReportCaller:
         출력: extract는 2단계 Table 사전, patch는 파싱한 JSON. 예산 초과는 ValueError다."""
         if request.get("mode") == "extract":
             return self._two_stage(request)
+        if request.get("mode") == "revise":
+            template = [dict(row_id=key, status="insufficient", evidence_id=None, actor_quote="",
+                             time_quote="", policy_scope="unspecified", reason="근거 미확인")
+                        for key in SLOTS]
+            sections = [
+                ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
+                ("후보 근거", "evidence", json_block(compact_evidence(request.get("evidence")))),
+                ("이전 결과", "previous", json_block(request.get("previous"))),
+                ("검증 지적", "verification", json_block(request.get("findings") or [])),
+                ("질문", "question", self.question),
+                ("작업", "task", "검증 지적과 관련된 행만 최소 수정하고 다른 행·필드는 유지한다. "
+                                 "근거가 없으면 insufficient로 둔다."),
+                ("추출 규칙", "rules", REPORT_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
+                ("출력 스키마", "output_schema", json_block(Table.model_json_schema())),
+                ("행 템플릿", "row_template", json_block(template)),
+            ]
+            return self._send("revise", REPORT_REVISE_SYSTEM,
+                              render_user_prompt("검증 피드백 수정 요청", sections), Table)
         sections = [
             ("항목과 후보", "candidates", json_block({"candidates": request.get("candidates")})),
             ("후보 근거 원문", "evidence", json_block(compact_evidence(request.get("evidence")))),
@@ -243,8 +261,8 @@ def main():
     """CLI 인자로 원문·모델을 준비하고 실험 산출물을 저장하거나 검토를 재개한다.
 
     입력: 명령행의 input/--question/--env-file 및 선택 --expected-hash/--max-attempts·--checkpoint·
-        --thread-id·--verification off|shadow|live/--shadow-gate, 또는 --resume 실행 폴더/
-        --decision/--reviewer/--review-note, 필수 --live.
+        --thread-id·--verification off|shadow|live/--shadow-gate, --verification-attempts,
+        또는 --resume 실행 폴더/--decision/--reviewer/--review-note, 필수 --live.
     출력: 반환값 없음; data/report-runs 또는 기존 실행 폴더에 파일 저장 후 경로·상태 출력.
     기본 shadow는 LLM 적대 검증 기록을 남기고, --verification off + postgres일 때만 사람 검토 interrupt를 쓴다.
     검토 대기·승인·거절·보류가 아니면 종료 코드 1이며 자동 승인·DB 쓰기는 하지 않는다."""
@@ -264,6 +282,10 @@ def main():
     parser.add_argument("--verification", choices=["off", "shadow", "live"], default=None,
                         help="off: legacy human review, shadow: log only (default), live: requires gate")
     parser.add_argument("--shadow-gate", type=Path, help="Passing ShadowMeasurement JSON for live")
+    parser.add_argument("--verification-attempts", type=int, choices=range(1, 4), default=1,
+                        help="Verification/feedback rounds (default 1)")
+    parser.add_argument("--verifier-config", type=Path, default=Path("configs/verifier-roles.json"),
+                        help="Role-specific verifier provider/model JSON")
     args = parser.parse_args()
     if args.resume:
         if args.verification not in (None, "off"):
@@ -331,26 +353,96 @@ def main():
             result = run_report(caller, sources, args.max_attempts, checkpointer=saver,
                                 thread_id=thread_id,
                                 review=args.verification == "off" and args.checkpoint == "postgres")
-        if (args.verification != "off" and result["state"].get("table")
-                and result["state"]["status"] in {"awaiting_human_review", "needs_review"}):
-            try:
-                verification, verifier = verify_result(
-                    "report", result, mode=args.verification, output_dir=output, settings=settings,
-                    run_id=thread_id, created_at=datetime.now(UTC).isoformat(),
-                    shadow_gate=args.shadow_gate)
-            except Exception as exc:
-                record.update(verification_error=type(exc).__name__)
-                if args.verification == "live":
-                    result["state"]["status"] = "blocked"
-            else:
-                record.update(verification_metadata(verification, verifier, args.verification))
+        if args.verification != "off":
+            verification_history = []
+            verification_calls = 0
+            verification_reserved = 0
+            revision_calls = 0
+            revision_reserved = 0
+            last_verification = None
+            for index in range(args.verification_attempts):
+                state = result["state"]
+                if (not state.get("table")
+                        or state["status"] not in {"awaiting_human_review", "needs_review"}):
+                    break
+                vdir = output / f"verification-{index + 1}"
+                vdir.mkdir(exist_ok=True)
+                try:
+                    verification, verifier = verify_result(
+                        "report", result, mode=args.verification, output_dir=vdir,
+                        settings=settings, run_id=thread_id,
+                        created_at=datetime.now(UTC).isoformat(), shadow_gate=args.shadow_gate,
+                        values=values, verifier_config=args.verifier_config)
+                except Exception as exc:
+                    record.update(verification_error=type(exc).__name__)
+                    if args.verification == "live":
+                        result["state"]["status"] = "blocked"
+                    break
+                last_verification = verification
+                verification_history.append({
+                    "round": index + 1, "verification_id": verification.verification_id,
+                    "final_decision": verification.final_decision,
+                    "activation_allowed": verification.activation_allowed,
+                    "mode": args.verification, "calls": len(verifier.journal),
+                    "reserved": verifier.reserved})
+                verification_calls += len(verifier.journal)
+                verification_reserved += verifier.reserved
                 result["state"]["verification"] = {
                     "verification_id": verification.verification_id,
                     "final_decision": verification.final_decision,
                     "activation_allowed": verification.activation_allowed,
                     "mode": args.verification}
-                if args.verification == "live":
-                    result["state"]["status"] = live_status(verification)
+                if (args.verification == "live" and verification.final_decision == "verified"
+                        and verification.activation_allowed):
+                    result["state"]["status"] = "verified"
+                    break
+                if verification.final_decision != "needs_revision":
+                    break
+                if index + 1 >= args.verification_attempts:
+                    break
+                findings = verification_feedback(verification)
+                if not findings:
+                    break
+                revision_dir = output / f"revision-{index + 1}"
+                revision_dir.mkdir(exist_ok=True)
+                revision_caller = ReportCaller(
+                    make_chat_model(settings, max_output_tokens=3500), revision_dir, args.question,
+                    max_calls=1, token_budget=150_000, structured=structured,
+                    structured_method="function_calling" if settings.provider == "openai" else None)
+                try:
+                    revision = revise_report_table(revision_caller, sources, result, findings)
+                except Exception as exc:
+                    record.setdefault("revision_history", []).append({
+                        "round": index + 1, "status": "error",
+                        "error_type": type(exc).__name__,
+                        "calls": len(revision_caller.journal),
+                        "reserved": revision_caller.reserved})
+                    break
+                revision_calls += len(revision_caller.journal)
+                revision_reserved += revision_caller.reserved
+                record.setdefault("revision_history", []).append({
+                    "round": index + 1, "status": revision["state"]["status"],
+                    "attempt": revision["state"].get("attempt"),
+                    "issues": revision["state"].get("issues", []),
+                    "calls": len(revision_caller.journal),
+                    "reserved": revision_caller.reserved})
+                # 프로그램·커버리지 회귀 수정은 폐기하고 직전 검증 후보를 유지한다.
+                if revision["state"]["status"] != "awaiting_human_review":
+                    break
+                result = revision
+            if (args.verification == "live" and last_verification is not None
+                    and result["state"].get("status") == "awaiting_human_review"):
+                result["state"]["status"] = live_status(last_verification)
+            record.update(verification_history=verification_history,
+                          verification_calls=verification_calls,
+                          verification_reserved_text_token_upper_bound=verification_reserved,
+                          revision_calls=revision_calls,
+                          revision_reserved_text_token_upper_bound=revision_reserved)
+            if last_verification is not None:
+                record.update(verification_id=last_verification.verification_id,
+                              verification_decision=last_verification.final_decision,
+                              verification_activation_allowed=last_verification.activation_allowed,
+                              verification_mode=args.verification)
         (output / "result.private.json").write_text(json.dumps(result, ensure_ascii=False, indent=2),
                                                     encoding="utf-8")
         (output / "report.private.md").write_text(render_report(result, sources), encoding="utf-8")

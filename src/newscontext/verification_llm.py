@@ -23,6 +23,7 @@ class RoleCallers:
                  structured: bool = False, structured_method: str | None = None,
                  self_check: bool = True, max_calls: int | None = None,
                  token_budget: int = 200_000, output_tokens: int = 1200,
+                 journal_name: str = "verification-calls.json",
                  seconds: int = 180, clock=time.monotonic):
         """검증 호출 환경과 예산을 준비한다.
 
@@ -37,6 +38,7 @@ class RoleCallers:
         self.self_check = self_check
         self.max_calls = max_calls if max_calls is not None else len(self.roles)
         self.token_budget, self.output_tokens = token_budget, output_tokens
+        self.journal_name = journal_name
         self.clock, self.deadline = clock, clock() + seconds
         self.journal, self.reserved = [], 0
 
@@ -77,14 +79,25 @@ class RoleCallers:
                 draft = RoleDraft.model_validate(parsed if isinstance(parsed, dict) else {})
             else:
                 draft = RoleDraft.model_validate(self._parse_text(text))
-            # red_team은 담당 검사가 없다. 모델이 checks를 반환해도 소견만 사용한다.
-            checks = [] if role == "red_team" else [check.model_dump() for check in draft.checks]
-            return {"model_id": self.model_id, "prompt_hash": prompt_hash,
-                    "blind_context": True, "self_check": self.self_check,
-                    "checks": checks,
-                    "findings": list(draft.findings)}
+            return self._report(role, draft, prompt_hash)
         except Exception as exc:
-            entry.update(status="failed_or_unknown", error_type=type(exc).__name__)
+            entry.update(status="structured_failed", error_type=type(exc).__name__)
+            # 공급자 구조화 출력 스키마가 거부되면 같은 프롬프트를 JSON 텍스트로 1회 재시도한다.
+            if use_schema is not None:
+                try:
+                    self.reserved += len((system + body).encode()) + self.output_tokens
+                    with tracing_context(enabled=False):
+                        fallback_text, _, fallback_error, fallback_usage = invoke_model(
+                            self.model, [SystemMessage(system), HumanMessage(body)], None, None)
+                    entry.update(status="received", structured_fallback=True,
+                                 fallback_reservation=len((system + body).encode()) + self.output_tokens,
+                                 seconds=round(self.clock() - started, 3), usage=fallback_usage)
+                    if fallback_error is None:
+                        draft = RoleDraft.model_validate(self._parse_text(fallback_text))
+                        return self._report(role, draft, prompt_hash)
+                    entry["parse_status"] = "invalid_json"
+                except Exception as fallback_exc:
+                    entry["fallback_error_type"] = type(fallback_exc).__name__
             return self._failure(role, assigned, prompt_hash, f"verifier error: {type(exc).__name__}")
         finally:
             self.save()
@@ -107,6 +120,14 @@ class RoleCallers:
             '"evidence":"...","reason":"..."}],"findings":["..."]} JSON 하나만 반환한다.',
         ])
 
+    def _report(self, role: str, draft: RoleDraft, prompt_hash: str) -> dict:
+        """검증 초안을 RoleReport 필드 사전으로 만든다. 입력: role·draft·prompt_hash. 출력: 보고 사전."""
+        # red_team은 담당 검사가 없다. 모델이 checks를 반환해도 소견만 사용한다.
+        checks = [] if role == "red_team" else [check.model_dump() for check in draft.checks]
+        return {"model_id": self.model_id, "prompt_hash": prompt_hash,
+                "blind_context": True, "self_check": self.self_check,
+                "checks": checks, "findings": list(draft.findings)}
+
     @staticmethod
     def _parse_text(text: str) -> dict:
         """비구조화 응답에서 JSON 객체를 파싱한다. 입력: text. 출력: 사전(실패는 빈 사전)."""
@@ -128,6 +149,6 @@ class RoleCallers:
                 "findings": [reason] if role == "red_team" else []}
 
     def save(self):
-        """검증 호출 이력을 저장한다. 입력: 없음(self 상태). 출력: 없음(verification-calls.json 갱신)."""
-        (self.output / "verification-calls.json").write_text(
+        """검증 호출 이력을 저장한다. 입력: 없음(self 상태). 출력: 없음(저널 파일 갱신)."""
+        (self.output / self.journal_name).write_text(
             json.dumps(self.journal, ensure_ascii=False, indent=2), encoding="utf-8")

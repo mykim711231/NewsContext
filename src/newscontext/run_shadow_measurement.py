@@ -44,6 +44,7 @@ def main():
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--verifier-config", type=Path, default=Path("configs/verifier-roles.json"))
     args = parser.parse_args()
     if not args.live:
         parser.error("--live is required; no calls were made")
@@ -80,7 +81,7 @@ def main():
         record, callers = verify_result(
             spec["target_kind"], result, mode="shadow", output_dir=case_dir,
             settings=settings, run_id=case.case_id, created_at=created_at,
-            articles=articles)
+            articles=articles, values=values, verifier_config=args.verifier_config)
         calls.append(len(callers.journal))
         reserved += callers.reserved
         return record

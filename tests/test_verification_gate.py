@@ -8,7 +8,8 @@ from newscontext.verification_contracts import (
     ShadowCaseResult, ShadowMeasurement,
 )
 from newscontext.verification_gate import (
-    RUBRIC_VERSION, blind_ontology_target, blind_report_target, load_shadow_gate, run_gate,
+    RUBRIC_VERSION, blind_ontology_target, blind_report_target, build_report_evidence,
+    load_shadow_gate, run_gate,
 )
 from newscontext.verification_llm import RoleCallers
 
@@ -159,3 +160,14 @@ def test_red_team_checks_are_discarded(tmp_path):
     report = callers("red_team", {"target": {}, "evidence": {}})
     assert report["checks"] == []
     assert report["findings"] == ["범위 밖 후보"]
+
+
+def test_build_report_evidence_includes_program_and_limitations():
+    """입력: 프로그램 검사·한계가 있는 결과. 출력: 없음. 검증 근거에 포함되는지 확인한다."""
+    result = {"state": {"issues": [], "coverage": ["coverage:1"]},
+              "evidence": {"e1": {"text": "근거"}},
+              "limitations": ["알려진 한계"]}
+    evidence = build_report_evidence(result)
+    assert evidence["program"]["coverage"] == ["coverage:1"]
+    assert evidence["limitations"] == ["알려진 한계"]
+    assert evidence["segments"] == {"e1": {"text": "근거"}}

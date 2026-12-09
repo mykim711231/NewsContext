@@ -1,11 +1,15 @@
 """CLI 적대 검증 게이트: 블라인드 대상·근거, 섀도 게이트 확인, 기록 저장 연결."""
 import copy
 import json
+from collections.abc import Mapping
 from pathlib import Path
+from types import SimpleNamespace
 
-from .llm import make_chat_model, supports_structured_output
+from .llm import PROVIDERS, make_chat_model, settings_from, supports_structured_output
 from .ontology_pilot import article_excerpts
-from .verification_contracts import ShadowMeasurement, TargetKind, VerificationMode, VerificationRecord
+from .verification_contracts import (
+    ROLE_CHECKS, ShadowMeasurement, TargetKind, VerificationMode, VerificationRecord,
+)
 from .verification_llm import RoleCallers
 from .verification_runtime import (
     ontology_target, report_target, run_verification, write_verification_record,
@@ -66,7 +70,8 @@ def build_report_evidence(result: dict, evidence_ids: set[str] | None = None) ->
     segments = {key: value for key, value in selected.items() if not wanted or key in wanted}
     return {"segments": segments,
             "program": {"issues": state.get("issues", []),
-                        "coverage": state.get("coverage", [])}}
+                        "coverage": state.get("coverage", [])},
+            "limitations": result.get("limitations", [])}
 
 
 def load_shadow_gate(path: Path, rubric_version: str = RUBRIC_VERSION) -> ShadowMeasurement:
@@ -109,13 +114,16 @@ def run_gate(target_kind: TargetKind, target: dict, evidence: dict, *,
 def verify_result(target_kind: TargetKind, result: dict, *, mode: VerificationMode,
                   output_dir: Path, settings, run_id: str, created_at: str,
                   articles: dict[str, dict] | None = None,
-                  shadow_gate: Path | None = None) -> tuple[VerificationRecord, RoleCallers]:
-    """CLI 결과에서 블라인드 대상을 만들어 게이트를 실행한다.
+                  shadow_gate: Path | None = None,
+                  values: Mapping[str, str | None] | None = None,
+                  verifier_config: Path | None = None) -> tuple[VerificationRecord, object]:
+    """CLI 결과에서 블라인드 대상을 만들어 역할별 모델로 게이트를 실행한다.
 
-    입력: target_kind, result 실행 결과, mode, output_dir, settings 모델 설정, run_id,
-        created_at, articles 온톨로지 원문(선택), shadow_gate live용 섀도 측정 파일.
-    출력: (VerificationRecord, RoleCallers). 대상이 비면 ValueError다.
-    같은 모델을 검증자로 쓰므로 RoleReport.self_check=True로 기록된다."""
+    입력: target_kind, result 실행 결과, mode, output_dir, settings 생성 모델 설정, run_id,
+        created_at, articles 온톨로지 원문(선택), shadow_gate live용 섀도 측정 파일,
+        values 공급자 키가 있는 환경값, verifier_config 역할별 provider/model JSON.
+    출력: (VerificationRecord, 사용량 요약). 대상이 비면 ValueError다.
+    verifier_config가 없거나 같은 모델이면 self_check=True로 기록한다."""
     if target_kind == "ontology":
         target = blind_ontology_target(ontology_target(result))
         excerpt_ids = {example.get("excerpt_id")
@@ -127,23 +135,55 @@ def verify_result(target_kind: TargetKind, result: dict, *, mode: VerificationMo
         evidence_ids = {row.get("evidence_id") for row in target.get("rows", [])
                         if row.get("evidence_id")}
         evidence = build_report_evidence(result, evidence_ids)
-    callers = RoleCallers(make_chat_model(settings, max_output_tokens=1200),
-                          model_id=settings.model, target_kind=target_kind, output=output_dir,
-                          structured=supports_structured_output(settings),
-                          structured_method="function_calling" if settings.provider == "openai" else None,
-                          self_check=True)
-    role_callers = {role: callers for role in callers.roles}
+    config = {}
+    if verifier_config is not None and verifier_config.exists():
+        config = json.loads(verifier_config.read_text(encoding="utf-8"))
+    role_specs = config.get("roles", {})
+    default_spec = config.get("default", {})
+    models, callers, role_callers = {}, [], {}
+    for role in ROLE_CHECKS[target_kind]:
+        spec = role_specs.get(role, default_spec)
+        provider = spec.get("provider") or settings.provider
+        model_name = spec.get("model")
+        if not model_name and provider == settings.provider:
+            model_name = settings.model
+        if not model_name and values:
+            model_name = values.get(PROVIDERS[provider][0])
+        if not model_name:
+            raise ValueError(f"{PROVIDERS[provider][0]} is required for verifier")
+        if provider == settings.provider and model_name == settings.model:
+            vsettings = settings
+        else:
+            if values is None:
+                raise ValueError("verifier config requires environment values")
+            vsettings = settings_from({**values, "LLM_PROVIDER": provider,
+                                       PROVIDERS[provider][0]: model_name})
+        key = (provider, model_name, getattr(vsettings, "base_url", None))
+        if key not in models:
+            models[key] = make_chat_model(vsettings, max_output_tokens=1200)
+        caller = RoleCallers(
+            models[key], model_id=vsettings.model, target_kind=target_kind, output=output_dir,
+            structured=supports_structured_output(vsettings),
+            structured_method="function_calling" if provider == "openai" else None,
+            self_check=(provider == settings.provider and model_name == settings.model),
+            max_calls=1, journal_name=f"verification-calls-{role}.json")
+        callers.append(caller)
+        role_callers[role] = caller
     record = run_gate(target_kind, target, evidence, mode=mode, role_callers=role_callers,
                       output_dir=output_dir, run_id=run_id, created_at=created_at,
                       shadow_gate=shadow_gate)
-    return record, callers
+    usage = SimpleNamespace(
+        journal=[entry for caller in callers for entry in caller.journal],
+        reserved=sum(caller.reserved for caller in callers))
+    return record, usage
 
 
-def verification_metadata(record: VerificationRecord, callers: RoleCallers,
+def verification_metadata(record: VerificationRecord, callers,
                           mode: VerificationMode) -> dict:
     """run.json에 넣을 검증 요약을 만든다.
 
-    입력: record 판정, callers 호출자, mode shadow/live. 출력: ID·판정·활성·호출 수 사전."""
+    입력: record 판정, callers journal·reserved가 있는 사용량 객체, mode shadow/live.
+    출력: ID·판정·활성·호출 수 사전."""
     return {"verification_mode": mode, "verification_id": record.verification_id,
             "verification_decision": record.final_decision,
             "verification_activation_allowed": record.activation_allowed,

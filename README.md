@@ -730,7 +730,7 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
-결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지는 `--verification-attempts N`으로 검증 findings를 다음 제안에 피드백해 재검증합니다(기본 1). 보고서 피드백 루프는 아직 미구현입니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
+결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지·보고서 모두 `--verification-attempts N`으로 검증 findings를 다음 수정에 피드백해 재검증합니다(기본 1). 보고서는 `revision-*` 폴더에 수정 호출을 따로 기록합니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
 
 ### 2026-12-07 온톨로지 제안 워크플로 첫 실행
 

@@ -1,0 +1,8 @@
+{
+  "note": "openai/gpt-4o 검증자. 생성 모델과 같으면 self_check=true로 기록된다. 역할별 다른 모델을 쓰려면 roles에 provider/model을 추가한다.",
+  "default": {
+    "provider": "openai",
+    "model": "gpt-4o"
+  },
+  "roles": {}
+}
