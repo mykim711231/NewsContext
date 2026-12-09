@@ -340,8 +340,11 @@ def main():
                   code_hashes=code_hashes, verification_mode=args.verification,
                   human_approval="pending" if args.verification == "off" else "not_required",
                   historical_replay_verified=False, automatic_approval=False)
-    caller = ReportCaller(make_chat_model(settings, max_output_tokens=3500), output, args.question,
-                          max_calls=args.max_attempts + 1, structured=structured,
+    generation_tokens = 8000 if settings.provider == "nvidia" else 3500
+    caller = ReportCaller(make_chat_model(settings, max_output_tokens=generation_tokens), output,
+                          args.question, max_calls=args.max_attempts + 1, structured=structured,
+                          output_tokens=generation_tokens,
+                          seconds=600 if settings.provider == "nvidia" else 180,
                           structured_method="function_calling" if settings.provider == "openai" else None)
     try:
         # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
@@ -406,8 +409,10 @@ def main():
                 revision_dir = output / f"revision-{index + 1}"
                 revision_dir.mkdir(exist_ok=True)
                 revision_caller = ReportCaller(
-                    make_chat_model(settings, max_output_tokens=3500), revision_dir, args.question,
-                    max_calls=1, token_budget=150_000, structured=structured,
+                    make_chat_model(settings, max_output_tokens=generation_tokens), revision_dir,
+                    args.question, max_calls=1, token_budget=150_000, structured=structured,
+                    output_tokens=generation_tokens,
+                    seconds=600 if settings.provider == "nvidia" else 180,
                     structured_method="function_calling" if settings.provider == "openai" else None)
                 try:
                     revision = revise_report_table(revision_caller, sources, result, findings)

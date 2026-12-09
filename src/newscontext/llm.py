@@ -79,7 +79,7 @@ def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096):
     common = {"model": settings.model, "temperature": 0, "max_retries": 0}
     if settings.provider in ("openai", "deepseek", "nvidia"):
         from langchain_openai import ChatOpenAI
-        timeout = max(settings.timeout, 300) if settings.provider == "nvidia" else settings.timeout
+        timeout = max(settings.timeout, 600) if settings.provider == "nvidia" else settings.timeout
         return ChatOpenAI(**common, api_key=settings.api_key, base_url=settings.base_url,
                           timeout=timeout, max_tokens=max_output_tokens)
     if settings.provider == "anthropic":

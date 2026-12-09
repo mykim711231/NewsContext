@@ -26,10 +26,12 @@ REPORT_SYSTEM = """# 역할
 REPORT_USER_RULES = """- 평가는 발언자별로 나누고, 시장 반응은 거래일·수치가 있는 보도만 쓴다.
 - observed는 실제 시행·발효가 발생했다는 보도만 supported로 두고, 예정·전망·우려·조건부 표현은 partial/insufficient로 둔다.
 - order는 서명·행정명령이 확인된 후보만 쓰고, 유예·발표만 있으면 insufficient로 둔다.
-- assessment_a·assessment_b는 서로 다른 발언자·평가가 원문에 있을 때만 쓰고, 없으면 insufficient로 둔다.
+- assessment_a·assessment_b는 후보에 서로 다른 발언자·평가가 있으면 둘 다 supported로 고른다. 같은 evidence를 두 행에 쓰지 않는다.
+- assessment_a·assessment_b의 actor_quote는 한 행에 한 발언자만 쓴다. 여러 발언자를 쉼표로 합치지 않는다.
 - partial은 근거가 일부만 지지할 때만 쓰고, 근거가 없으면 insufficient로 둔다.
 - supported 행은 evidence 문구가 그 행의 정책 범위·귀속·시점을 직접 지지할 때만 쓴다. 범위 표현이나 발언자 귀속이 evidence에 없으면 partial/insufficient로 둔다.
 - reason에 evidence에 없는 평가·귀속을 쓰지 않는다.
+- actor_quote·time_quote는 한 행에 하나의 연속 원문만 쓰고, 쉼표로 여러 발언자·시점을 합치지 않는다.
 - actor_quote·time_quote는 같은 기사 본문에서 찾고, 다른 기사·추측은 쓰지 않는다."""
 
 ONTOLOGY_SYSTEM = """# 역할
@@ -59,6 +61,7 @@ REPORT_SELECT_SYSTEM = """# 역할
 - 날짜를 만들지 않는다. 예정과 실제 시행(observed)을 구분한다.
 - observed는 실제 시행·발효가 발생했다는 과거 표현만 supported로 둔다. 예정·전망·우려·조건부 표현은 partial/insufficient다.
 - 근거가 있으나 날짜·조건이 부족하면 partial, 근거가 없으면 insufficient.
+- assessment_a·assessment_b는 같은 후보 목록을 쓰지만 서로 다른 evidence_id를 고른다. 후보에 서로 다른 발언자·평가가 있으면 둘 다 supported로 둔다.
 - 인과효과·인지율·승인을 단정하지 않는다.
 
 # 출력
@@ -74,7 +77,7 @@ REPORT_REVISE_SYSTEM = """# 역할
 - 검증 지적과 관련된 행·필드만 최소로 고친다. 지적에 없는 행의 status·evidence_id·policy_scope는 바꾸지 않는다.
 - supported를 유지하려면 evidence가 행의 범위·귀속·시점을 직접 지지해야 한다. 아니면 partial/insufficient로 낮춘다.
 - 날짜·인용을 만들지 않는다. 예정과 실제 시행을 구분한다.
-- actor_quote·time_quote는 같은 기사 본문의 연속 원문만 쓴다.
+- actor_quote·time_quote는 같은 기사 본문의 연속 원문만 쓰고, 한 행에는 하나만 쓴다.
 
 # 출력
 row_template의 여덟 행을 채운 Table JSON 하나만 반환한다.
@@ -85,6 +88,7 @@ REPORT_QUOTES_SYSTEM = """# 역할
 
 # 규칙
 - actor_quote·time_quote는 같은 기사 본문의 연속 원문만 쓴다. 없으면 빈 문자열.
+- 한 행에는 발언자 하나·시점 하나만 쓴다. 쉼표로 여러 값을 합치지 않는다.
 - observed·market이 supported이면 time_quote를 같은 기사에서 찾는다. 예정 시점은 실제 시행 시점으로 쓰지 않는다.
 - 선택 구간 context를 우선 확인하고, 없으면 같은 기사 본문에서 찾는다.
 - 다른 기사, 추측한 날짜·이름을 쓰지 않는다.

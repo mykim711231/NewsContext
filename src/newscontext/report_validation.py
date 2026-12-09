@@ -11,7 +11,7 @@ SCOPE_TERMS = {
     "reciprocal": ("상호관세", "상호 관세", "reciprocal"),
     "automobile": ("자동차 관세", "자동차 부품", "자동차 산업", "automobile tariff", "auto tariff"),
 }
-SCOPE_ROWS = {"notice", "agreement", "market"}
+SCOPE_ROWS = {"notice", "agreement", "observed", "market"}
 GENERIC_ACTORS = {"주요 외신", "주요외신", "복수 외신", "외신", "전문가", "관계자"}
 
 # 파일럿 최소 커버리지. 첫 표본 결과를 보고 조정하며, 충족 전에는 승인 경로로 보내지 않는다.
@@ -144,6 +144,7 @@ def normalize_policy_scope(table: Table, segments: dict[str, Segment],
         item = segments.get(row.evidence_id) if row.evidence_id else None
         data = row.model_dump()
         if (item is not None and row.row_id in SCOPE_ROWS
+                and (row.status != "supported" or row.row_id in {"notice", "agreement", "market"})
                 and row.policy_scope in SCOPE_TERMS and not _scope_in(row.policy_scope, item, articles)):
             data["policy_scope"] = "unspecified"
             if row.row_id in {"notice", "agreement"} and row.status == "supported":
@@ -195,21 +196,67 @@ def _scope_in(scope: str, segment: Segment, articles: dict[str, str] | None) -> 
 
 def normalize_required_actors(table: Table, segments: dict[str, Segment],
                               articles: dict[str, str] | None = None) -> Table:
-    """원문에 없는 필수 발언자 인용을 insufficient로 낮춘다.
+    """원문에 없는 필수 발언자 인용을 근거에 있는 단일 발언자로 보정하거나 낮춘다.
 
     입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
-    출력: 필수 actor가 원문과 다르면 인용·근거를 비우고 insufficient로 낮춘 Table.
+    출력: 쉼표로 합쳐진 여러 발언자 중 원문과 일치하는 하나만 남긴 Table. 없으면 insufficient.
     발언자를 추측하거나 다른 기사로 바꾸지 않는다."""
     rows = []
     for row in table.rows:
         data = row.model_dump()
         item = segments.get(row.evidence_id)
-        if (row.row_id in REQUIRED_ACTOR and row.actor_quote and item
-                and not _quote_in(row.actor_quote, item, articles)):
-            data.update(status="insufficient", evidence_id=None, actor_quote="", time_quote="",
-                        reason=(data["reason"] + " | 발언자 인용 미확인").strip()[:500])
+        if row.row_id in REQUIRED_ACTOR and row.actor_quote and item:
+            matched = _first_quote_in(row.actor_quote, item, articles, segment_only=True)
+            if matched:
+                if matched != row.actor_quote:
+                    data["actor_quote"] = matched
+                    data["reason"] = (data["reason"] + " | 발언자 인용 단일화").strip()[:500]
+            else:
+                data.update(status="insufficient", evidence_id=None, actor_quote="", time_quote="",
+                            reason=(data["reason"] + " | 발언자 인용 미확인").strip()[:500])
         rows.append(Row(**data))
     return Table(rows=tuple(rows))
+
+
+def normalize_required_times(table: Table, segments: dict[str, Segment],
+                             articles: dict[str, str] | None = None) -> Table:
+    """원문에 없는 필수 시점 인용을 근거에 있는 단일 시점으로 보정하거나 낮춘다.
+
+    입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
+    출력: supported observed/market의 여러 시점 중 원문과 일치하는 하나만 남긴 Table.
+    일치하는 시점이 없으면 partial로 낮춘다."""
+    rows = []
+    for row in table.rows:
+        data = row.model_dump()
+        item = segments.get(row.evidence_id)
+        if (item and row.row_id in REQUIRED_TIME and row.status == "supported" and row.time_quote):
+            matched = _first_quote_in(row.time_quote, item, articles, segment_only=True)
+            if matched:
+                if matched != row.time_quote:
+                    data["time_quote"] = matched
+                    data["reason"] = (data["reason"] + " | 관측 시점 단일화").strip()[:500]
+            else:
+                data.update(status="partial", time_quote="",
+                            reason=(data["reason"] + " | 관측 시점 인용 미확인").strip()[:500])
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
+def _first_quote_in(quote: str, segment: Segment, articles: dict[str, str] | None,
+                    *, segment_only: bool = False) -> str:
+    """쉼표로 합쳐진 인용에서 근거에 존재하는 가장 긴 연속 문자열을 고른다.
+
+    입력: quote 모델 인용, segment 근거 구간, articles source_id→본문(선택),
+        segment_only가 참이면 선택 구간 text만 검사한다.
+    출력: 원문에 있는 전체 또는 분리된 인용 하나. 없으면 빈 문자열."""
+    def contains(candidate: str) -> bool:
+        """후보 인용이 검사 범위에 있는지 확인한다. 입력: candidate. 출력: 포함 여부."""
+        return candidate in segment.text if segment_only else _quote_in(candidate, segment, articles)
+    if contains(quote):
+        return quote
+    matches = [part.strip() for part in re.split(r"[,，、]", quote)
+               if part.strip() and contains(part.strip())]
+    return max(matches, key=len) if matches else ""
 
 
 def normalize_evidence_ids(table: Table, candidates: dict[str, list[str]]) -> Table:

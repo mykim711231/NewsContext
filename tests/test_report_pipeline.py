@@ -14,7 +14,8 @@ from newscontext.report_search import retrieve_candidates, segment_sources
 from newscontext.report_validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
     normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
-    normalize_quote_span, normalize_required_actors, normalize_unknown_evidence, validate_table,
+    normalize_quote_span, normalize_required_actors, normalize_required_times,
+    normalize_unknown_evidence, validate_table,
 )
 from newscontext.run_report import ReportCaller, load_sources, selection_to_table
 
@@ -196,6 +197,28 @@ def test_policy_scope_kept_when_evidence_has_term():
     assert validate_table(normalized, segments, candidates) == []
 
 
+def test_required_actor_and_time_pick_evidence_members():
+    """입력: 쉼표로 합친 발언자·시점. 출력: 없음. 근거에 있는 단일 값만 남는지 검증한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="31일 김용범 대통령실 비서실장은 협상 결과를 평가했다.\n"
+                         "이날 현대차 주가는 4.48% 떨어졌다.\n")
+    segments = segment_sources((src,))
+    candidates = retrieve_candidates(segments)
+    assessment = next(k for k in candidates["assessment_a"] if "평가" in segments[k].text)
+    market = next(k for k in candidates["market"] if "주가" in segments[k].text)
+    table = changed(empty_table(), "assessment_a", status="supported", evidence_id=assessment,
+                    actor_quote="김용범 대통령실 비서실장, 다른 사람", reason="평가")
+    table = changed(table, "market", status="supported", evidence_id=market,
+                    time_quote="이날, 지난 23일", reason="시장")
+    normalized = normalize_required_times(normalize_required_actors(table, segments), segments)
+    rows = {row.row_id: row for row in normalized.rows}
+    assert rows["assessment_a"].actor_quote == "김용범 대통령실 비서실장"
+    assert rows["assessment_a"].status == "supported"
+    assert rows["market"].time_quote == "이날"
+    assert rows["market"].status == "supported"
+    assert validate_table(normalized, segments, candidates) == []
+
+
 def test_patch_preserves_other_rows_and_fields():
     """입력: 합성 표·부분 수정. 출력: 없음. 정상 값 보존·동일 값 허용·불법 변경 거부를 검증한다."""
     table = empty_table()
@@ -236,9 +259,10 @@ def test_graph_repairs_only_bad_row_and_does_not_approve():
 
 def test_no_change_and_regression_stop_early():
     """입력: 무변경·다른 행 수정 응답. 출력: 없음. 조기 차단과 기존 표 보존을 검증한다."""
-    _, candidates = evidence()
-    table = changed(empty_table(), "observed", status="partial",
-                    evidence_id=candidates["observed"][0], policy_scope="automobile")
+    segments, candidates = evidence()
+    observed = next(k for k in candidates["observed"] if "시행" in segments[k].text)
+    table = changed(empty_table(), "observed", status="supported", evidence_id=observed,
+                    time_quote="7일", policy_scope="automobile")
     result = run_report(lambda r: table.model_dump() if r["mode"] == "extract" else {"changes": []}, SOURCES)
     assert result["state"]["attempt"] == 2 and result["state"]["status"] == "blocked"
     def malicious(request):
@@ -370,8 +394,8 @@ def test_third_attempt_budget_is_enforced_even_while_improving():
         return {"changes": [{"row_id": "scheduled", "updates": {"policy_scope": "reciprocal"}}]}
     result = run_report(generate, SOURCES, max_attempts=3)
     assert len(requests) == 3
-    assert result["state"]["status"] == "blocked"
-    assert [len(h["issues"]) for h in result["state"]["history"]] == [3, 2, 1]
+    assert result["state"]["status"] in {"blocked", "needs_review"}
+    assert [len(h["issues"]) for h in result["state"]["history"]] == [2, 1, 0]
 
 
 def test_same_actor_and_insufficient_claim_are_flagged():

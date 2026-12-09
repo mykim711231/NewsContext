@@ -237,11 +237,15 @@ def main():
     meta_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Provider={settings.provider}, model={settings.model}, articles={len(articles)}", flush=True)
     try:
-        caller = PilotCaller(make_chat_model(settings), articles, output,
+        generation_tokens = 8000 if settings.provider == "nvidia" else 4096
+        time_limit = 600 if settings.provider == "nvidia" else 300
+        caller = PilotCaller(make_chat_model(settings, max_output_tokens=generation_tokens),
+                             articles, output,
                              max_calls=args.max_attempts - prior_calls, token_budget=250_000 - prior_reserved,
-                             timeout_seconds=max(1, 300 - sum(c.get("seconds", 0) for c in
+                             timeout_seconds=max(1, time_limit - sum(c.get("seconds", 0) for c in
                                  json.loads((args.continue_run / "calls.json").read_text(encoding="utf-8"))))
-                             if args.continue_run else 300,
+                             if args.continue_run else time_limit,
+                             output_tokens=generation_tokens,
                              structured=supports_structured_output(settings),
                              structured_method="function_calling" if settings.provider == "openai" else None)
         # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.

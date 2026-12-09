@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **172 passed** (2026-12-09)
+- 검증: `ruff` 통과, `pytest` **173 passed** (2026-12-09)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -45,6 +45,8 @@
 - **2026-12-09 NVIDIA NIM 검증 통과:** `f3a6088eba55`에 `normalize_quote_span`·`normalize_policy_scope`·`normalize_generic_actors`를 적용하고, 행별 check_id를 상위 검사로 집계한 뒤 `nvidia/nemotron-3-ultra-550b-a55b`로 검증했다. 6개 검사 모두 PASS·red_team 0·`verified`, activation false(shadow). live는 known_good·8ead/holdout 부재로 미완료다.
 - **2026-12-09 온톨로지 NVIDIA 검증:** `af9453b6`의 modality 지적 2건(`TariffImplementation`의 예정 발표 예시 `f2b64f8cc8c4`, `TariffInterpretation`의 단순 보도 예시 `193c88a5ac8b`)을 제거한 후보가 6검사 PASS·red_team 0·`verified`(shadow)를 기록했다. 예시 제거는 현재 수동 후보 보정이며 온톨로지 생성 파이프라인에는 자동 반영되지 않았다.
 - **2026-12-09 live 게이트 확인:** `load_shadow_gate(data/shadow-measurements/55e33688e1a8/shadow-measurement.json)`는 `shadow gate did not allow activation`으로 차단됐다. known_good 0/0, `8ead71646576`·holdout 부재가 원인이다.
+- **2026-12-09 NVIDIA end-to-end:** 현재 코드로 NVIDIA 생성자+검증자를 실행했다. `dd9d378a9b57`(glm)은 8000토큰 전부 reasoning으로 응답이 비었고, `3a432922dbad`(nemotron)은 3호출 후 `market time_not_in_article`·assessment_a/b insufficient로 검증 전 `blocked`. 생성자 출력 8000·ReportCaller 600초·NVIDIA HTTP 600초로 늘렸다.
+- **2026-12-09 assessment 인용 보강:** 선택 단계의 assessment_a/b는 supported였지만 quotes가 여러 발언자를 쉼표로 합쳐 정규화에서 탈락했다. `_first_quote_in`을 선택 구간 `text` 기준으로 바꾸고 가장 긴 단일 발언자/시점을 고르게 했다. `3a432922dbad` 정규화 후보는 프로그램 오류 0·커버리지 0, 검증에서 citation·semantic·modality·contradiction·coverage PASS·red_team 0, causal만 UNKNOWN으로 `needs_revision`이었다. `ruff` 통과, `pytest` 173 passed.
 - **2026-12-09 NVIDIA NIM provider:** `LLM_PROVIDER=nvidia`, `NVIDIA_API_KEY`, `NVIDIA_MODEL`을 지원하고 기본 base URL을 `https://integrate.api.nvidia.com/v1`로 추가했다. OpenAI 호환 `ChatOpenAI`를 쓰고 구조화 출력은 JSON 텍스트 fallback으로 처리한다. `.env`는 수정·출력하지 않았고, 실제 NVIDIA 호출은 키 입력 후 미실행이다. `ruff` 통과, `pytest` **170 passed**.
 
 ## 1. 다른 PC에서 시작하기
@@ -125,6 +127,9 @@ uv run newscontext-pilot schemas
 | `f3a6088eba55` normalized / `verification-nvidia-fixed-2` | `verified` (shadow) | 6검사 PASS, red_team 0, activation false; NVIDIA nemotron |
 | `af9453b6` fixed / `verification-nvidia-fixed` | `verified` (shadow) | 6검사 PASS, red_team 0, activation false; 잘못 분류된 예시 2건 제거 |
 | `shadow-measurements/55e33688e1a8` live gate | `blocked` | shadow gate did not allow activation; known_good 0/0 |
+| `report-runs/dd9d378a9b57` | `blocked` (NVIDIA glm 생성) | 8000토큰 전부 reasoning, Selection 응답 빈 문자열 |
+| `report-runs/3a432922dbad` | `blocked` (NVIDIA nemotron 생성) | 3호출, market time_not_in_article, assessment_a/b insufficient |
+| `3a432922dbad` normalized / `verification-nvidia-assessment-fixed` | `needs_revision` (assessment 보강) | 프로그램 오류 0·커버리지 0, citation/semantic/modality/contradiction/coverage PASS, red_team 0, causal UNKNOWN |
 | `report-runs/1baa56584c53` | `failed_or_budget_stopped` | OpenAIRateLimitError, result 없음, 근거-주장 보정 후 live 재검증 미완료 |
 | `report-runs/7df80ddd2d88` | `failed_or_budget_stopped` | 70초 후 재시도도 OpenAIRateLimitError, 호출 1·usage 0 |
 | `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 → 새 게이트에서는 `needs_review` |
