@@ -207,7 +207,7 @@ DB에서 30건 파일럿을 재구성해 `ontology-run-673fcf41` 후보를 생�
 
 ## ADR-015 사람 승인 제거와 LLM 적대적 검증 — 2026-12-09
 
-상태: 사용자 결정, 설계 반영. 코드 마이그레이션·실행 검증은 미완료.
+상태: 사용자 결정, 설계 반영. CLI shadow 게이트, 10건 subset 실측, 고정 평가셋 섀도 측정(known_bad 2/2 거절, activation false), gpt-4o 비교, 결정적 하향(전망 observed→partial, 미확인 필수 발언자→insufficient, red_team 구체 근거)을 확인했다. 온톨로지는 `--verification-attempts` 피드백 루프를 구현했으나 2라운드 모두 `needs_revision`이고, 보고서 피드백 루프는 아직 미구현이다. 역할별 모델·프롬프트, known_good holdout, live 활성은 미완료다.
 
 **결정.** 온톨로지 후보 승인과 보고서 공개 승인에서 **사람 승인 필수 단계를 제거**한다. 그 자리를 LLM 적대적 검증 노드 `adversarial_verify_ontology`(Part A), `adversarial_verify_report`(Part B)가 대신한다. `interrupt()` + `--resume --decision` 기반 사람 검토 경로(ADR-010)는 새 필수 흐름에서 제외한다. 본 결정은 ADR-005의 "AI 자기 설명을 사람 승인으로 대체하지 않는다", ADR-007의 "자동 승인 아님", ADR-010의 HITL을 대체한다.
 

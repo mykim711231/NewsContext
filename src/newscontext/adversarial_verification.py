@@ -28,7 +28,7 @@ ROLE_GUIDANCE: dict[str, str] = {
     "citation_auditor": "인용 offset·구간이 원문과 다르거나 문장을 지지하지 않으면 FAIL.",
     "contradiction_auditor": "알려진 상충·한계를 숨기면 FAIL.",
     "coverage_auditor": "커버리지 최소 기준을 충족하지 못하면 FAIL.",
-    "red_team": "범위 밖·역방향·근거 약함을 공격해 findings에 적는다. 확신 없으면 finding을 남긴다.",
+    "red_team": "범위 밖·역방향·근거 약함을 공격한다. 구체적 반례의 근거 위치·문구가 있을 때만 findings에 적고, 추측·가능성만 있는 소견은 남기지 않는다.",
 }
 
 

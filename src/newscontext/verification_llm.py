@@ -1,0 +1,133 @@
+"""역할별 LLM 검증 호출자. 모델 호출·예산·기록만 담당하고 판정 집계는 하지 않는다."""
+import json
+import time
+from pathlib import Path
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langsmith import tracing_context
+
+from .adversarial_verification import ROLE_GUIDANCE
+from .contracts import sha256
+from .llm import invoke_model
+from .verification_contracts import ROLE_CHECKS, RoleDraft, TargetKind
+
+
+class RoleCallers:
+    """검증 역할별 모델 호출을 예산 안에서 수행하고 초안을 돌려준다.
+
+    입력: 생성자에 모델·모델 ID·대상 종류·출력 경로·구조화 출력 설정·상한을 전달한다.
+    출력: (역할, 요청)→RoleReport 필드 사전. 같은 모델을 쓰면 self_check=True로 기록한다.
+    호출 실패·예산 초과는 예외 대신 UNKNOWN 판정으로 닫힌다(fail-closed)."""
+
+    def __init__(self, model, *, model_id: str, target_kind: TargetKind, output: Path,
+                 structured: bool = False, structured_method: str | None = None,
+                 self_check: bool = True, max_calls: int | None = None,
+                 token_budget: int = 200_000, output_tokens: int = 1200,
+                 seconds: int = 180, clock=time.monotonic):
+        """검증 호출 환경과 예산을 준비한다.
+
+        입력: model 채팅 모델, model_id 기록용 모델 ID, target_kind ontology/report,
+            output 기존 실행 폴더, structured 구조화 출력 사용 여부, structured_method 공급자 방식,
+            self_check 생성과 같은 모델인지, max_calls 최대 역할 호출 수(기본 역할 수),
+            token_budget 예약 총량, output_tokens 호출당 출력 상한, seconds 요청 시작 허용 초,
+            clock 주입 시계. 출력: 없음. 시간 제한은 호출 전 게이트다."""
+        self.model, self.model_id, self.target_kind, self.output = model, model_id, target_kind, output
+        self.roles = ROLE_CHECKS[target_kind]
+        self.structured, self.structured_method = structured, structured_method
+        self.self_check = self_check
+        self.max_calls = max_calls if max_calls is not None else len(self.roles)
+        self.token_budget, self.output_tokens = token_budget, output_tokens
+        self.clock, self.deadline = clock, clock() + seconds
+        self.journal, self.reserved = [], 0
+
+    def __call__(self, role: str, request: dict) -> dict:
+        """역할 하나를 호출해 checks·findings 초안을 만든다.
+
+        입력: role 역할 이름, request verification_request가 만든 요청 사전.
+        출력: RoleReport 필드 사전. 예산 초과·호출/파싱 실패는 UNKNOWN으로 닫는다."""
+        assigned = self.roles.get(role, ())
+        system = self._system_prompt(role, assigned)
+        body = json.dumps({"role": role, "assigned_checks": list(assigned),
+                           "request": request, "output_schema": RoleDraft.model_json_schema()},
+                          ensure_ascii=False, separators=(",", ":"))
+        prompt_hash = sha256((system + body).encode())
+        reservation = len((system + body).encode()) + self.output_tokens + 2048
+        if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
+                or self.clock() >= self.deadline):
+            return self._failure(role, assigned, prompt_hash, "verification call budget exhausted")
+        self.reserved += reservation
+        number = len(self.journal) + 1
+        entry = dict(call=number, role=role, status="reserved", reservation=reservation,
+                     prompt_hash=prompt_hash, model_id=self.model_id,
+                     blind_context=True, self_check=self.self_check)
+        self.journal.append(entry)
+        self.save()
+        started = self.clock()
+        use_schema = RoleDraft if self.structured else None
+        try:
+            with tracing_context(enabled=False):
+                text, parsed, parsing_error, usage = invoke_model(
+                    self.model, [SystemMessage(system), HumanMessage(body)], use_schema,
+                    self.structured_method)
+            entry.update(status="received", seconds=round(self.clock() - started, 3), usage=usage)
+            if parsing_error is not None:
+                entry["structured_error"] = type(parsing_error).__name__
+                return self._failure(role, assigned, prompt_hash, "structured output failed")
+            if use_schema is not None:
+                draft = RoleDraft.model_validate(parsed if isinstance(parsed, dict) else {})
+            else:
+                draft = RoleDraft.model_validate(self._parse_text(text))
+            # red_team은 담당 검사가 없다. 모델이 checks를 반환해도 소견만 사용한다.
+            checks = [] if role == "red_team" else [check.model_dump() for check in draft.checks]
+            return {"model_id": self.model_id, "prompt_hash": prompt_hash,
+                    "blind_context": True, "self_check": self.self_check,
+                    "checks": checks,
+                    "findings": list(draft.findings)}
+        except Exception as exc:
+            entry.update(status="failed_or_unknown", error_type=type(exc).__name__)
+            return self._failure(role, assigned, prompt_hash, f"verifier error: {type(exc).__name__}")
+        finally:
+            self.save()
+
+    def _system_prompt(self, role: str, assigned: tuple[str, ...]) -> str:
+        """역할별 시스템 문구를 만든다. 입력: role·assigned. 출력: 검증 지침 문자열."""
+        checks = ", ".join(assigned) if assigned else "없음(red_team 소견만)"
+        return "\n".join([
+            "# 역할",
+            f"너는 {role} 검증자다. 생성자의 설명을 믿지 않고 target과 evidence만 본다.",
+            "# 규칙",
+            ROLE_GUIDANCE.get(role, "담당 검사만 판정한다."),
+            f"- 담당 검사: {checks}",
+            "- red_team은 checks를 빈 배열로 두고 findings만 낸다." if not assigned
+            else "- 담당 검사만 checks에 넣는다.",
+            "- 불확실하면 PASS 대신 FAIL 또는 UNKNOWN으로 답한다.",
+            "- 근거 없는 PASS를 금지하고 원문 전문을 복사하지 않는다.",
+            "# 출력",
+            '{"checks":[{"check_id":"...","verdict":"PASS|FAIL|UNKNOWN",'
+            '"evidence":"...","reason":"..."}],"findings":["..."]} JSON 하나만 반환한다.',
+        ])
+
+    @staticmethod
+    def _parse_text(text: str) -> dict:
+        """비구조화 응답에서 JSON 객체를 파싱한다. 입력: text. 출력: 사전(실패는 빈 사전)."""
+        candidate = text.strip()
+        if candidate.startswith("```"):
+            candidate = "\n".join(candidate.splitlines()[1:-1])
+        try:
+            value = json.loads(candidate)
+        except json.JSONDecodeError:
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def _failure(self, role: str, assigned: tuple[str, ...], prompt_hash: str, reason: str) -> dict:
+        """호출 실패를 UNKNOWN 판정으로 닫는다. 입력: role·assigned·prompt_hash·reason. 출력: 보고 사전."""
+        return {"model_id": self.model_id, "prompt_hash": prompt_hash,
+                "blind_context": True, "self_check": self.self_check,
+                "checks": [{"check_id": check, "verdict": "UNKNOWN", "evidence": "",
+                            "reason": reason} for check in assigned],
+                "findings": [reason] if role == "red_team" else []}
+
+    def save(self):
+        """검증 호출 이력을 저장한다. 입력: 없음(self 상태). 출력: 없음(verification-calls.json 갱신)."""
+        (self.output / "verification-calls.json").write_text(
+            json.dumps(self.journal, ensure_ascii=False, indent=2), encoding="utf-8")

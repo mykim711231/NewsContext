@@ -64,6 +64,15 @@ class CheckResult(Contract):
     reason: str = Field(default="", max_length=2000)
 
 
+class RoleDraft(Contract):
+    """검증 역할 모델이 반환하는 checks·findings 초안.
+
+    입력: checks 자기 역할의 검사 판정, findings red-team 소견.
+    출력: 변경 불가 초안. 역할·모델·프롬프트·블라인드 여부는 호출자가 붙인다."""
+    checks: tuple[CheckResult, ...] = ()
+    findings: tuple[str, ...] = ()
+
+
 class RoleReport(Contract):
     """검증 역할 하나의 보고.
 

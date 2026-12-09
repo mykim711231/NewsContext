@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **139 passed** (2026-12-08)
+- 검증: `ruff` 통과, `pytest` **163 passed** (2026-12-09)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -21,7 +21,14 @@
 - 재구성 실행 `e7bb2da12516`: observed 프롬프트 보강 후에도 커버리지 통과(5 supported·3 partial, gaps 0)했지만 order 슬롯 근거 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`. gpt-4o-mini의 슬롯·의미 준수 한계로 보인다.
 - 원인 분석으로 선택 프롬프트 evidence 누락, OpenAI 구조화 출력 방식, quotes 부분 누락, 20자리 ID 복사 오류를 찾아 수정했다. 원본 `8ead71646576` 산출물은 아직 없어 직접 대조하지 못했다.
 - LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현·임시/프로젝트 PostgreSQL 왕복 검증 완료, `create_agent`는 미적용(§10).
-- **2026-12-09 설계 변경(ADR-015):** 온톨로지·보고서의 사람 승인 필수 게이트를 제거하고, LLM 적대 검증(인과 방향·범위·의미·양태 검사)으로 대체했다. 상태값은 `verifying`/`verified`로 바뀌며, 실패 시 `needs_revision`/`blocked`·비공개가 기본이다. **코드·테스트 마이그레이션은 미완료**다.
+- **2026-12-09 설계 변경(ADR-015):** 온톨로지·보고서의 사람 승인 필수 게이트를 제거하고, LLM 적대 검증(인과 방향·범위·의미·양태 검사)으로 대체했다. 상태값은 `verifying`/`verified`로 바뀌며, 실패 시 `needs_revision`/`blocked`·비공개가 기본이다.
+- **2026-12-09 CLI 게이트:** `run_ontology`·`run_report`에 `--verification off|shadow|live`를 연결했다. 기본 shadow, live는 통과한 `--shadow-gate`가 필요하다.
+- **2026-12-09 shadow 실측:** 10건 subset `ontology-run-cda7a800`에서 제안 1회+검증 6회, 검증 판정 `needs_revision`(전 항목 FAIL, red_team 소견), activation false. red_team이 담당 밖 checks를 내던 역할 위반은 소견만 사용하도록 수정했다.
+- **2026-12-09 고정 평가셋 섀도 측정:** `configs/shadow-eval-20261209.json`으로 `data/shadow-measurements/55e33688e1a8` 생성. known_bad 2건(`673fcf41`·`e7bb2da12516`) 모두 `needs_revision`, known_good 0건, `8ead71646576`·holdout 입력 없음 → activation false. 역할별 모델·live는 미완료다.
+- **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
+- **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
+- **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
+- **2026-12-09 온톨로지 피드백 루프:** `--verification-attempts 2`로 `ontology-run-d0415b6a` 실행. 1차 findings를 다음 제안 오류로 넘겼고, 2라운드 모두 `needs_revision`, 검증 12회(6+6), 메인 2회. 보고서 피드백 루프는 미구현이다.
 
 ## 1. 다른 PC에서 시작하기
 
@@ -49,7 +56,7 @@ uv run newscontext-pilot schemas
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
 | 보고서 파이프라인 | 책임별 분리 + 2단계 추출 | `report_contracts/search/validation/orchestration/render.py`, `run_report`의 select→quotes→patch; select에 후보 evidence 포함 수정 |
 | 커버리지 게이트 | 동작 확인 | `coverage_gaps`: supported≥2·non-insufficient≥4·observed/scheduled 중 1개·평가 1개; 최신 실행 gaps 0, 미달 시 `needs_review` |
-| 적대 검증·섀도 측정 | 코드 추가·오프라인 테스트 | `verification_contracts.py`·`adversarial_verification.py`·`verification_runtime.py`; `tests/test_adversarial_verification.py` 15 통과; CLI 연결·실측은 미완료 |
+| 적대 검증·섀도 측정 | CLI shadow·섀도 측정·온톨로지 피드백 | `verification_*.py`·`run_shadow_measurement.py`; 163 테스트 통과; known_bad 2/2 `needs_revision`, `55e33688e1a8` activation false; 보고서 피드백·역할별 모델·live 미완료 |
 | Part A 온톨로지 | DB 재구성 후보 보류 | `ontology-run-673fcf41`: 6타입·6관계, 호출 1, 0 오류, 사람 검토 `held`; 원본 `ec8abc24` 검토는 산출물 없어 미완료 |
 | Part B 보고서 | 파이프라인 수정·재실행 완료 | `report-runs/e7bb2da12516`: 5 supported·3 partial·0 insufficient, gaps 0; order/observed/assessment_a 3건으로 `blocked` |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
@@ -76,6 +83,13 @@ uv run newscontext-pilot schemas
 |---|---|---|
 | `ontology-run-ec8abc24` | `awaiting_human_review` | 호출 1, 18,188토큰, 오류 0, 타입 6·관계 5 |
 | `ontology-run-673fcf41` | `held` | DB 재구성, 호출 1, 오류 0, 타입 6·관계 6; 사전 점검 승인 후보 2·보류/거절 후보 10, `review-worksheet.md` |
+| `ontology-run-cda7a800` | `awaiting_human_review` → verification `needs_revision` | 10건 subset, 제안 1회+검증 6회, 검증 예약 112,432, activation false |
+| `shadow-measurements/55e33688e1a8` | activation false | known_bad 2/2(needs_revision), known_good 0/0, 8ead·holdout 미확인 |
+| `ontology-run-0b504031` | `needs_revision` (gpt-4o) | 4타입·4관계, scope/modality FAIL, causal/semantic/redundancy PASS, red_team findings |
+| `report-runs/692e25b475db` | `blocked` (gpt-4o) | observed_support_requires_review 1건, 검증 미실행 |
+| `report-runs/a3cc352281dc` | `needs_revision` (gpt-4o, 검증 실행) | 프로그램 오류 0, modality/contradiction/coverage FAIL, citation/semantic PASS |
+| `ontology-run-21d55e9c` | `needs_revision` (gpt-4o, 검증 실행) | scope FAIL, 나머지 4검사 PASS, red_team findings |
+| `ontology-run-d0415b6a` | `needs_revision` (gpt-4o, 피드백 2라운드) | 제안 2회+검증 12회, 1·2차 모두 needs_revision |
 | `report-runs/8ead71646576` | `awaiting_human_review` | select+quotes+patch 3호출, 31,999토큰, 오류 0, supported 0·partial 3·insufficient 5 → 새 게이트에서는 `needs_review` |
 | `report-runs/947032437d88` | `needs_review` | DB 재구성 30건, select+quotes 2호출, 5,087토큰, 전부 insufficient; select evidence 누락 원인 |
 | `report-runs/93a37db94187` | `blocked` | 5 supported·3 partial, gaps 0; observed evidence 20→19자리 복사 오류 1건 |
@@ -120,6 +134,7 @@ uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20
 ```
 
 - 유료 호출은 사용자 승인 후에만 실행한다. 산출물 승인·공개는 LLM 적대 검증 통과 시에만 자동 처리하며(ADR-015), 사람 승인 필수 게이트는 없다. 검증 실패 시 비공개가 기본이다.
+- 검증 모드는 기본 shadow다. `--verification off`는 기존 사람 검토 경로, `--verification live`는 통과한 `--shadow-gate`가 필요하다.
 - 산출물은 Git 제외 `data/`에 보존된다.
 
 ### 영속 체크포인트·검토 재개 (2026-12-08 추가)
@@ -143,7 +158,7 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 
 ## 7. 다음 우선순위
 
-> 2026-12-09 추가: 역할 분리 적대 검증·섀도 측정 코드는 추가됐고, 다음은 CLI 연결과 고정 평가셋 섀도 실행이다.
+> 2026-12-09: CLI shadow 게이트·10건 subset·고정 평가셋 섀도 측정(known_bad 2/2) 완료. 다음은 8ead·holdout 확보, 역할별 모델 구성, live 게이트다.
 
 1. (코드 완료, 재실행 대기) **커버리지 게이트**: 기존 0 supported 실행을 `needs_review`로 차단. 실제 보고서 1회 재실행으로 판정 확인
 2. 구조화 출력 실제 공급자(openai·anthropic·gemini) 검증, DeepSeek·Ollama 대안 검토
@@ -156,6 +171,8 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 ## 8. 로컬 산출물 (Git 제외, 다른 PC로 복사 필요 시)
 
 - `data/pilots/tariff-korea-20250707-20250807-7e26ad34/ontology-run-*`
+- `data/pilots/tariff-korea-db-20261208-small/ontology-run-*` (shadow 실측 subset)
+- `data/shadow-measurements/55e33688e1a8/` (고정 평가셋 섀도 측정)
 - `data/report-runs/` (기존 blocked 2건 외 `haiku-*`, `ollama-cloud-*` 등 추가 실행 존재)
 - `data/comparisons/` (raw-vs-web, deepseek-web)
 - `data/temporal-probes/`, `data/temporal-holdout-20261208/`, `data/temporal-frozen-holdout-20261208/`

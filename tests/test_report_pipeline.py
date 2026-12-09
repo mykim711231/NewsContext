@@ -12,7 +12,8 @@ from newscontext.report_orchestration import run_report
 from newscontext.report_render import render_report
 from newscontext.report_search import retrieve_candidates, segment_sources
 from newscontext.report_validation import (
-    apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids, validate_table,
+    apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
+    normalize_observed_status, normalize_required_actors, validate_table,
 )
 from newscontext.run_report import ReportCaller, load_sources, selection_to_table
 
@@ -158,18 +159,14 @@ def test_patch_preserves_other_rows_and_fields():
 
 def test_graph_repairs_only_bad_row_and_does_not_approve():
     """입력: 합성 생성 함수. 출력: 없음. 오류 행 수정 후 검토 대기로 종료하는지 검증한다."""
-    segments, candidates = evidence()
-    future = next(k for k,s in segments.items() if "예정" in s.text)
-    initial = changed(covered_table(), "observed", status="supported", evidence_id=future,
-                      time_quote="다음달", policy_scope="reciprocal")
+    initial = changed(covered_table(), "observed", policy_scope="automobile")
     calls = []
     def generate(request):
         """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
         calls.append(request["mode"])
         if request["mode"] == "extract":
             return initial.model_dump()
-        return {"changes": [{"row_id": "observed", "updates": {
-            "evidence_id": candidates["observed"][0], "time_quote": "7일"}}]}
+        return {"changes": [{"row_id": "observed", "updates": {"policy_scope": "reciprocal"}}]}
     result = run_report(generate, SOURCES)
     assert calls == ["extract", "patch"]
     assert result["state"]["status"] == "awaiting_human_review"
@@ -180,10 +177,9 @@ def test_graph_repairs_only_bad_row_and_does_not_approve():
 
 def test_no_change_and_regression_stop_early():
     """입력: 무변경·다른 행 수정 응답. 출력: 없음. 조기 차단과 기존 표 보존을 검증한다."""
-    segments, candidates = evidence()
-    future = next(k for k,s in segments.items() if "예정" in s.text)
-    table = changed(empty_table(), "observed", status="supported", evidence_id=future,
-                    time_quote="다음달", policy_scope="reciprocal")
+    _, candidates = evidence()
+    table = changed(empty_table(), "observed", status="partial",
+                    evidence_id=candidates["observed"][0], policy_scope="automobile")
     result = run_report(lambda r: table.model_dump() if r["mode"] == "extract" else {"changes": []}, SOURCES)
     assert result["state"]["attempt"] == 2 and result["state"]["status"] == "blocked"
     def malicious(request):
@@ -293,10 +289,11 @@ def test_historical_dates_are_not_fabricated():
 
 def test_third_attempt_budget_is_enforced_even_while_improving():
     """입력: 단계적으로 개선하는 응답. 출력: 없음. 개선 중에도 3회 상한을 지키는지 검증한다."""
-    segments, candidates = evidence()
-    future = next(k for k,s in segments.items() if "예정" in s.text)
-    table = changed(empty_table(), "observed", status="supported", evidence_id=future,
-                    policy_scope="automobile", time_quote="없는 날짜")
+    _, candidates = evidence()
+    table = empty_table()
+    for slot in ("scheduled", "observed", "market"):
+        table = changed(table, slot, status="partial", evidence_id="made-up",
+                        policy_scope="reciprocal")
     requests = []
     def generate(request):
         """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
@@ -304,8 +301,10 @@ def test_third_attempt_budget_is_enforced_even_while_improving():
         if len(requests) == 1:
             return table.model_dump()
         if len(requests) == 2:
-            return {"changes": [{"row_id": "observed", "updates": {"time_quote": "다음달"}}]}
-        return {"changes": [{"row_id": "observed", "updates": {"policy_scope": "reciprocal"}}]}
+            return {"changes": [{"row_id": "scheduled", "updates": {
+                "evidence_id": candidates["scheduled"][0]}}]}
+        return {"changes": [{"row_id": "observed", "updates": {
+            "evidence_id": candidates["observed"][0]}}]}
     result = run_report(generate, SOURCES, max_attempts=3)
     assert len(requests) == 3
     assert result["state"]["status"] == "blocked"
@@ -471,3 +470,44 @@ def test_conditional_or_worry_cannot_support_observed():
                     time_quote="", policy_scope="reciprocal")
     assert "observed_support_requires_review" in {
         issue.code for issue in validate_table(table, segments, candidates)}
+
+
+def test_partial_observed_forecast_is_not_program_blocked():
+    """입력: 전망 observed partial. 출력: 없음. supported가 아니면 program 차단하지 않는지 검증한다."""
+    sources = (Source(source_id="forecast-partial", url="https://example.org/forecast-partial",
+                      content="상호관세 발효 시 우려가 제기됐다.\n"),)
+    segments = segment_sources(sources)
+    candidates = retrieve_candidates(segments)
+    key = next(iter(segments))
+    table = changed(empty_table(), "observed", status="partial", evidence_id=key,
+                    time_quote="", policy_scope="reciprocal")
+    codes = {issue.code for issue in validate_table(table, segments, candidates)}
+    assert "observed_support_requires_review" not in codes
+
+
+def test_normalize_observed_status_downgrades_forecast():
+    """입력: 전망 observed supported. 출력: 없음. partial로 낮추는지 검증한다."""
+    sources = (Source(source_id="forecast", url="https://example.org/forecast",
+                      content="상호관세 발효 시 우려가 제기됐다.\n"),)
+    segments = segment_sources(sources)
+    key = next(iter(segments))
+    table = changed(empty_table(), "observed", status="supported", evidence_id=key,
+                    time_quote="", policy_scope="reciprocal")
+    fixed = normalize_observed_status(table, segments)
+    row = next(item for item in fixed.rows if item.row_id == "observed")
+    assert row.status == "partial"
+    assert "전망/예정" in row.reason
+
+
+def test_normalize_required_actors_clears_invalid_actor():
+    """입력: 원문에 없는 발언자 assessment. 출력: 없음. insufficient로 낮추는지 검증한다."""
+    segments, candidates = evidence()
+    key = candidates["assessment_a"][0]
+    articles = {source.source_id: source.content for source in SOURCES}
+    table = changed(empty_table(), "assessment_a", status="partial", evidence_id=key,
+                    actor_quote="없는 사람", policy_scope="unspecified")
+    fixed = normalize_required_actors(table, segments, articles)
+    row = next(item for item in fixed.rows if item.row_id == "assessment_a")
+    assert row.status == "insufficient"
+    assert row.evidence_id is None and row.actor_quote == ""
+    assert "발언자 인용 미확인" in row.reason

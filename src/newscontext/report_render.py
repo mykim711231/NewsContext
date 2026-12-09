@@ -10,6 +10,11 @@ def render_report(result: dict, sources: tuple[Source, ...]) -> str:
     state = result["state"]
     by_id = {s.source_id: s for s in sources}
     lines = ["# 저장 원문 근거 보고서", "", f"검토 상태: {state['status']}", "", *result["limitations"], ""]
+    verification = state.get("verification")
+    if verification:
+        lines.extend(["## LLM 적대 검증", f"- 모드: {verification.get('mode')}",
+                      f"- 판정: {verification.get('final_decision')}",
+                      f"- 자동 공개 허용: {verification.get('activation_allowed')}", ""])
     if state.get("coverage"):
         # 커버리지 미달은 승인 대신 검토 필요로 끝낸다. 빈 보고서를 승인으로 오인하지 않게 표시한다.
         lines.extend(["## 커버리지 미달", *[f"- {gap}" for gap in state["coverage"]], ""])

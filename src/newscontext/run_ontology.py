@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from .llm import invoke_model, make_chat_model, settings_from, supports_structur
 from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
 from .prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
 from .review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
+from .verification_gate import live_status, verification_feedback, verify_result
 
 
 # 이 실험(관세 온톨로지) 전용 입력. 다른 도메인은 이 상수를 교체한다.
@@ -115,7 +117,9 @@ class PilotCaller:
 
 
 CODE_FILES = ["run_ontology.py", "ontology_pilot.py", "llm.py", "checkpointing.py",
-              "review_contracts.py", "review_runtime.py"]
+              "review_contracts.py", "review_runtime.py", "verification_contracts.py",
+              "adversarial_verification.py", "verification_runtime.py",
+              "verification_llm.py", "verification_gate.py"]
 FINAL_REVIEW_STATUSES = {"approved", "rejected", "held"}
 
 
@@ -131,9 +135,10 @@ def main():
     """명시적으로 승인된 표본 실험·계속 실행·검토 재개를 수행한다.
 
     입력: CLI의 pilot_dir/--env-file/필수 --live 및 선택 --max-attempts/--continue-run,
-        --checkpoint(memory|postgres)/--thread-id, --resume 실행 폴더/--decision/--reviewer/--review-note.
+        --checkpoint(memory|postgres)/--thread-id, --verification off|shadow|live/--shadow-gate,
+        --verification-attempts, --resume 실행 폴더/--decision/--reviewer/--review-note.
     출력: 반환값 없이 실행 폴더에 결과·검토 카드·이력을 저장하고 상태를 출력한다.
-    postgres 실행은 LangGraph 스키마에 체크포인트를 쓰며 검토 대기 시 interrupt로 멈춘다.
+    기본 shadow는 LLM 적대 검증 기록을 남기고, --verification off + postgres일 때만 사람 검토 interrupt를 쓴다.
     재개는 입력·코드 해시가 일치하고 검토 대기 상태일 때만 허용하며 모델을 호출하지 않는다."""
     parser = argparse.ArgumentParser(description="Generate an ontology candidate, never approve or write the KG")
     parser.add_argument("pilot_dir", type=Path)
@@ -147,7 +152,20 @@ def main():
     parser.add_argument("--decision", choices=["approved", "rejected", "held"])
     parser.add_argument("--reviewer", help="Reviewer identifier recorded with the decision")
     parser.add_argument("--review-note", default="")
+    parser.add_argument("--verification", choices=["off", "shadow", "live"], default=None,
+                        help="off: legacy human review, shadow: log only (default), live: requires gate")
+    parser.add_argument("--shadow-gate", type=Path, help="Passing ShadowMeasurement JSON for live")
+    parser.add_argument("--verification-attempts", type=int, choices=range(1, 4), default=1,
+                        help="Verification/feedback rounds (default 1)")
     args = parser.parse_args()
+    if args.resume:
+        if args.verification not in (None, "off"):
+            parser.error("legacy review resume requires --verification off")
+        args.verification = "off"
+    elif args.verification is None:
+        args.verification = "shadow"
+    if args.verification == "live" and args.shadow_gate is None:
+        parser.error("--verification live requires --shadow-gate")
     if not args.live:
         parser.error("--live is required; no calls were made")
     values = {**dotenv_values(args.env_file, interpolate=False), **os.environ}
@@ -204,7 +222,9 @@ def main():
                 "article_count": len(articles), "max_attempts": args.max_attempts,
                 "token_reservation_budget": 250_000, "output_token_limit_per_call": 4096,
                 "time_limit_seconds": 300, "sdk_retries": 0,
-                "mode": "retrospective", "human_approval": "pending",
+                "mode": "retrospective",
+                "human_approval": "pending" if args.verification == "off" else "not_required",
+                "verification_mode": args.verification,
                 "structured_output": supports_structured_output(settings),
                 "checkpoint": args.checkpoint, "thread_id": thread_id,
                 "checkpoint_schema": values.get("CHECKPOINT_DATABASE_SCHEMA") or "langgraph",
@@ -228,10 +248,76 @@ def main():
                 raise ValueError("checkpoint thread already exists; use --resume")
             result = run_loop(caller, articles, args.max_attempts, initial_state=initial,
                               checkpointer=saver, thread_id=thread_id,
-                              # memory 모드는 기존처럼 interrupt 없이 파일 상태로만 검토 대기한다.
-                              review=args.checkpoint == "postgres")
+                              # 검증 모드에서는 사람 interrupt를 열지 않는다(ADR-015).
+                              review=args.verification == "off" and args.checkpoint == "postgres")
+        if args.verification != "off":
+            verification_history = []
+            verification_calls = 0
+            verification_reserved = 0
+            last_record = None
+            for index in range(args.verification_attempts):
+                if not result.get("proposal") or result["status"] != "awaiting_human_review":
+                    break
+                vdir = output / f"verification-{index + 1}"
+                vdir.mkdir(exist_ok=True)
+                try:
+                    record, verifier = verify_result(
+                        "ontology", result, mode=args.verification, output_dir=vdir,
+                        settings=settings, run_id=thread_id,
+                        created_at=datetime.now(UTC).isoformat(), articles=articles,
+                        shadow_gate=args.shadow_gate)
+                except Exception as exc:
+                    metadata.update(verification_error=type(exc).__name__)
+                    if args.verification == "live":
+                        result["status"] = "blocked"
+                    break
+                last_record = record
+                verification_history.append({
+                    "round": index + 1, "verification_id": record.verification_id,
+                    "final_decision": record.final_decision,
+                    "activation_allowed": record.activation_allowed,
+                    "mode": args.verification, "calls": len(verifier.journal),
+                    "reserved": verifier.reserved})
+                verification_calls += len(verifier.journal)
+                verification_reserved += verifier.reserved
+                result["verification"] = {"verification_id": record.verification_id,
+                                          "final_decision": record.final_decision,
+                                          "activation_allowed": record.activation_allowed,
+                                          "mode": args.verification}
+                if (args.verification == "live" and record.final_decision == "verified"
+                        and record.activation_allowed):
+                    result["status"] = "verified"
+                    break
+                if record.final_decision != "needs_revision":
+                    break
+                if index + 1 >= args.verification_attempts or result["attempt"] >= args.max_attempts:
+                    break
+                feedback = verification_feedback(record)
+                if not feedback:
+                    break
+                initial_state = {key: result.get(key) for key in
+                                 ("attempt", "proposal", "errors", "history", "status", "review")}
+                initial_state.update(errors=feedback, status="starting")
+                result = run_loop(caller, articles, args.max_attempts,
+                                  initial_state=initial_state, review=False)
+            if (args.verification == "live" and last_record is not None
+                    and result.get("status") == "awaiting_human_review"):
+                result["status"] = live_status(last_record)
+            metadata.update(status=result["status"], verification_history=verification_history,
+                            verification_calls=verification_calls,
+                            verification_reserved_text_token_upper_bound=verification_reserved)
+            if last_record is not None:
+                metadata.update(verification_id=last_record.verification_id,
+                                verification_decision=last_record.final_decision,
+                                verification_activation_allowed=last_record.activation_allowed,
+                                verification_mode=args.verification)
         (output / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-        (output / "review-cards.md").write_text(render_cards(result, articles), encoding="utf-8")
+        cards = render_cards(result, articles)
+        if args.verification != "off":
+            cards += (f"\n\n---\n검증 모드: {args.verification}. "
+                      "LLM 적대 검증 기록(verification-*.json)을 따릅니다. "
+                      "사람 승인 필수 게이트는 없습니다.\n")
+        (output / "review-cards.md").write_text(cards, encoding="utf-8")
         metadata.update(status=result["status"], calls=prior_calls + caller.calls,
                         reserved_text_token_upper_bound=prior_reserved + caller.reserved,
                         review_request=result.get("review_request"))
@@ -241,7 +327,8 @@ def main():
     finally:
         meta_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Run:", output.resolve(), "status:", metadata["status"], "thread:", thread_id, flush=True)
-    if metadata["status"] not in {"awaiting_human_review", *FINAL_REVIEW_STATUSES}:
+    if metadata["status"] not in {"awaiting_human_review", "needs_review", "verified",
+                                  *FINAL_REVIEW_STATUSES}:
         raise SystemExit(1)
 
 

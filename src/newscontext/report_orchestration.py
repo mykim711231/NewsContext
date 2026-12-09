@@ -10,7 +10,8 @@ from .contracts import sha256
 from .report_contracts import Issue, SLOTS, Source, Table
 from .report_search import retrieve_candidates, segment_sources
 from .report_validation import (
-    apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids, validate_table,
+    apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
+    normalize_observed_status, normalize_required_actors, validate_table,
 )
 from .review_contracts import ReviewDecision, review_request, review_update, strip_interrupts
 
@@ -68,7 +69,9 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
                 table = apply_patch(Table.model_validate(previous), raw,
                                     [Issue(**i) for i in state["issues"]])
             table = normalize_evidence_ids(table, candidates)
+            table = normalize_observed_status(table, segments)
             table = drop_unverified_optional_quotes(table, segments, articles)
+            table = normalize_required_actors(table, segments, articles)
             errors = validate_table(table, segments, candidates, articles)
             current = table.model_dump(mode="json")
         except (ValidationError, ValueError, TypeError) as exc:

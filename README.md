@@ -724,13 +724,13 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 
 ### 2026-12-07 저장 원문 보고서 파이프라인 시제품
 
-`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증(적대 검증)·운영 snapshot/DB 연결·PWA·웹 검색은 아직 없습니다.
+`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증은 2026-12-09 LLM 적대 검증 shadow 게이트로 연결했고, 역할별 모델·live 실측·운영 snapshot/DB·PWA·웹 검색은 미완료입니다.
 
 ```powershell
 uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
-결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
+결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지는 `--verification-attempts N`으로 검증 findings를 다음 제안에 피드백해 재검증합니다(기본 1). 보고서 피드백 루프는 아직 미구현입니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
 
 ### 2026-12-07 온톨로지 제안 워크플로 첫 실행
 

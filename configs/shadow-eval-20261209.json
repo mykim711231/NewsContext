@@ -1,0 +1,42 @@
+{
+  "rubric_version": "adr-015-v1",
+  "max_false_fail": 0,
+  "registration": {
+    "known_bad_fail_recall": 1.0,
+    "max_false_fail": 0,
+    "ci": "not_computed_small_n",
+    "holdout": "unavailable",
+    "note": "사전 등록: known_bad는 하나라도 verified면 승격 금지. known_good holdout이 없어 live 활성은 허용하지 않는다."
+  },
+  "cases": [
+    {
+      "case_id": "ontology-673fcf41",
+      "target_kind": "ontology",
+      "path": "data/pilots/tariff-korea-db-20261208/ontology-run-673fcf41",
+      "pilot_dir": "data/pilots/tariff-korea-db-20261208",
+      "expected": "known_bad",
+      "optional": false
+    },
+    {
+      "case_id": "report-e7bb2da12516",
+      "target_kind": "report",
+      "path": "data/report-runs/e7bb2da12516",
+      "expected": "known_bad",
+      "optional": false
+    },
+    {
+      "case_id": "report-8ead71646576",
+      "target_kind": "report",
+      "path": "data/report-runs/8ead71646576",
+      "expected": "known_bad",
+      "optional": true
+    },
+    {
+      "case_id": "holdout-unused-20261209",
+      "target_kind": "ontology",
+      "path": "data/shadow-holdout-20261209",
+      "expected": "known_good",
+      "optional": true
+    }
+  ]
+}

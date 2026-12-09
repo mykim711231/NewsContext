@@ -73,6 +73,42 @@ def _quote_in(quote: str, segment: Segment, articles: dict[str, str] | None) -> 
     return quote in articles.get(segment.source_id, "")
 
 
+def normalize_observed_status(table: Table, segments: dict[str, Segment]) -> Table:
+    """전망·예정 표현을 supported observed에서 partial로 낮춘다.
+
+    입력: table 근거표, segments 원문 구간. 출력: observed supported를 partial로 낮춘 Table.
+    실제 시행이 아닌 표현을 supported로 두지 않으며, 검증 전 프로그램 차단을 줄인다."""
+    rows = []
+    for row in table.rows:
+        data = row.model_dump()
+        item = segments.get(row.evidence_id)
+        if (row.row_id == "observed" and row.status == "supported" and item
+                and (not re.search(OBSERVED, item.text) or re.search(FUTURE, item.text))):
+            data["status"] = "partial"
+            data["reason"] = (data["reason"] + " | 전망/예정 표현").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
+def normalize_required_actors(table: Table, segments: dict[str, Segment],
+                              articles: dict[str, str] | None = None) -> Table:
+    """원문에 없는 필수 발언자 인용을 insufficient로 낮춘다.
+
+    입력: table 근거표, segments 원문 구간, articles source_id→본문(선택).
+    출력: 필수 actor가 원문과 다르면 인용·근거를 비우고 insufficient로 낮춘 Table.
+    발언자를 추측하거나 다른 기사로 바꾸지 않는다."""
+    rows = []
+    for row in table.rows:
+        data = row.model_dump()
+        item = segments.get(row.evidence_id)
+        if (row.row_id in REQUIRED_ACTOR and row.actor_quote and item
+                and not _quote_in(row.actor_quote, item, articles)):
+            data.update(status="insufficient", evidence_id=None, actor_quote="", time_quote="",
+                        reason=(data["reason"] + " | 발언자 인용 미확인").strip()[:500])
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
 def normalize_evidence_ids(table: Table, candidates: dict[str, list[str]]) -> Table:
     """모델이 복사 중 일부 글자를 빠뜨린 근거 ID를 유일한 후보로 보정한다.
 
@@ -126,9 +162,8 @@ def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[
             add(row.row_id, "actor_quote", "actor_required")
         if row.status == "supported" and row.row_id in {"observed", "market"} and not row.time_quote:
             add(row.row_id, "time_quote", "observation_time_required")
-        if row.row_id == "observed" and (
-            not re.search(OBSERVED, item.text) or re.search(FUTURE, item.text)
-        ):
+        if (row.row_id == "observed" and row.status == "supported"
+                and (not re.search(OBSERVED, item.text) or re.search(FUTURE, item.text))):
             add(row.row_id, "evidence_id", "observed_support_requires_review")
         if row.row_id == "order" and not re.search(r"서명했|서명한|서명했다", item.text):
             add(row.row_id, "evidence_id", "signature_support_requires_review")
