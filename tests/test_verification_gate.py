@@ -119,6 +119,28 @@ def test_role_callers_records_result_and_fails_closed(tmp_path):
     assert red["findings"] == ["verifier error: RuntimeError"]
 
 
+def test_role_callers_aggregates_row_suffixed_checks(tmp_path):
+    """입력: 행별 suffix check_id. 출력: 없음. 할당 검사 ID로 집계되는지 검증한다."""
+    class Model:
+        """행별 검사 대역. 입력: messages. 출력: suffix checks JSON."""
+        def invoke(self, messages):
+            """행별 검사를 반환한다. 입력: messages. 출력: AIMessage."""
+            return AIMessage(content=json.dumps({"checks": [
+                {"check_id": "citation_span:notice", "verdict": "FAIL", "evidence": "e1"},
+                {"check_id": "semantic_support:notice", "verdict": "PASS", "evidence": "e2"},
+                {"check_id": "modality_notice", "verdict": "PASS", "evidence": "e3"}],
+                "findings": []}))
+
+    callers = RoleCallers(Model(), model_id="fake", target_kind="report",
+                          output=tmp_path, structured=False)
+    citation = callers("citation_auditor", {"target": {}, "evidence": {}})
+    assert [(check["check_id"], check["verdict"]) for check in citation["checks"]] == [
+        ("citation_span", "FAIL"), ("semantic_support", "PASS")]
+    modality = callers("modality_auditor", {"target": {}, "evidence": {}})
+    assert [(check["check_id"], check["verdict"]) for check in modality["checks"]] == [
+        ("modality", "PASS")]
+
+
 def test_verify_result_maps_all_roles(tmp_path, monkeypatch):
     """입력: 가짜 모델과 온톨로지 결과. 출력: 없음. 역할→caller 매핑과 기록을 검증한다."""
     from types import SimpleNamespace

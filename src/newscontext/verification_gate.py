@@ -158,15 +158,18 @@ def verify_result(target_kind: TargetKind, result: dict, *, mode: VerificationMo
                 raise ValueError("verifier config requires environment values")
             vsettings = settings_from({**values, "LLM_PROVIDER": provider,
                                        PROVIDERS[provider][0]: model_name})
+        output_tokens = 6000 if provider == "nvidia" else 1200
         key = (provider, model_name, getattr(vsettings, "base_url", None))
         if key not in models:
-            models[key] = make_chat_model(vsettings, max_output_tokens=1200)
+            models[key] = make_chat_model(vsettings, max_output_tokens=output_tokens)
         caller = RoleCallers(
             models[key], model_id=vsettings.model, target_kind=target_kind, output=output_dir,
             structured=supports_structured_output(vsettings),
             structured_method="function_calling" if provider == "openai" else None,
             self_check=(provider == settings.provider and model_name == settings.model),
-            max_calls=1, journal_name=f"verification-calls-{role}.json")
+            max_calls=1, output_tokens=output_tokens,
+            seconds=600 if provider == "nvidia" else 180,
+            journal_name=f"verification-calls-{role}.json")
         callers.append(caller)
         role_callers[role] = caller
     record = run_gate(target_kind, target, evidence, mode=mode, role_callers=role_callers,

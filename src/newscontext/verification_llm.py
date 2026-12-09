@@ -9,7 +9,7 @@ from langsmith import tracing_context
 from .adversarial_verification import ROLE_GUIDANCE
 from .contracts import sha256
 from .llm import invoke_model
-from .verification_contracts import ROLE_CHECKS, RoleDraft, TargetKind
+from .verification_contracts import ROLE_CHECKS, CheckResult, RoleDraft, TargetKind
 
 
 class RoleCallers:
@@ -121,12 +121,41 @@ class RoleCallers:
         ])
 
     def _report(self, role: str, draft: RoleDraft, prompt_hash: str) -> dict:
-        """검증 초안을 RoleReport 필드 사전으로 만든다. 입력: role·draft·prompt_hash. 출력: 보고 사전."""
-        # red_team은 담당 검사가 없다. 모델이 checks를 반환해도 소견만 사용한다.
-        checks = [] if role == "red_team" else [check.model_dump() for check in draft.checks]
+        """���� �ʾ��� RoleReport �ʵ� �������� �����. �Է�: role��draft��prompt_hash. ���: ���� ����."""
+        # red_team�� ��� �˻簡 ����. ���� checks�� ��ȯ�ص� �Ұ߸� ����Ѵ�.
+        assigned = self.roles.get(role, ())
+        checks = [] if role == "red_team" else [
+            check.model_dump() for check in self._normalize_checks(draft.checks, assigned)]
         return {"model_id": self.model_id, "prompt_hash": prompt_hash,
                 "blind_context": True, "self_check": self.self_check,
                 "checks": checks, "findings": list(draft.findings)}
+
+    @staticmethod
+    def _normalize_checks(checks, assigned: tuple[str, ...]) -> tuple[CheckResult, ...]:
+        """행별 suffix가 붙은 검사를 할당 검사 ID로 집계한다.
+
+        입력: checks 모델 검사 목록, assigned 역할의 필수 검사 ID.
+        출력: assigned 순서의 CheckResult. 같은 검사는 FAIL > UNKNOWN > PASS로 집계한다.
+        알 수 없는 검사 ID는 버리며, 누락 검사는 호출자가 fail-closed로 처리한다."""
+        grouped = {check_id: [] for check_id in assigned}
+        for check in checks:
+            for check_id in assigned:
+                if (check.check_id == check_id or check.check_id.startswith(check_id + ":")
+                        or check.check_id.startswith(check_id + "_")):
+                    grouped[check_id].append(check)
+                    break
+        normalized = []
+        for check_id, items in grouped.items():
+            if not items:
+                continue
+            verdict = ("FAIL" if any(item.verdict == "FAIL" for item in items)
+                       else "UNKNOWN" if any(item.verdict == "UNKNOWN" for item in items)
+                       else "PASS")
+            normalized.append(CheckResult(
+                check_id=check_id, verdict=verdict,
+                evidence=" | ".join(item.evidence for item in items if item.evidence)[:2000],
+                reason=" | ".join(item.reason for item in items if item.reason)[:2000]))
+        return tuple(normalized)
 
     @staticmethod
     def _parse_text(text: str) -> dict:

@@ -12,7 +12,7 @@ from .report_search import retrieve_candidates, segment_sources
 from .report_validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
     normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
-    normalize_required_actors, normalize_unknown_evidence, validate_table,
+    normalize_quote_span, normalize_required_actors, normalize_unknown_evidence, validate_table,
 )
 from .review_contracts import ReviewDecision, review_request, review_update, strip_interrupts
 
@@ -61,6 +61,7 @@ def revise_report_table(generate: Callable[[dict], dict], sources: tuple[Source,
         table = normalize_observed_status(table, segments)
         table = drop_unverified_optional_quotes(table, segments, articles)
         table = normalize_required_actors(table, segments, articles)
+        table = normalize_quote_span(table, segments, articles)
         table = normalize_policy_scope(table, segments, articles)
         table = normalize_generic_actors(table, segments, articles)
         errors = validate_table(table, segments, candidates, articles)
@@ -137,6 +138,7 @@ def run_report(generate: Callable[[dict], dict], sources: tuple[Source, ...], ma
             table = normalize_observed_status(table, segments)
             table = drop_unverified_optional_quotes(table, segments, articles)
             table = normalize_required_actors(table, segments, articles)
+            table = normalize_quote_span(table, segments, articles)
             table = normalize_policy_scope(table, segments, articles)
             table = normalize_generic_actors(table, segments, articles)
             errors = validate_table(table, segments, candidates, articles)

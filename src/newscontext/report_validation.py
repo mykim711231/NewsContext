@@ -111,6 +111,27 @@ def normalize_observed_status(table: Table, segments: dict[str, Segment]) -> Tab
     return Table(rows=tuple(rows))
 
 
+def normalize_quote_span(table: Table, segments: dict[str, Segment],
+                         articles: dict[str, str] | None = None) -> Table:
+    """선택 구간 밖 발언자 인용을 구간 안의 표현으로 줄인다.
+
+    입력: table 근거표, segments 원문 구간, articles 호환용(선택).
+    출력: actor_quote가 선택 구간 text에 없고 일부 토큰만 있으면 그 토큰으로 줄인 Table.
+    시간 인용은 줄이지 않으며, 발언자를 추측하거나 새로 만들지 않는다."""
+    rows = []
+    for row in table.rows:
+        item = segments.get(row.evidence_id) if row.evidence_id else None
+        data = row.model_dump()
+        actor = row.actor_quote.strip()
+        if item is not None and actor and actor not in item.text:
+            terms = [term for term in actor.split() if term and term in item.text]
+            if terms:
+                data["actor_quote"] = max(terms, key=len)
+                data["reason"] = (data["reason"] + " | 인용 구간 내 발언자로 축약").strip()[:500]
+        rows.append(Row(**data))
+    return Table(rows=tuple(rows))
+
+
 def normalize_policy_scope(table: Table, segments: dict[str, Segment],
                             articles: dict[str, str] | None = None) -> Table:
     """근거에 없는 정책 범위 주장을 낮춘다.

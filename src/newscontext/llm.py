@@ -9,6 +9,7 @@ PROVIDERS = {
     "anthropic": ("ANTHROPIC_MODEL", "ANTHROPIC_API_KEY"),
     "deepseek": ("DEEPSEEK_MODEL", "DEEPSEEK_API_KEY"),
     "gemini": ("GEMINI_MODEL", "GEMINI_API_KEY"),
+    "nvidia": ("NVIDIA_MODEL", "NVIDIA_API_KEY"),
     "ollama_local": ("OLLAMA_LOCAL_MODEL", None),
     "ollama_cloud": ("OLLAMA_CLOUD_MODEL", "OLLAMA_API_KEY"),
 }
@@ -45,6 +46,8 @@ def settings_from(values: Mapping[str, str | None]) -> LLMSettings:
     base = None
     if provider == "deepseek":
         base = values.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
+    elif provider == "nvidia":
+        base = values.get("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1"
     elif provider == "ollama_cloud":
         base = values.get("OLLAMA_CLOUD_BASE_URL") or "https://ollama.com"
     elif provider == "ollama_local":
@@ -74,10 +77,11 @@ def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096):
     입력: settings 검증된 설정, max_output_tokens 호출당 출력 상한. 출력: 채팅 모델 객체.
     SDK 재시도는 끄며 이 함수는 메시지를 전송하지 않는다. 설정 필드의 지원 여부는 실제 호출에서 확인한다."""
     common = {"model": settings.model, "temperature": 0, "max_retries": 0}
-    if settings.provider in ("openai", "deepseek"):
+    if settings.provider in ("openai", "deepseek", "nvidia"):
         from langchain_openai import ChatOpenAI
+        timeout = max(settings.timeout, 300) if settings.provider == "nvidia" else settings.timeout
         return ChatOpenAI(**common, api_key=settings.api_key, base_url=settings.base_url,
-                          timeout=settings.timeout, max_tokens=max_output_tokens)
+                          timeout=timeout, max_tokens=max_output_tokens)
     if settings.provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
         return ChatAnthropic(**common, api_key=settings.api_key, timeout=settings.timeout,

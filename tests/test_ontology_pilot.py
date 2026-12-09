@@ -29,7 +29,7 @@ def proposal():
 
 
 @pytest.mark.parametrize("provider", list(PROVIDERS))
-def test_six_provider_construction_without_network(provider):
+def test_provider_construction_without_network(provider):
     model_key, key = PROVIDERS[provider]
     values = {"LLM_PROVIDER": provider, model_key: "synthetic-model"}
     if key:
@@ -38,6 +38,14 @@ def test_six_provider_construction_without_network(provider):
     assert settings.provider == provider
     assert "synthetic-not-a-real-api-key" not in repr(settings)
     assert make_chat_model(settings) is not None
+
+
+def test_nvidia_provider_uses_nim_base_url():
+    """입력: NVIDIA NIM 설정. 출력: 없음. 기본 base URL과 비밀값 비노출을 확인한다."""
+    settings = settings_from({"LLM_PROVIDER": "nvidia", "NVIDIA_MODEL": "synthetic-model",
+                              "NVIDIA_API_KEY": "synthetic-not-a-real-api-key"})
+    assert settings.base_url == "https://integrate.api.nvidia.com/v1"
+    assert "synthetic-not-a-real-api-key" not in repr(settings)
 
 
 def test_selected_provider_only_and_no_implicit_fallback():

@@ -14,7 +14,7 @@ from newscontext.report_search import retrieve_candidates, segment_sources
 from newscontext.report_validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
     normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
-    normalize_required_actors, normalize_unknown_evidence, validate_table,
+    normalize_quote_span, normalize_required_actors, normalize_unknown_evidence, validate_table,
 )
 from newscontext.run_report import ReportCaller, load_sources, selection_to_table
 
@@ -159,6 +159,24 @@ def test_policy_scope_and_generic_actor_are_downgraded():
     assert "상호관세" not in rows["notice"].reason and "정책 범위 근거 미확인" in rows["notice"].reason
     assert rows["assessment_a"].status == "partial" and rows["assessment_a"].actor_quote == ""
     assert rows["market"].status == "supported" and rows["market"].policy_scope == "unspecified"
+    assert validate_table(normalized, segments, candidates) == []
+
+
+def test_actor_quote_is_shortened_to_cited_segment():
+    """입력: 구간 밖 전체 이름 인용. 출력: 없음. 구간 안 토큰으로 축약되는지 검증한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="■ 트럼프, 한국에 25% 상호관세 부과 통보:\n"
+                         "도널드 트럼프 미국 대통령은 한국에 관세를 통보했다.\n")
+    segments = segment_sources((src,))
+    eid = next(k for k, item in segments.items() if "통보" in item.text)
+    table = changed(empty_table(), "notice", status="supported", evidence_id=eid,
+                    actor_quote="도널드 트럼프 미국 대통령", policy_scope="reciprocal",
+                    reason="상호관세 통보")
+    normalized = normalize_quote_span(table, segments)
+    row = next(r for r in normalized.rows if r.row_id == "notice")
+    assert row.actor_quote == "트럼프"
+    candidates = {key: [] for key in SLOTS}
+    candidates["notice"] = [eid]
     assert validate_table(normalized, segments, candidates) == []
 
 
