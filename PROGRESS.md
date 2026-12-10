@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **172 passed** (2026-12-10)
+- 검증: `ruff` 통과, `pytest` **183 passed** (2026-12-10)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -36,6 +36,7 @@
 - **2026-12-10 검증자 후보:** `gemma4`는 known_bad 3/3을 FAIL시켰지만 합성 known_good의 `causal_direction`을 FAIL("결과로 변화" 인과 단정)해 `false_fail 1`이었다. default는 검증된 `deepseek-v4.1-flash:1017`로 유지한다. `glm-5.3-flash`를 후보로 추가했고 1회 JSON probe는 통과했다(섀도 회귀는 미실행). 후보 목록은 `configs/verifier-roles.json`의 `candidates`에 기록했다.
 - **2026-12-10 gemma4 재검증:** 이전 gemma4 실패는 모델 문제가 아니라 **합성 known_good의 관계 문구("결과로 변화")가 인과 단정**이었기 때문이다. 문구를 서술형(보도 연결)으로 고친 뒤 gemma4로 known_bad 3/3·known_good 1/1 → `activation_allowed=true`(`data/shadow-measurements/fbe281e5945b`). gemma4를 검증자 기본으로 승격했다. deepseek는 오염된 known_good에서 통과했으므로 clean known_good 재검증이 필요하다.
 - **2026-12-10 검증자 후보 최종:** clean known_good 기준으로 `gemma4`(known_bad 3/3·known_good 1/1, `fbe281e5945b`, 기본)와 `deepseek-v4.1-flash:1017`(3/3·1/1, `2d568fe0bc8e`)은 교체 가능하다. `glm-5.3-flash`는 역할 checks 누락이 반복돼(`18bd2a9124a2`, causal/modality) invalid이므로 교체 불가다.
+- **2026-12-10 실제 holdout 선별(400건):** PostgreSQL read-only로 2025-09-01~10-31·oid 009/011/015·관세 키워드 pool 7,098건에서 파일럿 49키를 제외하고 400건(oid 134/133/133, 40그룹)을 선별했다. 비공개 번들 `data/holdout/20261210-tariff/`(SHA-256 `1436562b...`, Git 제외), Git 매니페스트 `configs/holdout-20261210.json`(`status: selection`, 400 식별자·해시, `cases: []`). 라벨은 후보 생성 후 독립 adjudicator가 `pending`에서 확정한다.
 - **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
 - **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
 - **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
@@ -206,6 +207,7 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 5. `create_agent` Part B는 1~4 이후, 읽기 전용 도구·예산 하네스·고정 baseline 비교를 거쳐 핵심으로 승격
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
 7. 이후 FastAPI·PWA·CI
+8. **holdout 후보·라벨**: 40그룹 온톨로지 후보 생성(유료 승인) → 독립 라벨 → `configs/holdout-20261210.json` `cases` 고정 → shadow 측정. 보고서 후보는 별도다.
 
 ## 8. 로컬 산출물 (Git 제외, 다른 PC로 복사 필요 시)
 
@@ -215,6 +217,7 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - `data/report-runs/` (기존 blocked 2건 외 `haiku-*`, `ollama-cloud-*` 등 추가 실행 존재)
 - `data/comparisons/` (raw-vs-web, deepseek-web)
 - `data/temporal-probes/`, `data/temporal-holdout-20261208/`, `data/temporal-frozen-holdout-20261208/`
+- `data/holdout/20261210-tariff/` (400건 비공개 번들·매니페스트·워크시트)
 
 - 이 PC에는 현재 `data/` 폴더가 없다. `articles` 데이터는 PostgreSQL로 이관했지만 보고서 입력·기존 실행 결과는 별도 복사가 필요하다.
 

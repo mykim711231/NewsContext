@@ -1,6 +1,6 @@
 # Holdout 평가·재현 설계
 
-상태: 템플릿 초안. 실제 holdout 케이스·라벨은 아직 없다. 기준은 [ADR-015](../04.결정_감사/01-implementation-decisions[결정기록].md)와 [README 데이터 원칙](../../README.md)을 따른다.
+상태: 선별 완료(`holdout-20261210-tariff`, 400건). 후보 생성·독립 라벨은 아직 없다. 기준은 [ADR-015](../04.결정_감사/01-implementation-decisions[결정기록].md)와 [README 데이터 원칙](../../README.md)을 따른다.
 
 ## 1. 목적
 
@@ -46,3 +46,27 @@ DB 볼륨과 `data/`는 Git으로 이전되지 않는다. 매니페스트는 "�
 - 양성 통제(known_good) 문구에 인과 단정을 넣지 않는다. 2026-12-10에 "관세협상의 결과로 관세율이 변화"가 `causal_direction` FAIL을 유발해 합성 known_good가 오탐으로 잡혔다. "…와 …가 함께 보도됨" 같은 서술형으로 쓰고 검증 전에 문구를 점검한다.
 - 라벨링은 검증자와 다른 모델/사람이 수행하고 불일치는 합의로 기록한다.
 - 원문 전문·프롬프트 원문·비밀값을 Git·로그·프런트엔드에 남기지 않는다.
+
+## 7. 현재 선별 상태 (2026-12-10)
+
+- 데이터셋: `holdout-20261210-tariff`
+- 원천: PostgreSQL `newscontext.articles` **read-only**, 창 2025-09-01~2025-10-31, oid `009`·`011`·`015`
+- 키워드: 관세·상호관세·무역·통상·한미·수출·수입·협상, 시드 `20261210`
+- 선별: pool 7,098 → **400건**(oid 134/133/133, 9월 185·10월 215). 파일럿(튜닝) 49키 제외, 튜닝 중복 **0**, 본문 해시 중복 제거
+- 그룹: 10건씩 **40그룹**(온톨로지 후보 1개당 1그룹)
+- 비공개 번들: `data/holdout/20261210-tariff/`(Git 제외), SHA-256 `1436562beb75d3a1a23adcd3879029d74a23b6519daf72d37b9ad190edb59060`
+- Git 매니페스트: `configs/holdout-20261210.json`(`status: selection`, 400 식별자·해시, `cases: []`)
+- 라벨: 아직 `pending`. 후보 생성 후 독립 adjudicator가 검증자 출력을 보지 않고 원문과 대조해 확정한다.
+- 규모 주의: 400건·40그룹은 v0(known_bad 20/known_good 20)의 **최소 후보 풀**이다. 실제 20/20을 채우려면 후보 생성·라벨 결과를 보고 그룹을 늘리거나 창을 확장한다.
+
+## 8. 선별 도구와 다음 단계
+
+`src/newscontext/verification/holdout.py`가 DB read-only로 기사를 선별하고 비공개 번들·매니페스트·워크시트를 만든다. 원문은 `data/holdout/`에만 쓰고 Git에는 식별자·해시만 남긴다.
+
+```powershell
+uv run --no-sync python -m newscontext.verification.holdout --version 20261210-tariff --from 20250901 --to 20251031 --limit 400 --group-size 10 --seed 20261210 --exclude data/pilots/tariff-korea-db-20261208/manifest.json --exclude data/pilots/tariff-korea-db-10/manifest.json --exclude data/pilots/tariff-korea-20250707-20250807-7e26ad34/manifest.json --out data/holdout --config configs/holdout-20261210.json
+```
+
+- Windows PowerShell에서 `--oids 009,...`처럼 앞자리 0이 있는 값을 따옴표 없이 넘기면 정수(`9`)로 바뀌므로 기본값을 쓰거나 `--oids "009,011,015"`로 인용한다. 한글 `--keywords` 인자도 콘솔 인코딩으로 깨질 수 있어 기본값을 권장한다.
+- 다음: ① 그룹별 온톨로지 후보 생성(유료, 승인 필요) ② 보고서 후보 별도 생성 ③ 후보를 원문과 대조해 독립 adjudicator가 known_bad/known_good 라벨링 ④ `configs/holdout-*.json`의 `cases`로 고정 ⑤ `run_shadow`로 측정.
+- holdout 라벨·후보는 프롬프트·임계값 튜닝에 재사용하지 않는다. 변경 시 새 버전·새 매니페스트를 만든다.

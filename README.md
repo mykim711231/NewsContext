@@ -96,7 +96,7 @@ LangChain은 모델·도구 연결 및 구조화 추출에, LangGraph는 상태�
 
 ## 3. 폴더 구조
 
-다음은 구현할 목표 구조입니다. 현재 실제 구조는 [docs/00.메타/02-폴더구조](docs/00.메타/02-폴더구조.md)를 따른다.
+다음은 구현할 목표 구조입니다. 현재 실제 구조는 [docs/00.메타/02-폴더구조](docs/00.메타/02-폴더구조.md)를 따른다. 2026-12-10 현재 `src/newscontext/verification/holdout.py`(실제 기사 holdout 선별)가 추가됐다.
 
 ```text
 NewsContext/

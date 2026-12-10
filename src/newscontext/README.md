@@ -20,7 +20,7 @@
 | `com/` | 공통 부품: 데이터 계약(`contracts`), 모델 연결(`llm`), 프롬프트(`prompts`), archive, CLI |
 | `ontology/` | Part A: 온톨로지 후보 생성·검사·재시도(`pilot`), 실행(`run`) |
 | `report/` | Part B: 근거 검색(`search`)·검증(`validation`)·반복(`orchestration`)·렌더(`render`)·실행(`run`) |
-| `verification/` | 적대 검증: 판정 집계(`arbiter`), 역할 호출(`llm`), 게이트(`gate`), 기록(`runtime`), 섀도 측정(`run_shadow`) |
+| `verification/` | 적대 검증: 판정 집계(`arbiter`), 역할 호출(`roles`), 게이트(`gate`), 기록(`runtime`), 섀도 측정(`run_shadow`), 실제 기사 선별(`holdout`) |
 | `temporal/` | 시간 실험(정책 발표·시행 시점 등) |
 
 ## 3. 읽는 순서 (비개발자 추천)
@@ -63,8 +63,9 @@ uv run ruff check .
 - 온톨로지: `uv run python -m newscontext.ontology.run <파일럿 폴더> --env-file .env --live`
 - 보고서: `uv run python -m newscontext.report.run <sources.json> --question "..." --env-file .env --live`
 - 섀도 측정: `uv run python -m newscontext.verification.run_shadow <manifest.json> --env-file .env --live`
+- holdout 선별(DB read-only, 모델 호출 없음): `uv run python -m newscontext.verification.holdout --version <버전> --from <YYYYMMDD> --to <YYYYMMDD> --out data/holdout --config configs/holdout-<버전>.json`
 
-실행 구현은 `ontology/run.py`·`report/run.py`·`verification/run_shadow.py`에 있습니다.
+실행 구현은 `ontology/run.py`·`report/run.py`·`verification/run_shadow.py`·`verification/holdout.py`에 있습니다.
 
 ## 7. 안전·범위 경계
 
@@ -82,3 +83,4 @@ uv run ruff check .
 - `test_report_pipeline.py`: 구간화·검사·부분 수정
 - `test_verification_gate.py`, `test_adversarial_verification.py`: 역할 검증·섀도 집계
 - `test_research_checks.py`: 위험 출력·전재·정정 연결 검사
+- `test_holdout.py`: holdout 선별·제외·그룹·비공개 번들 해시
