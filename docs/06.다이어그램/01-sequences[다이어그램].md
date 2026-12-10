@@ -13,7 +13,7 @@
 
 아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](../02.기획_계획/03-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
 
-실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
+실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. HITL·checkpoint 기반 재개는 2026-12-10 제거했습니다.
 
 ```mermaid
 sequenceDiagram
@@ -24,7 +24,7 @@ sequenceDiagram
 
 ## 1. 대단위: 뉴스 수집부터 심층 보고서 공개까지
 
-업무 단계는 **Crawler → Part A → Part B**입니다. Part A는 LLM 온톨로지와 분석 계약을 승인하고 기사 추출·근거 검증·정합화·그래프 적재를 수행하여 ready KG snapshot을 발행합니다. Part B는 analysis_contract_version·ontology_version·kg_snapshot_id와 보고서 brief를 입력으로 받습니다. 온톨로지 계약 승인, 추출 주장 검토, 최종 보고서 공개는 별도 결정입니다.
+업무 단계는 **Crawler → Part A → Part B**입니다. Part A는 LLM 온톨로지와 분석 계약을 승인하고 기사 추출·근거 검증·정합화·그래프 적재를 수행하여 ready KG snapshot을 발행합니다. Part B는 analysis_contract_version·ontology_version·kg_snapshot_id와 보고서 brief를 입력으로 받습니다. 온톨로지 계약과 최종 보고서는 LLM 적대 검증을 통과할 때만 자동 승인·공개합니다(ADR-015).
 
 ```mermaid
 sequenceDiagram
@@ -275,43 +275,29 @@ sequenceDiagram
 
 이 시퀀스는 Part A의 KG 근거 생성 하위 흐름입니다. 현재 기사 최신값 대신 실행 manifest에 고정된 article_version_id와 계약 버전을 사용합니다. 추출 완료가 보고서 공개 완료를 의미하지 않습니다.
 
-## 6. 하위: Part A 추출 주장 검토와 LangGraph 재개
+## 6. 하위: Part A 추출 주장 검증과 적대 검증
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Flow as Part A StateGraph
+    participant Flow as Part A (일반 Python 루프)
     participant DB as 로컬 PostgreSQL
-    participant CP as 로컬 PostgreSQL Checkpointer
-    participant Worker as Worker
-    actor Reviewer as 검토자
-    participant API as 검토 API
-    Flow->>DB: 검토 항목 멱등 저장(result_id, candidate_hash)
-    Flow->>Flow: 별도 review 노드에서 interrupt(payload)
-    Flow->>CP: 실행 상태 저장
-    Flow-->>Worker: 검증 대기
-    Reviewer->>API: 검토 목록·근거 조회
-    API->>DB: 후보·원문·검증 오류 조회
-    DB-->>API: 검토 자료
-    API-->>Reviewer: 후보와 근거 표시
-    Reviewer->>API: 승인 또는 거절·사유
-    API->>DB: 대상 해시 확인·결정 및 재개 작업 저장
-    Worker->>DB: 재개 작업 선점·결정 조회
-    Worker->>Flow: invoke(Command(resume=decision), 동일 thread_id)
-    Flow->>CP: 저장 상태 로드
-    Note over Flow,CP: review 노드는 처음부터 재실행될 수 있음
-    Flow->>DB: 현재 job lease·실행 토큰·대상 해시 대조
-    Flow->>Flow: 승인 대상 해시·계약·현재 후보 대조
-    alt 승인 및 대상 일치·검증 통과
-        Flow->>Flow: persist 분기로 이동
-    else 거절
-        Flow->>DB: rejected 상태 기록
-    else 후보·스키마 변경 또는 부적합
-        Flow->>DB: 이전 승인 무효·재검토 또는 보류 기록
+    participant Ver as LLM 적대 검증(역할)
+    Flow->>DB: 후보·추출 결과 저장
+    Flow->>Ver: 역할별 검증 요청(블라인드)
+    Ver-->>Flow: PASS/FAIL/UNKNOWN + 근거
+    alt 전 항목 PASS·red_team 0
+        Flow->>DB: verified 기록
+    else FAIL/UNKNOWN
+        Flow->>Flow: 피드백·예시 정리 후 예산 내 재시도
+    else 검사 누락·호출 실패
+        Flow->>DB: blocked·미확인 기록
     end
 ```
 
-승인은 스키마·근거 검증을 우회하지 않습니다. 검토 항목 생성과 대기 노드를 분리하여 재개 시 불필요한 외부 쓰기를 줄이고, 검토 항목 생성 자체에도 고유 키를 둡니다.
+기존 HITL·checkpoint 재개는 2026-12-10 제거했습니다. Part A는 일반 루프로 후보를 만들고 LLM 적대 검증의 판정을 기록합니다.
+
+적대 검증은 프로그램 스키마·근거 검증을 우회하지 않습니다. 검증 판정과 실패 사유를 기록해 재시도·보류를 추적합니다.
 
 같은 thread를 여러 Worker가 동시에 재개하지 못하도록 실행 lease와 토큰을 확인합니다. 오래된 Worker의 늦은 결과 저장은 토큰 불일치로 거부하며, 후보 승인과 최종 보고서 승인/공개는 서로 대체하지 않습니다.
 
@@ -540,7 +526,9 @@ sequenceDiagram
 
 처음부터 오프라인이고 앱 파일도 캐시되지 않은 경우에는 앱을 시작할 수 없습니다. 설치·일반 브라우저 실행 모두 같은 인증·캐시 정책을 적용합니다.
 
-## 12. 하위: Part B 심층 리서치 보고서 생성·공개
+## 12. 하위: Part B 심층 리서치 보고서 생성·자동 공개
+
+> 2026-12-10 변경: 관리자 검토·명시적 공개 대신 LLM 적대 검증 통과 시 자동 공개합니다(ADR-015).
 
 ```mermaid
 sequenceDiagram
@@ -550,9 +538,9 @@ sequenceDiagram
     participant Worker as 로컬 Worker
     participant Agent as Part B 리서치 Agent
     participant Tools as 기간·경로·근거 조회 도구
-    participant DB as 로컬 PostgreSQL 원문·보고서·체크포인트
+    participant DB as 로컬 PostgreSQL 원문·보고서
     participant KG as 로컬 PostgreSQL 그래프 테이블
-    participant Check as 보고서 검증 함수
+    participant Check as 프로그램 검증·LLM 적대 검증
     Admin->>API: 질문·대상·기간·cutoff·계약·ready snapshot 지정
     API->>DB: research job 등록
     API-->>Admin: 작업 ID
@@ -575,12 +563,10 @@ sequenceDiagram
     Check-->>Worker: 검증 결과
     alt 오류 또는 근거 부족
         Worker->>DB: 제한 수정 또는 needs_revision·실패 기록
-    else 검증 통과
-        Worker->>DB: draft 저장·검증 대기 checkpoint
-        Admin->>API: 문장별 근거 검토·버전 해시 지정 승인
-        API->>DB: verified·검증 이력
-        Admin->>API: 승인 버전 공개
-        API->>DB: published 포인터 변경
+    else 프로그램·적대 검증 전 항목 PASS·red_team 0
+        Worker->>DB: verified → published 포인터 자동 변경
+    else FAIL/UNKNOWN·red_team 소견
+        Worker->>DB: blocked·needs_revision, 비공개 유지
     end
 ```
 
