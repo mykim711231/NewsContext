@@ -1,8 +1,8 @@
 {
-  "note": "NVIDIA NIM verifier. All roles use the explicit NIM model below.",
+  "note": "Ollama Cloud verifier. JSON format + 8000 output tokens validated 2026-12-10; NVIDIA remains a stronger option when access is fixed.",
   "default": {
-    "provider": "nvidia",
-    "model": "nvidia/nemotron-3-ultra-550b-a55b"
+    "provider": "ollama_cloud",
+    "model": "deepseek-v4.1-flash:1017"
   },
   "roles": {}
 }

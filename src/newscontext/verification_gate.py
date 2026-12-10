@@ -177,10 +177,13 @@ def verify_result(target_kind: TargetKind, result: dict, *, mode: VerificationMo
                 raise ValueError("verifier config requires environment values")
             vsettings = settings_from({**values, "LLM_PROVIDER": provider,
                                        PROVIDERS[provider][0]: model_name})
-        output_tokens = 6000 if provider == "nvidia" else 1200
+        # 추론형 모델이 출력 상한을 reasoning에 소진해 JSON이 잘리지 않도록 여유를 둔다.
+        output_tokens = 8000
         key = (provider, model_name, getattr(vsettings, "base_url", None))
         if key not in models:
-            models[key] = make_chat_model(vsettings, max_output_tokens=output_tokens)
+            # Ollama는 JSON 형식 강제로 역할 출력 누락·스키마 위반을 줄인다.
+            models[key] = make_chat_model(vsettings, max_output_tokens=output_tokens,
+                                          json_mode=provider in {"ollama_local", "ollama_cloud"})
         caller = RoleCallers(
             models[key], model_id=vsettings.model, target_kind=target_kind, output=output_dir,
             structured=supports_structured_output(vsettings),

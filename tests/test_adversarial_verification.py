@@ -7,6 +7,7 @@ import pytest
 from newscontext.adversarial_verification import (
     build_record, summarize_shadow, verification_request,
 )
+from newscontext.llm import make_chat_model, settings_from
 from newscontext.ontology_pilot import prune_examples
 from newscontext.verification_gate import failed_example_ids
 from newscontext.verification_llm import RoleCallers
@@ -304,6 +305,13 @@ def test_role_prompt_requires_excerpt_ids_for_failures():
     caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=Path("."))
     prompt = caller._system_prompt("scope_auditor", ("scope",))
     assert "excerpt_id(12자리)" in prompt
+
+
+def test_ollama_json_mode_forces_format():
+    settings = settings_from({"LLM_PROVIDER": "ollama_cloud", "OLLAMA_CLOUD_MODEL": "demo",
+                              "OLLAMA_API_KEY": "synthetic"})
+    assert getattr(make_chat_model(settings, json_mode=True), "format", None) == "json"
+    assert getattr(make_chat_model(settings), "format", None) is None
 
 
 def test_parse_text_extracts_json_from_prose():

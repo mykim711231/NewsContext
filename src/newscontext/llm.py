@@ -71,11 +71,14 @@ def settings_from(values: Mapping[str, str | None]) -> LLMSettings:
     return LLMSettings(provider, model, secret, base, timeout)
 
 
-def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096):
+def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096,
+                    json_mode: bool = False):
     """선택한 공급자의 LangChain 채팅 클라이언트를 만든다.
 
-    입력: settings 검증된 설정, max_output_tokens 호출당 출력 상한. 출력: 채팅 모델 객체.
-    SDK 재시도는 끄며 이 함수는 메시지를 전송하지 않는다. 설정 필드의 지원 여부는 실제 호출에서 확인한다."""
+    입력: settings 검증된 설정, max_output_tokens 호출당 출력 상한,
+        json_mode Ollama에서 JSON 형식 출력을 강제할지 여부.
+    출력: 채팅 모델 객체. SDK 재시도는 끄며 이 함수는 메시지를 전송하지 않는다.
+    json_mode는 Ollama에만 적용되며 다른 공급자는 무시한다."""
     common = {"model": settings.model, "temperature": 0, "max_retries": 0}
     if settings.provider in ("openai", "deepseek", "nvidia"):
         from langchain_openai import ChatOpenAI
@@ -96,7 +99,8 @@ def make_chat_model(settings: LLMSettings, max_output_tokens: int = 4096):
         client["headers"] = {"Authorization": f"Bearer {settings.api_key}"}
     # 공급자의 구조화 출력 지원과 별개로 응답 JSON을 Pydantic에서 검사한다.
     return ChatOllama(model=settings.model, base_url=settings.base_url, temperature=0,
-                      num_predict=max_output_tokens, client_kwargs=client, async_client_kwargs=client)
+                      format="json" if json_mode else None, num_predict=max_output_tokens,
+                      client_kwargs=client, async_client_kwargs=client)
 
 
 STRUCTURED_PROVIDERS = {"openai", "anthropic", "gemini"}

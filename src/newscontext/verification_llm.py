@@ -71,6 +71,11 @@ class RoleCallers:
         self.save()
         started = self.clock()
         use_schema = RoleDraft if self.structured else None
+
+        def retry_empty():
+            """빈 checks 출력을 한 번 더 요청한다. 입력: 없음(closure). 출력: RoleDraft|None."""
+            return self._retry_empty(role, assigned, request, system)
+
         try:
             with tracing_context(enabled=False):
                 text, parsed, parsing_error, usage = invoke_model(
@@ -84,7 +89,7 @@ class RoleCallers:
                 draft = RoleDraft.model_validate(parsed if isinstance(parsed, dict) else {})
             else:
                 draft = RoleDraft.model_validate(self._parse_text(text))
-            return self._finish(role, assigned, draft, prompt_hash)
+            return self._finish(role, assigned, draft, prompt_hash, retry=retry_empty)
         except Exception as exc:
             entry.update(status="structured_failed", error_type=type(exc).__name__)
             # 공급자 구조화 출력 스키마가 거부되면 같은 프롬프트를 JSON 텍스트로 1회 재시도한다.
@@ -99,7 +104,7 @@ class RoleCallers:
                                  seconds=round(self.clock() - started, 3), usage=fallback_usage)
                     if fallback_error is None:
                         draft = RoleDraft.model_validate(self._parse_text(fallback_text))
-                        return self._finish(role, assigned, draft, prompt_hash)
+                        return self._finish(role, assigned, draft, prompt_hash, retry=retry_empty)
                     entry["parse_status"] = "invalid_json"
                 except Exception as fallback_exc:
                     entry["fallback_error_type"] = type(fallback_exc).__name__
@@ -127,17 +132,48 @@ class RoleCallers:
         ])
 
     def _finish(self, role: str, assigned: tuple[str, ...], draft: RoleDraft,
-                prompt_hash: str) -> dict:
-        """검증 초안을 최종 보고로 바꾸되, 담당 검사가 빈 출력이면 오류로 닫는다.
+                prompt_hash: str, retry=None) -> dict:
+        """검증 초안을 최종 보고로 바꾼다. 담당 검사가 비면 한 번 재요청한다.
 
-        입력: role·assigned·draft·prompt_hash. 출력: RoleReport 필드 사전.
-        담당 검사가 있는데 checks·findings가 모두 비면 조용한 통과 대신 검증자 오류 소견으로 남긴다.
-        검사를 비워 두므로 Arbiter는 blocked로 닫고, 판정 이력에는 호출 실패로 기록된다."""
+        입력: role·assigned·draft·prompt_hash, retry 빈 출력 재요청 함수(선택).
+        출력: RoleReport 필드 사전. 재요청도 비면 조용한 통과 대신 검증자 오류 소견으로 남긴다."""
+        if assigned and not draft.checks and not draft.findings and retry is not None:
+            retried = retry()
+            if retried is not None and (retried.checks or retried.findings):
+                draft = retried
         if assigned and not draft.checks and not draft.findings:
             return {"model_id": self.model_id, "prompt_hash": prompt_hash,
                     "blind_context": True, "self_check": self.self_check,
                     "checks": [], "findings": ["verifier error: empty output"]}
         return self._report(role, draft, prompt_hash)
+
+    def _retry_empty(self, role: str, assigned: tuple[str, ...], request: dict,
+                     system: str) -> RoleDraft | None:
+        """빈 checks 출력에 대해 엄격한 JSON을 한 번 더 요청한다.
+
+        입력: role·assigned·request·system. 출력: 재요청 RoleDraft(파싱/호출 실패는 None).
+        재요청은 감사 목적으로 마지막 저널 항목에 표시하며 예산 검사와 별도로 1회만 수행한다."""
+        body = json.dumps({
+            "role": role, "assigned_checks": list(assigned),
+            "instruction": "checks를 절대 비우지 말고 담당 검사를 모두 PASS/FAIL/UNKNOWN으로 판정한다.",
+            "request": request, "output_schema": RoleDraft.model_json_schema(),
+        }, ensure_ascii=False, separators=(",", ":"))
+        try:
+            with tracing_context(enabled=False):
+                text, _, error, usage = invoke_model(
+                    self.model, [SystemMessage(system + "\n- checks를 절대 비우지 않는다."),
+                                 HumanMessage(body)], None, None)
+        except Exception:
+            return None
+        if self.journal:
+            self.journal[-1]["empty_retry"] = True
+            self.journal[-1]["retry_usage"] = usage
+        if error is not None:
+            return None
+        try:
+            return RoleDraft.model_validate(self._parse_text(text))
+        except Exception:
+            return None
 
     def _report(self, role: str, draft: RoleDraft, prompt_hash: str) -> dict:
         """���� �ʾ��� RoleReport �ʵ� �������� �����. �Է�: role��draft��prompt_hash. ���: ���� ����."""
