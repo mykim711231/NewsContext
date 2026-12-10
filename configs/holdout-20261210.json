@@ -1038,6 +1038,688 @@
       ],
       "labeler": "user-confirmed (2026-12-10)",
       "reason": "OfficialClaim/PublicStatement 중복"
+    },
+    {
+      "case_id": "ontology-b3-g16",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g16",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g16\\ontology-run-2f17f59f",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004546364",
+          "content_sha256": "58a4f0a3c9b4b4bd2dcdb6305105c7cc80fd89f133bf74a4f8555ea060aaf5d7"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005188187",
+          "content_sha256": "8d283959cec60025eb2cbab2bbc6ca22e2f114dcf1f16541cd94cd1a0ebbcc8a"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005560359",
+          "content_sha256": "7afda3870062feb917f0afa656e4d89cb3844261f88e8870fd7254b7dd43d552"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004545081",
+          "content_sha256": "45124be3e713f840e266b6f33088b38016da3c564706c9fd5bfde107740b2664"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005187293",
+          "content_sha256": "13cbec96d0cfa19e78178a8ac42c61b9288370abefa0d52ab3b04f64fd97444f"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005580075",
+          "content_sha256": "ced955d3fa2b8d1ce2c5b37ea8438da4ff81468366e00ea389ad36cfec463118"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004543876",
+          "content_sha256": "d9ae8d2453ba110b09210ebb457fc38d4f2c076c0d054791b85950377692a967"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005178949",
+          "content_sha256": "8be696137d9cfdb2b1b8a45e86e38e3e8cc30dd4033ded99bad08bde1c903652"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005567272",
+          "content_sha256": "f224d1d5ef51d54daa1ec234c5b673f25f5dbde361752fbec2ea69e380153fcf"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004545736",
+          "content_sha256": "dab905d48ad8fbd054e4326b947bd5caec1f0beb8dda04dddeacbbab4b393833"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
+    },
+    {
+      "case_id": "ontology-b3-g17",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g17",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g17\\ontology-run-3342696e",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005185118",
+          "content_sha256": "26fd4156e786cd98825d6b5621986c8261da3ee3ddf6601077aa80e775b169cb"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005556695",
+          "content_sha256": "1e566491e5008cc7ced73b3d4d90e3b8790dc01e72fe03fb0d354e122ea17aaa"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004535052",
+          "content_sha256": "a7bf5d14efa853bf6896b762239888e8a515796bae9f71ed05feea74837708c3"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185560",
+          "content_sha256": "dfe74d510dd6ce7db42ff74c3a020194bae8699954628d972941416a5e191460"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581419",
+          "content_sha256": "5b3989afd5ffafb5960eb8ccc56f29c5958c177ca2593c89ebf2a923fa07ab9c"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004534870",
+          "content_sha256": "303e161e02f680f9060edeafc6ce9437bb155abdf982a482805d3825332afa91"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005203165",
+          "content_sha256": "e832cb5e7136163b8b1827ad5fd9ffdba6085808c07b2f5dc9d1113fcb1f9949"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005557890",
+          "content_sha256": "d12d6c462fa187bc87aa334fd837fc01eb4ca0822551d574e227ef45062b4810"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004528043",
+          "content_sha256": "28918109534400ef73c9c708c69de1a7ea107410fc75c33cbeab75649bb0a101"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005192293",
+          "content_sha256": "1145274b3d92100d706d21227b2f4163754e073376091307b639e6f8bc301294"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision verified"
+    },
+    {
+      "case_id": "ontology-b3-g18",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g18",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g18\\ontology-run-8cc5b6d5",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005570949",
+          "content_sha256": "960368556771af341d6184017508f8538b776c7df430e35baf12fba220636f34"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004532280",
+          "content_sha256": "6e9def2b1c5fb68ce1fcc0ca37bbf778e876f9093d49100465e22b70f4685e89"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005183769",
+          "content_sha256": "2de8bcab03bc20a4a05d0c1adb6cc76d57e51ac48de08aad552ae255bafc435d"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005554503",
+          "content_sha256": "7d397555de72ec32ad273602a7d6c8c74b3bf2a2666c0b2cc3f3276ee5579697"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004533387",
+          "content_sha256": "d9907cfae0cc8650ee4fd3d10bb6b565950d71cab52ef8a1fd067f938dedb9ba"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202917",
+          "content_sha256": "4bbc7e5660799a75fea6358db86a8e1e603441029905333071afee3b654cdff7"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581524",
+          "content_sha256": "523dc855417ea2abf5063535af11d33dad03bb917ac84fa7754300c7cf241cf4"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004547447",
+          "content_sha256": "28d1986f81c94ad5ebcb4fffb0f87fd2fc95782d11581b32505b35b5cef80ca1"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005184001",
+          "content_sha256": "b0924f1a7c6f08553fc33faa3b27e213bee3f91458452854a38ef01204aa6ee7"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005554256",
+          "content_sha256": "e572cb75ec680acc25f4c4481901ee8c26bafe6601c9287ccf92ff8e5f08ade0"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision verified"
+    },
+    {
+      "case_id": "ontology-b3-g19",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g19",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g19\\ontology-run-ac87aeff",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004537804",
+          "content_sha256": "bf37f7e4e1a273e6cf8a49b22f500908a34ee5414a109d7dc31e7f076354ea04"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005194823",
+          "content_sha256": "ab5f895e0f6466f14d605fe660a601fa5021bee550685206b7fabd1d13b4b8ca"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005580934",
+          "content_sha256": "e3e30565339eb8c7d00fe9211451604932e9d8ca4ac08c917315bc176e8ac4a0"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004531435",
+          "content_sha256": "7506544de2e6051b6a866991d396a9b35c7721b2ec11079bd93b7d607354c547"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005180915",
+          "content_sha256": "e0f449ad6113f7e2d64703de36926497ec3ded287c36a49a3ac83f3db8d0efd8"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005557245",
+          "content_sha256": "78eda571e4c68b72bf05a01abd5dd5224540c046ef6ec7278afbece23c776012"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004547187",
+          "content_sha256": "75d4811dd506a5170a56fd24cdb71f5a03cdf81eebcbd98a615ce1d4a55542a1"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005205419",
+          "content_sha256": "db7cf3a1eac30e1bf2886e294068ab094c1d95c987106981e9f21cb237bd48c9"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005564203",
+          "content_sha256": "2891fa4753da3e01ba4aa680c7e9b21698979c761eba477295a02ee7f0095657"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004531939",
+          "content_sha256": "04dae1413d7ad2a57dea2fb65b54be0d024cb9a19d51fa7467b5be7430e15d8b"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
+    },
+    {
+      "case_id": "ontology-b3-g20",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g20",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g20\\ontology-run-e5066571",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005181199",
+          "content_sha256": "16bffdbfb699eb4f0ef2660a231bec35808e35f299340d6552eeee3ca46447cc"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005571287",
+          "content_sha256": "55eae32d4dd952cdcc00d662c15168b8e1174828611b6994b6e13aa7bbae1d27"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004540924",
+          "content_sha256": "bbe7ad64dde7094028e5f3587069da6e711f401f81088ac8ef94d2e1da3a0743"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005204070",
+          "content_sha256": "89f78801abdb39da9b1daefba4ac4c2827adc348a888405d69aa921b9371b5a8"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005559378",
+          "content_sha256": "244ff6bb4d545bf12a62c926dc25585ff2350d2fa51e14f4ce59c7bb124c4246"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004529618",
+          "content_sha256": "2da043e82bf1eb32a52286750e588d7746b206308474ed78e8b3bd8174dfc730"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005183147",
+          "content_sha256": "d562916fd88004d38a645bc6307545367bc0a599f20bce0303aee4887adefd1b"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005577679",
+          "content_sha256": "e36817038fd7a5604f8d4fc8b4db75845661c85f8b41508c8c0c1fd9d44f2bea"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004550370",
+          "content_sha256": "bea01bbc7702dd2df9cdd2427cfdb405af04ffaef878b410f80616ce5d3adfcc"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005188623",
+          "content_sha256": "45f5775473cc1520ec7ddd2105485a74fafdff7e976ca16191af00be01903584"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision verified"
+    },
+    {
+      "case_id": "ontology-b3-g21",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g21",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g21\\ontology-run-595ece7a",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005551572",
+          "content_sha256": "9ea54d0c671cd2f18285db55c4473ab7c63596097e7777fa716f7311c1729ee2"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004529456",
+          "content_sha256": "b86d16385719bfdfbdef106af5f6b5552d149d4eea2a2d11691c47a441986155"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005195918",
+          "content_sha256": "26af00a82aa2677ab008749d3f66748e9931cf76ec81dc2683070646afa43bdf"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005566201",
+          "content_sha256": "a46cbc2a996a1929cb7bed60290818650eb4f3cfe9eb5779bd3aecffa2ac13dc"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004547883",
+          "content_sha256": "ecd54fd5981bddd704671a3208d6f91b76aa862d632492293374c60eed3f43fc"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185823",
+          "content_sha256": "d520d1bb8ce828201b24e4c165afa46cb62db075c6285d372438d09dc054b520"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005560074",
+          "content_sha256": "198912effee8c51167911fe9834b8ec0dba7d33b8cd2bf9acafb08c0409542a7"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004530830",
+          "content_sha256": "3b10a7e81a1cebcf8c3b909e4e80e110e1d0895d12663c42b7db6b72e257ce34"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201166",
+          "content_sha256": "5cf23d1b47694060a0770bee8f924a5fbb8b7826323b16267c35213a20521578"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005565714",
+          "content_sha256": "2330f054c3d834e0961d27298570ac9d9e585e7ebebc79620851af40cb807650"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
+    },
+    {
+      "case_id": "ontology-b3-g22",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g22",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g22\\ontology-run-e62e53df",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004535575",
+          "content_sha256": "d38505419f0e9b61f2a4b8b2d9a3fc70323d1e68fd9d2053355a7d45a542869b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005179051",
+          "content_sha256": "4ff5f1f4e0251be98e3abb12cff7bbb4442d053bddad3ae7f2c0349e6a7e58f9"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005559117",
+          "content_sha256": "4ae4d8ad769290102d35609b8c8f2168e181eba989cbac8f37a0292d9a7f41ea"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004541555",
+          "content_sha256": "496a4484d4233041127ba6391e5c04c290f203d2cf22db68293a3e5f7528c80f"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005191278",
+          "content_sha256": "56ca4629f883e99bac5083eb176677d3cdea5362ff493f1a2a4c9601235507fd"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581461",
+          "content_sha256": "7a6151eaa8e2937c7ff5f30d6f2dc981a13fefe5c9d300ee5eb40aecd8c6a830"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004550054",
+          "content_sha256": "da4dca37afa29380f7e69d8f21964d53050ccdaf5515133e3fb8b7aad88b0600"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185341",
+          "content_sha256": "d4f206d7cb51fe6fed7c84978e82823dc661210fdb4e6881cb8bd97e188e87ac"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005558347",
+          "content_sha256": "e7e2e6bbafa4c50577f331bd3c7791b33d31f7cdc8516abf524a9ade6438e6c0"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004532622",
+          "content_sha256": "9dc2ed1046ce21dc0613bb58aa1ed27eda7887cb528fafda4e43af45e51ce5ac"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
+    },
+    {
+      "case_id": "ontology-b3-g23",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g23",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g23\\ontology-run-5a9c3b71",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005190705",
+          "content_sha256": "706e0f2897212f9c4c22cb2b21aeb081ad4fa3d32d2e0439a16dbc86272edf84"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005560437",
+          "content_sha256": "c886bd361a00769a4fae4758db06f5ea6685a0a429d97a84e2b07f53dd084de8"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004545362",
+          "content_sha256": "c6ff6c913841fe16b19dfa20ccb24f51c32c58fe29ecbad56be99f0e92455071"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185719",
+          "content_sha256": "44ce03926510d80d14952dd008ecb245a6512be315968aee3c1d53f2fb33d65e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005578257",
+          "content_sha256": "4d3190a4148f5d3990f4d086d78fdf3391ebe996539aa6d86916e72b5e0b6888"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004528035",
+          "content_sha256": "c57fe20738b3a4478dc1db0f7a2b3271095b719cf9320a2809d85a9ddeae9c58"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202956",
+          "content_sha256": "dedee7b88dff31625273c3cb62670a8f5cafea1eca1a57a1ac789a642be06850"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005563534",
+          "content_sha256": "cf5d278efa61d2f1d72c9655e531cc81dc19a3fb125a4dd91b613fb6942cf9f8"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004536707",
+          "content_sha256": "aa9ebfd35808b8abbf24a2295f96df2379243603f8a09bf3abb6ef5014b8cfdd"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005183974",
+          "content_sha256": "8a0fa12e4bc733d00bed9dd415a5604075b5e68edc85463418005cb17306f88b"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
+    },
+    {
+      "case_id": "ontology-b3-g24",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g24",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g24\\ontology-run-7037324c",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005551030",
+          "content_sha256": "4129a8086f54c5be676222e7e49369cd0c2bf443d250acd65d3a05af294bd172"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004533209",
+          "content_sha256": "36b67b1324728c04d56deb4f4b6904221107a6b953a3f37803e2368b369bea98"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185639",
+          "content_sha256": "2919c7ecf32b4198af7756b20ed8541e7d3489fbcb026e0ef7ce5a6365bef674"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005565775",
+          "content_sha256": "3057effaa6d06d2e2d63808e3e68f94ad11f5545070bb8f86f4432cd7769c89b"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004537147",
+          "content_sha256": "1dd81842454f7273fc83b92b78af31c8eaab72f367405eabc764d88ad8761f37"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005203527",
+          "content_sha256": "7f7639c38b0bc284fe4ef00587d202df7ebe61d68a3642d2a9a5ec0a0f312483"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005569643",
+          "content_sha256": "a71170f22ea7d5bfd05789684c34e67b8473ba6b5bdfff4e340c9b2253d26eba"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004532885",
+          "content_sha256": "594eceabf802960b87ed2eb233502a17a8577bb763c7f20d31aeeb39b5ef13c4"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201694",
+          "content_sha256": "1f00861cbbc65b2e9fef95dd3ca31aa03ebc68ad02745afc44b6c1572c442b6f"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581828",
+          "content_sha256": "1643db2a499c1507405f964fa18e6e42fc361e3ec6c94bdf2e36347515f6c64d"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision verified"
+    },
+    {
+      "case_id": "ontology-b3-g25",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g25",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g25\\ontology-run-60dc4d95",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004547251",
+          "content_sha256": "d4967a68ae0097bab88034b4305cba7abfa1d9a66bcba8d243e1df7c64b6b122"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005188167",
+          "content_sha256": "0b5f99c5a6babdc83d7ba7fab27bca036675d43d2e99e212694e539cb15efcb5"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005565133",
+          "content_sha256": "83fd173614014bc95fa86ea1efd8b7464f04f2d352ed8acf8f7bf8804168856f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004531914",
+          "content_sha256": "34dc5c0c2a7d16b2057984e9acffc5458313165505e910a3d6a851f79619608a"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005178381",
+          "content_sha256": "5748a58ffb7988e68b9212382fdb4024b64e8715216cc412358ad3ecd193177f"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005573302",
+          "content_sha256": "e59e0356453af787d617e5453a0fb7c6254cde36b5a23b8f536f43454bfa665c"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004533429",
+          "content_sha256": "449e8b4e379dcce5d133974da77676a9263d201913b8d81e3bb8c13cbd4dd007"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005190763",
+          "content_sha256": "01d1d316727f9d6a45404af6e91bd74100a0524ca8d8a70260c82490d5eb207d"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581766",
+          "content_sha256": "aa1b56140361b3666878e6f4b8c2842c6961333d68af11cf5fc4543d92ab84be"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004547989",
+          "content_sha256": "e7043fa79a2493129f7fd6f7f1fc69be09e687b2b91263681e86354b2b8f0d2c"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision verified"
+    },
+    {
+      "case_id": "ontology-b3-g26",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data\\holdout-pilots\\20261210-batch3\\g26",
+      "path": "data\\holdout-pilots\\20261210-batch3\\g26\\ontology-run-c0fd23f5",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005193682",
+          "content_sha256": "b5b7c3073b2799996d1f0b91ad2d4620c3a658a985ddd23b167fa897a8853969"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005574325",
+          "content_sha256": "607052055ca3fbfe215fdaa59cee56ba278886c865f9b2ffe7a63c7db469a523"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004545996",
+          "content_sha256": "0a7a2443b5494dc842efa402ffc001fe389b54e475c517436e13e1de5c9b6d62"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005204206",
+          "content_sha256": "4145a1da3f5dcd3091b73ce6ac755add41b5a8e3035f4bf8f01edaf6676c8e55"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005568907",
+          "content_sha256": "fc04e145ba8309d13b2111f8227229c9b117ee8158860315e7d27e9abc0677f1"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004535034",
+          "content_sha256": "5a1fff6f63098ce0fa48ecabf1b8cc0bced3ebd7b4480bc274633ccfdac6d02d"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005189451",
+          "content_sha256": "73db05aa245cf0139b487972339e99baf71235c55326421b1983c2d20ae4830f"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005575300",
+          "content_sha256": "c33fffe8c48389509da363ea3adf0d567750c7cd8d32887ecd8044fd983fba19"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004527676",
+          "content_sha256": "8d3376fc1ab65f6b73597d24ae0065dcaff899eeea0b589dfe67663063fef705"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005197046",
+          "content_sha256": "bca3a75ea25784d249df59ec723cdfeb58a0f59a6c2c2fe3f301cf1a1c47f2bb"
+        }
+      ],
+      "labeler": "verifier:gemma4 (non-blind)",
+      "reason": "verifier final_decision needs_revision"
     }
   ],
   "selection": {
@@ -3474,6 +4156,7 @@
       "content_sha256": "5bba353f7989758edad2e8f9dc2d74f5e42483d5c47ce1d762b7f165b5b9a8cb"
     }
   ],
-  "labeled_at": "2026-12-10",
-  "label_note": "batch1·batch2 16그룹 라벨 확정. 사용자가 승인했으며, 검증자 판정과 독립적인 human gold로 보려면 별도 blind 재라벨링이 필요하다."
+  "labeled_at": "2026-12-10T11:52:04.815698+00:00",
+  "label_note": "batch3 11건 추가. batch3 라벨은 verifier gemma4 판정을 참고한 non-blind 제안이며 blind 재라벨 전이다.",
+  "pending_cases": 0
 }

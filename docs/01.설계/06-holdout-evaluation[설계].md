@@ -70,3 +70,19 @@ uv run --no-sync python -m newscontext.verification.holdout --version 20261210-t
 - Windows PowerShell에서 `--oids 009,...`처럼 앞자리 0이 있는 값을 따옴표 없이 넘기면 정수(`9`)로 바뀌므로 기본값을 쓰거나 `--oids "009,011,015"`로 인용한다. 한글 `--keywords` 인자도 콘솔 인코딩으로 깨질 수 있어 기본값을 권장한다.
 - 다음: ① 그룹별 온톨로지 후보 생성(유료, 승인 필요) ② 보고서 후보 별도 생성 ③ 후보를 원문과 대조해 독립 adjudicator가 known_bad/known_good 라벨링 ④ `configs/holdout-*.json`의 `cases`로 고정 ⑤ `run_shadow`로 측정.
 - holdout 라벨·후보는 프롬프트·임계값 튜닝에 재사용하지 않는다. 변경 시 새 버전·새 매니페스트를 만든다.
+
+## 9. Report holdout 별도 설계 (2026-12-10)
+
+- 10기사 report pilot(g16)은 supported 1·assessment insufficient로 `blocked`였다. 8행 보고서에는 30기사 단위가 필요하다.
+- report holdout은 ontology와 기사를 공유하지 않는다. 기존 ontology 400건과 튜닝 파일럿을 제외하고, pool 7,098건에서 **30기사×20케이스=600건**을 별도 선별한다.
+- 버전: `holdout-report-20261210`; 번들 `data/holdout/20261210-report/`; 매니페스트 `configs/holdout-report-20261210.json`.
+- report 후보는 케이스별 30기사 입력으로 생성하고, ontology와 별도로 blind 라벨·측정한다. ontology의 known_good/known_bad 수량에 합산하지 않는다.
+- 실행 명령(DB read-only):
+
+```powershell
+uv run --no-sync python -m newscontext.verification.holdout --version 20261210-report --from 20250901 --to 20251031 --limit 600 --group-size 30 --seed 20261210 --exclude data/holdout/20261210-tariff/manifest.json --exclude data/pilots/tariff-korea-db-20261208/manifest.json --exclude data/pilots/tariff-korea-db-10/manifest.json --exclude data/pilots/tariff-korea-20250707-20250807-7e26ad34/manifest.json --out data/holdout --config configs/holdout-report-20261210.json
+```
+
+- 현재 상태: DB 기동 후 선별 완료. `data/holdout/20261210-report/` 600건·20그룹, `configs/holdout-report-20261210.json`(status selection). 30기사 입력 20개를 `data/holdout-pilots/20261210-report/`에 생성했다.
+- r0 30기사 pilot(`report-runs/02923dd9eeaa`): `needs_review`, supported 0·partial/insufficient 8, verification `needs_revision`. 30기사만으로 report known_good이 나오지 않았고, 남은 병목은 report 생성·선택 품질이다.
+- report holdout은 20케이스 규모라 v0 20/20을 채우려면 후보 생성·라벨 결과를 보고 창을 확장하거나 추가 선별이 필요하다. 현재 r0는 known_bad 후보로만 쓸 수 있다.
