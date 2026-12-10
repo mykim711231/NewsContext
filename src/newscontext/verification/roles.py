@@ -58,7 +58,8 @@ class RoleCallers:
                            "request": request, "output_schema": RoleDraft.model_json_schema()},
                           ensure_ascii=False, separators=(",", ":"))
         prompt_hash = sha256((system + body).encode())
-        reservation = len((system + body).encode()) + self.output_tokens + 2048
+        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
+        reservation = len(system + body) + self.output_tokens + 2048
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
             return self._failure(role, assigned, prompt_hash, "verification call budget exhausted")
@@ -95,12 +96,12 @@ class RoleCallers:
             # 공급자 구조화 출력 스키마가 거부되면 같은 프롬프트를 JSON 텍스트로 1회 재시도한다.
             if use_schema is not None:
                 try:
-                    self.reserved += len((system + body).encode()) + self.output_tokens
+                    self.reserved += len(system + body) + self.output_tokens
                     with tracing_context(enabled=False):
                         fallback_text, _, fallback_error, fallback_usage = invoke_model(
                             self.model, [SystemMessage(system), HumanMessage(body)], None, None)
                     entry.update(status="received", structured_fallback=True,
-                                 fallback_reservation=len((system + body).encode()) + self.output_tokens,
+                                 fallback_reservation=len(system + body) + self.output_tokens,
                                  seconds=round(self.clock() - started, 3), usage=fallback_usage)
                     if fallback_error is None:
                         draft = RoleDraft.model_validate(self._parse_text(fallback_text))
