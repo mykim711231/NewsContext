@@ -35,6 +35,17 @@
 - Part B 도구는 고정 snapshot·시간·프로젝트 범위를 프로그램에서 강제하는 읽기 전용 함수다. 임의 SQL·외부 웹 검색·삭제·승인·공개를 Agent 자유 도구로 주지 않는다.
 - 모듈 분해·파일 책임·docstring 기준은 `docs/05.가이드/04-code-conventions.md`를 따른다. 새 `class`·`def`에는 한국어 docstring을 쓰고 `contracts → search/validation → orchestration → runtime` 경계를 지킨다.
 
+## 소스 구조·코드 지침
+
+- `src/newscontext/`는 공통 `com/`과 영역 패키지 `ontology/`·`report/`·`verification/`·`temporal/`로 나눈다. 새 코드는 영역 패키지에 두고, 구 경로 `run_*.py`는 마이그레이션 shim으로만 유지한다.
+- 의존 방향은 `com → 영역 → run_*(entrypoint)`이다. `com`은 상위 도메인을 import하지 않고, 영역 간 직접 import를 만들지 않는다. 공통 근거 헬퍼는 `com/evidence.py`처럼 `com`에 둔다.
+- 모듈 분해·파일 책임·docstring 세부 기준은 `docs/05.가이드/04-code-conventions.md`를 따른다.
+- docstring은 첫 줄에 한 문장 요약을 쓰고 `입력:`·`출력:`·`예외:`로 인자·반환·예외를 적는다. `설명:` 같은 임의 라벨을 붙이지 않고, 주의사항은 `Notes:`/`참고:`로 분리한다.
+- 새 모듈·이동·이름 변경 시 `docs/00.메타/02-폴더구조.md`, `docs/index.md`, `README §3`, `src/newscontext/README.md`를 같은 변경에서 갱신한다.
+- `templates/`는 비개발자가 키 없이 실행할 수 있는 최소 예제로 유지하고, 프로젝트 전용 도메인·설정을 넣지 않는다.
+- 테스트는 오프라인 fake caller·합성 입력을 쓰고 실제 LLM·DB·웹 호출을 넣지 않는다. 모듈 이동 후 기존 테스트로 동등성을 확인한다.
+- 레거시 `review_*`·`checkpointing`은 Phase 3에서 제거 예정이며 새 코드에서 사용하지 않는다.
+
 ## 문서 작성 규칙
 
 - `docs/` 아래 문서는 번호형 제목과 소제목을 쓴다: `## N. 주제`, 하위는 `### N.M 소주제`. 예: `## 5. 모델·실행` 아래 `### 5.1 모델 초기화`.
