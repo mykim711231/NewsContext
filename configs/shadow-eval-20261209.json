@@ -32,6 +32,14 @@
       "optional": true
     },
     {
+      "case_id": "ontology-known-good-synthetic",
+      "target_kind": "ontology",
+      "path": "data/shadow-cases/ontology-known-good",
+      "pilot_dir": "data/pilots/tariff-korea-db-20261208",
+      "expected": "known_good",
+      "optional": false
+    },
+    {
       "case_id": "holdout-unused-20261209",
       "target_kind": "ontology",
       "path": "data/shadow-holdout-20261209",
