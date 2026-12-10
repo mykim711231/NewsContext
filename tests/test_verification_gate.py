@@ -151,11 +151,11 @@ def test_verify_result_maps_all_roles(tmp_path, monkeypatch):
             """빈 checks/findings를 반환한다. 입력: messages. 출력: AIMessage."""
             return AIMessage(content=json.dumps({"checks": [], "findings": []}))
 
-    monkeypatch.setattr("newscontext.verification_gate.make_chat_model",
+    monkeypatch.setattr("newscontext.verification.gate.make_chat_model",
                         lambda *args, **kwargs: Model())
-    monkeypatch.setattr("newscontext.verification_gate.supports_structured_output",
+    monkeypatch.setattr("newscontext.verification.gate.supports_structured_output",
                         lambda settings: False)
-    from newscontext.verification_gate import verify_result
+    from newscontext.verification.gate import verify_result
 
     result = {"proposal": {"types": [], "relations": []}}
     settings = SimpleNamespace(model="fake", provider="fake")
