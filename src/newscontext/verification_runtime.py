@@ -95,12 +95,13 @@ def run_shadow_measurement(cases: Sequence[ShadowCase], verifier: CaseVerifier, 
     for case in cases:
         record = verifier(case)
         errors = verifier_error_count(record)
+        missing = len(getattr(record, "missing_checks", ()))
         results.append(ShadowCaseResult(case_id=case.case_id, expected=case.expected,
                                         final_decision=record.final_decision,
                                         activation_allowed=record.activation_allowed,
-                                        verifier_errors=errors))
-        # 검증자 호출 실패가 나오면 남은 사례 호출을 중단해 비용·시간을 낭비하지 않는다.
-        if errors:
+                                        verifier_errors=errors, missing_checks=missing))
+        # 호출 실패나 필수 검사 누락은 유효한 판정이 아니므로 남은 사례 호출을 중단한다.
+        if errors or missing:
             aborted, aborted_case = True, case.case_id
             break
     return summarize_shadow(rubric_version, tuple(results), max_false_fail=max_false_fail,

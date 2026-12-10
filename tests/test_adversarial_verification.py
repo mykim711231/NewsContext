@@ -10,7 +10,7 @@ from newscontext.adversarial_verification import (
 from newscontext.ontology_pilot import prune_examples
 from newscontext.verification_gate import failed_example_ids
 from newscontext.verification_llm import RoleCallers
-from newscontext.verification_contracts import RoleReport, ShadowCase, ShadowCaseResult
+from newscontext.verification_contracts import RoleDraft, RoleReport, ShadowCase, ShadowCaseResult
 from newscontext.verification_runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
     run_verification, verifier_error_count, write_verification_record,
@@ -167,7 +167,8 @@ def test_run_shadow_measurement_maps_cases_through_verifier():
 
     def verifier(case):
         decision = "needs_revision" if case.expected == "known_bad" else "verified"
-        return SimpleNamespace(final_decision=decision, activation_allowed=False, roles=())
+        return SimpleNamespace(final_decision=decision, activation_allowed=False,
+                               roles=(), missing_checks=())
 
     result = run_shadow_measurement(cases, verifier, rubric_version="v1")
     assert result.known_bad_total == 1 and result.known_good_total == 1
@@ -209,7 +210,19 @@ def test_verifier_errors_invalidate_measurement():
                             final_decision="verified", activation_allowed=False)
     measurement = summarize_shadow("v1", (bad_invalid, good))
     assert measurement.activation_allowed is False
-    assert "검증자 오류" in measurement.reason
+    assert "검증 불완전" in measurement.reason
+    assert measurement.known_bad_failed == 0
+
+
+def test_missing_checks_is_invalid_not_detection():
+    bad_missing = ShadowCaseResult(case_id="b1", expected="known_bad",
+                                   final_decision="blocked", activation_allowed=False,
+                                   missing_checks=5)
+    good = ShadowCaseResult(case_id="g1", expected="known_good",
+                            final_decision="verified", activation_allowed=True)
+    measurement = summarize_shadow("v1", (bad_missing, good))
+    assert measurement.activation_allowed is False
+    assert "검증 불완전" in measurement.reason
     assert measurement.known_bad_failed == 0
 
 
@@ -291,3 +304,24 @@ def test_role_prompt_requires_excerpt_ids_for_failures():
     caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=Path("."))
     prompt = caller._system_prompt("scope_auditor", ("scope",))
     assert "excerpt_id(12자리)" in prompt
+
+
+def test_parse_text_extracts_json_from_prose():
+    text = '설명\n{"checks": [], "findings": ["scope"]}\n끝'
+    assert RoleCallers._parse_text(text) == {"checks": [], "findings": ["scope"]}
+
+
+def test_empty_role_output_is_failure(tmp_path):
+    caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=tmp_path)
+    result = caller._finish("scope_auditor", ("scope",), RoleDraft(), "0" * 64)
+    assert result["checks"] == []
+    assert "empty output" in result["findings"][0]
+
+
+def test_role_callers_deadline_starts_at_first_call(tmp_path):
+    ticks = iter([0, 100, 100, 101, 102, 103])
+    caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=tmp_path,
+                         seconds=10, clock=lambda: next(ticks, 103))
+    caller("scope_auditor", {})
+    assert caller._started is True
+    assert caller.deadline == 110

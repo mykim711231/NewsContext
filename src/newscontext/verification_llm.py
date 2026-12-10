@@ -40,6 +40,7 @@ class RoleCallers:
         self.token_budget, self.output_tokens = token_budget, output_tokens
         self.journal_name = journal_name
         self.clock, self.deadline = clock, clock() + seconds
+        self.seconds, self._started = seconds, False
         self.journal, self.reserved = [], 0
 
     def __call__(self, role: str, request: dict) -> dict:
@@ -47,6 +48,10 @@ class RoleCallers:
 
         입력: role 역할 이름, request verification_request가 만든 요청 사전.
         출력: RoleReport 필드 사전. 예산 초과·호출/파싱 실패는 UNKNOWN으로 닫는다."""
+        # 모든 역할 caller가 같은 시점에 만들어지므로, 시간 예산은 실제 첫 호출부터 시작한다.
+        if not self._started:
+            self.deadline = self.clock() + self.seconds
+            self._started = True
         assigned = self.roles.get(role, ())
         system = self._system_prompt(role, assigned)
         body = json.dumps({"role": role, "assigned_checks": list(assigned),
@@ -79,7 +84,7 @@ class RoleCallers:
                 draft = RoleDraft.model_validate(parsed if isinstance(parsed, dict) else {})
             else:
                 draft = RoleDraft.model_validate(self._parse_text(text))
-            return self._report(role, draft, prompt_hash)
+            return self._finish(role, assigned, draft, prompt_hash)
         except Exception as exc:
             entry.update(status="structured_failed", error_type=type(exc).__name__)
             # 공급자 구조화 출력 스키마가 거부되면 같은 프롬프트를 JSON 텍스트로 1회 재시도한다.
@@ -94,7 +99,7 @@ class RoleCallers:
                                  seconds=round(self.clock() - started, 3), usage=fallback_usage)
                     if fallback_error is None:
                         draft = RoleDraft.model_validate(self._parse_text(fallback_text))
-                        return self._report(role, draft, prompt_hash)
+                        return self._finish(role, assigned, draft, prompt_hash)
                     entry["parse_status"] = "invalid_json"
                 except Exception as fallback_exc:
                     entry["fallback_error_type"] = type(fallback_exc).__name__
@@ -120,6 +125,19 @@ class RoleCallers:
             '{"checks":[{"check_id":"...","verdict":"PASS|FAIL|UNKNOWN",'
             '"evidence":"...","reason":"..."}],"findings":["..."]} JSON 하나만 반환한다.',
         ])
+
+    def _finish(self, role: str, assigned: tuple[str, ...], draft: RoleDraft,
+                prompt_hash: str) -> dict:
+        """검증 초안을 최종 보고로 바꾸되, 담당 검사가 빈 출력이면 오류로 닫는다.
+
+        입력: role·assigned·draft·prompt_hash. 출력: RoleReport 필드 사전.
+        담당 검사가 있는데 checks·findings가 모두 비면 조용한 통과 대신 검증자 오류 소견으로 남긴다.
+        검사를 비워 두므로 Arbiter는 blocked로 닫고, 판정 이력에는 호출 실패로 기록된다."""
+        if assigned and not draft.checks and not draft.findings:
+            return {"model_id": self.model_id, "prompt_hash": prompt_hash,
+                    "blind_context": True, "self_check": self.self_check,
+                    "checks": [], "findings": ["verifier error: empty output"]}
+        return self._report(role, draft, prompt_hash)
 
     def _report(self, role: str, draft: RoleDraft, prompt_hash: str) -> dict:
         """���� �ʾ��� RoleReport �ʵ� �������� �����. �Է�: role��draft��prompt_hash. ���: ���� ����."""
@@ -160,15 +178,33 @@ class RoleCallers:
 
     @staticmethod
     def _parse_text(text: str) -> dict:
-        """비구조화 응답에서 JSON 객체를 파싱한다. 입력: text. 출력: 사전(실패는 빈 사전)."""
+        """비구조화 응답에서 JSON 객체를 파싱한다. 입력: text. 출력: 사전(실패는 빈 사전).
+
+        코드 펜스나 앞뒤 설명이 있어도 첫 번째 균형 잡힌 JSON 객체를 추출한다."""
         candidate = text.strip()
         if candidate.startswith("```"):
-            candidate = "\n".join(candidate.splitlines()[1:-1])
+            candidate = "\n".join(candidate.splitlines()[1:-1]).strip()
         try:
             value = json.loads(candidate)
+            return value if isinstance(value, dict) else {}
         except json.JSONDecodeError:
+            pass
+        start = candidate.find("{")
+        if start == -1:
             return {}
-        return value if isinstance(value, dict) else {}
+        depth = 0
+        for index in range(start, len(candidate)):
+            if candidate[index] == "{":
+                depth += 1
+            elif candidate[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        value = json.loads(candidate[start:index + 1])
+                    except json.JSONDecodeError:
+                        return {}
+                    return value if isinstance(value, dict) else {}
+        return {}
 
     def _failure(self, role: str, assigned: tuple[str, ...], prompt_hash: str, reason: str) -> dict:
         """호출 실패를 UNKNOWN 판정으로 닫는다. 입력: role·assigned·prompt_hash·reason. 출력: 보고 사전."""
