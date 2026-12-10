@@ -6,9 +6,11 @@ from pathlib import Path
 from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 
-from newscontext.verification.arbiter import ROLE_GUIDANCE
-from newscontext.com.contracts import sha256
+from newscontext.com.calls import (
+    CallJournal, parse_json_text, prompt_hash as compute_prompt_hash, reservation_chars,
+)
 from newscontext.com.llm import invoke_model
+from newscontext.verification.arbiter import ROLE_GUIDANCE
 from newscontext.verification.contracts import ROLE_CHECKS, CheckResult, RoleDraft, TargetKind
 
 
@@ -41,7 +43,7 @@ class RoleCallers:
         self.journal_name = journal_name
         self.clock, self.deadline = clock, clock() + seconds
         self.seconds, self._started = seconds, False
-        self.journal, self.reserved = [], 0
+        self.journal, self.reserved = CallJournal(output / journal_name), 0
 
     def __call__(self, role: str, request: dict) -> dict:
         """역할 하나를 호출해 checks·findings 초안을 만든다.
@@ -57,9 +59,8 @@ class RoleCallers:
         body = json.dumps({"role": role, "assigned_checks": list(assigned),
                            "request": request, "output_schema": RoleDraft.model_json_schema()},
                           ensure_ascii=False, separators=(",", ":"))
-        prompt_hash = sha256((system + body).encode())
-        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
-        reservation = len(system + body) + self.output_tokens + 2048
+        prompt_hash = compute_prompt_hash(system, body)
+        reservation = reservation_chars(system, body, self.output_tokens)
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
             return self._failure(role, assigned, prompt_hash, "verification call budget exhausted")
@@ -96,12 +97,12 @@ class RoleCallers:
             # 공급자 구조화 출력 스키마가 거부되면 같은 프롬프트를 JSON 텍스트로 1회 재시도한다.
             if use_schema is not None:
                 try:
-                    self.reserved += len(system + body) + self.output_tokens
+                    self.reserved += reservation_chars(system, body, self.output_tokens, extra=0)
                     with tracing_context(enabled=False):
                         fallback_text, _, fallback_error, fallback_usage = invoke_model(
                             self.model, [SystemMessage(system), HumanMessage(body)], None, None)
                     entry.update(status="received", structured_fallback=True,
-                                 fallback_reservation=len(system + body) + self.output_tokens,
+                                 fallback_reservation=reservation_chars(system, body, self.output_tokens, extra=0),
                                  seconds=round(self.clock() - started, 3), usage=fallback_usage)
                     if fallback_error is None:
                         draft = RoleDraft.model_validate(self._parse_text(fallback_text))
@@ -220,30 +221,7 @@ class RoleCallers:
         """비구조화 응답에서 JSON 객체를 파싱한다. 입력: text. 출력: 사전(실패는 빈 사전).
 
         코드 펜스나 앞뒤 설명이 있어도 첫 번째 균형 잡힌 JSON 객체를 추출한다."""
-        candidate = text.strip()
-        if candidate.startswith("```"):
-            candidate = "\n".join(candidate.splitlines()[1:-1]).strip()
-        try:
-            value = json.loads(candidate)
-            return value if isinstance(value, dict) else {}
-        except json.JSONDecodeError:
-            pass
-        start = candidate.find("{")
-        if start == -1:
-            return {}
-        depth = 0
-        for index in range(start, len(candidate)):
-            if candidate[index] == "{":
-                depth += 1
-            elif candidate[index] == "}":
-                depth -= 1
-                if depth == 0:
-                    try:
-                        value = json.loads(candidate[start:index + 1])
-                    except json.JSONDecodeError:
-                        return {}
-                    return value if isinstance(value, dict) else {}
-        return {}
+        return parse_json_text(text)
 
     def _failure(self, role: str, assigned: tuple[str, ...], prompt_hash: str, reason: str) -> dict:
         """호출 실패를 UNKNOWN 판정으로 닫는다. 입력: role·assigned·prompt_hash·reason. 출력: 보고 사전."""
@@ -254,6 +232,5 @@ class RoleCallers:
                 "findings": [reason] if role == "red_team" else []}
 
     def save(self):
-        """검증 호출 이력을 저장한다. 입력: 없음(self 상태). 출력: 없음(저널 파일 갱신)."""
-        (self.output / self.journal_name).write_text(
-            json.dumps(self.journal, ensure_ascii=False, indent=2), encoding="utf-8")
+        """검증 호출 이력을 저장한다. 입력: 없음. 출력: 없음(저널 파일 갱신)."""
+        self.journal.save()

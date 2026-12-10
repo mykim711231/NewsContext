@@ -11,6 +11,9 @@ from dotenv import dotenv_values
 from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 
+from newscontext.com.calls import (
+    BudgetExceeded, CallJournal, parse_json_text, prompt_hash, reservation_chars,
+)
 from newscontext.com.contracts import sha256
 from newscontext.com.llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from newscontext.com.evidence import article_excerpts, load_inputs
@@ -23,11 +26,6 @@ from newscontext.verification.gate import failed_example_ids, live_status, verif
 PILOT_QUESTION = "한미 상호관세의 발언·발표·확정·시행 과정에서 무엇이 달라졌고 해석이 어떻게 갈리는가?"
 PILOT_DOMAIN_RULES = "- 한국/일본, 상호관세/자동차, 장중/마감도 구분한다.\n" \
                      "- 타입·관계·예시는 한미 상호관세 파일럿 범위만 쓴다. 한국·미국 외 국가(일본·인도네시아·필리핀 등) 사례나 일반 Country/President 타입은 쓰지 않는다."
-
-
-class BudgetExceeded(RuntimeError):
-    """모델 호출 예약 예산이 부족할 때 발생하는 예외. 입력: 오류 메시지. 출력: RuntimeError 하위 예외 객체."""
-    pass
 
 
 class PilotCaller:
@@ -51,7 +49,7 @@ class PilotCaller:
         self.structured, self.structured_method = structured, structured_method
         self.calls = 0
         self.reserved = 0
-        self.journal = []
+        self.journal = CallJournal(output / "calls.json")
 
     def __call__(self, previous, errors):
         """원문·계약·이전 오류를 모델에 보내 후보를 받는다.
@@ -71,16 +69,14 @@ class PilotCaller:
             ("도메인 규칙", "domain_rules", ONTOLOGY_USER_RULES + "\n" + PILOT_DOMAIN_RULES),
             ("출력 스키마", "output_schema", json_block(OntologyProposal.model_json_schema())),
         ])
-        # 입력 UTF-8 바이트에 출력 상한·메시지 여유를 더해 보수적으로 예약한다.
-        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
-        reservation = len(SYSTEM + body) + self.output_tokens + 2048
+        reservation = reservation_chars(SYSTEM, body, self.output_tokens)
         if (self.calls >= self.max_calls or self.reserved + reservation > self.token_budget
                 or time.monotonic() >= self.deadline):
             raise BudgetExceeded("pilot request budget reached")
         self.calls += 1
         self.reserved += reservation
         entry = {"call": self.calls, "status": "reserved", "reserved_text_token_upper_bound": reservation,
-                 "prompt_sha256": sha256((SYSTEM + body).encode())}
+                 "prompt_sha256": prompt_hash(SYSTEM, body)}
         self.journal.append(entry)
         self._save()
         started = time.monotonic()
@@ -97,14 +93,10 @@ class PilotCaller:
                 return {}
             if use_schema is not None:
                 return parsed if isinstance(parsed, dict) else {}
-            if text.strip().startswith("```"):
-                text = "\n".join(text.strip().splitlines()[1:-1])
-            try:
-                candidate = json.loads(text)
-                return candidate if isinstance(candidate, dict) else {}
-            except json.JSONDecodeError:
+            candidate = parse_json_text(text)
+            if not candidate:
                 entry["parse_status"] = "invalid_json"
-                return {}
+            return candidate
         except Exception as exc:
             entry.update(status="failed_or_unknown", error_type=type(exc).__name__)
             raise
@@ -112,9 +104,8 @@ class PilotCaller:
             self._save()
 
     def _save(self):
-        """호출 이력을 저장한다. 입력: 없음(self의 journal/output 사용). 출력: 없음(calls.json 갱신)."""
-        (self.output / "calls.json").write_text(json.dumps(self.journal, ensure_ascii=False, indent=2),
-                                                encoding="utf-8")
+        """호출 이력을 저장한다. 입력: 없음. 출력: 없음(calls.json 갱신)."""
+        self.journal.save()
 
 
 def main():

@@ -12,6 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 from pydantic import ValidationError
 
+from newscontext.com.calls import CallJournal, parse_json_text, prompt_hash, reservation_chars
 from newscontext.com.contracts import sha256
 from newscontext.com.llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from newscontext.com.prompts import (
@@ -101,7 +102,7 @@ class ReportCaller:
         self.max_calls, self.token_budget, self.output_tokens = max_calls, token_budget, output_tokens
         self.clock, self.deadline = clock, clock() + seconds
         self.structured, self.structured_method = structured, structured_method
-        self.journal = []
+        self.journal = CallJournal(output / "calls.json")
         self.reserved = 0
 
     def __call__(self, request):
@@ -194,15 +195,14 @@ class ReportCaller:
         입력: mode 기록용 모드, system 시스템 프롬프트, body 사용자 프롬프트,
             schema 지원 시 with_structured_output에 쓸 Pydantic 모델(선택).
         출력: 파싱한 값; 파싱 실패는 빈 사전. 예산 초과는 ValueError, 호출 오류는 전파한다."""
-        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
-        reservation = len(system + body) + self.output_tokens + 2048
+        reservation = reservation_chars(system, body, self.output_tokens)
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
             raise ValueError("request budget exhausted")
         self.reserved += reservation
         number = len(self.journal) + 1
         entry = dict(call=number, mode=mode, status="reserved", reservation=reservation,
-                     prompt_hash=sha256((system + body).encode()))
+                     prompt_hash=prompt_hash(system, body))
         self.journal.append(entry)
         self.save()
         (self.output / f"input-{number}.private.txt").write_text(body, encoding="utf-8")
@@ -222,13 +222,10 @@ class ReportCaller:
                 return {}
             if use_schema is not None:
                 return parsed if isinstance(parsed, dict) else {}
-            if text.strip().startswith("```"):
-                text = "\n".join(text.strip().splitlines()[1:-1])
-            try:
-                return json.loads(text)
-            except json.JSONDecodeError:
+            result = parse_json_text(text)
+            if not result:
                 entry["parse_error"] = True
-                return {}
+            return result
         except Exception as exc:
             entry.update(status="failed_or_unknown", error_type=type(exc).__name__)
             raise
@@ -236,9 +233,8 @@ class ReportCaller:
             self.save()
 
     def save(self):
-        """현재 호출 이력을 저장한다. 입력: 없음(self의 journal/output 사용). 출력: 없음(calls.json 갱신)."""
-        (self.output / "calls.json").write_text(json.dumps(self.journal, ensure_ascii=False, indent=2),
-                                                encoding="utf-8")
+        """현재 호출 이력을 저장한다. 입력: 없음. 출력: 없음(calls.json 갱신)."""
+        self.journal.save()
 
 
 def main():
