@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **183 passed** (2026-12-10)
+- 검증: `ruff` 통과, `pytest` **184 passed** (2026-12-11)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -62,6 +62,9 @@
 - **2026-12-09 NVIDIA end-to-end:** 현재 코드로 NVIDIA 생성자+검증자를 실행했다. `dd9d378a9b57`(glm)은 8000토큰 전부 reasoning으로 응답이 비었고, `3a432922dbad`(nemotron)은 3호출 후 `market time_not_in_article`·assessment_a/b insufficient로 검증 전 `blocked`. 생성자 출력 8000·ReportCaller 600초·NVIDIA HTTP 600초로 늘렸다.
 - **2026-12-09 assessment 인용 보강:** 선택 단계의 assessment_a/b는 supported였지만 quotes가 여러 발언자를 쉼표로 합쳐 정규화에서 탈락했다. `_first_quote_in`을 선택 구간 `text` 기준으로 바꾸고 가장 긴 단일 발언자/시점을 고르게 했다. `3a432922dbad` 정규화 후보는 프로그램 오류 0·커버리지 0, 검증에서 citation·semantic·modality·contradiction·coverage PASS·red_team 0, causal만 UNKNOWN으로 `needs_revision`이었다. `ruff` 통과, `pytest` 173 passed.
 - **2026-12-09 NVIDIA NIM provider:** `LLM_PROVIDER=nvidia`, `NVIDIA_API_KEY`, `NVIDIA_MODEL`을 지원하고 기본 base URL을 `https://integrate.api.nvidia.com/v1`로 추가했다. OpenAI 호환 `ChatOpenAI`를 쓰고 구조화 출력은 JSON 텍스트 fallback으로 처리한다. `.env`는 수정·출력하지 않았고, 실제 NVIDIA 호출은 키 입력 후 미실행이다. `ruff` 통과, `pytest` **170 passed**.
+- **2026-12-11 report event holdout:** 07-08월 사건 완결 창에서 600건·30기사×20케이스를 별도 선별했다. event r0 `b329a7ddb055`는 6검사 `verified`(shadow), report 완전 입력 `874252dcc2e4`도 `verified`. 09-10월 랜덤 30기사 r0는 notice/order 부족으로 `needs_review`. `자동차·부품` scope와 automobile validator를 보정했다.
+- **2026-12-11 blind 평가 준비:** ontology+report `blind-10`, P1 ontology 5건 패킷을 만들었다. 기존 라벨은 non-blind이며 사람 blind 라벨·`run_shadow` 전이다.
+- **2026-12-11 질문 보고서 MVP 기획 문서:** 질문 중심 보고서·활용 사례·서비스·판단 이력 문서 4건과 `docs/index.md`를 추가했다. 구현은 아직 없다.
 
 ## 1. 다른 PC에서 시작하기
 

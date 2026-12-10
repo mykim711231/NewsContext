@@ -21,8 +21,8 @@
 |---|---|---|
 | `00.메타/` | 문서 체계·하네스·폴더 구조 | 2 |
 | `01.설계/` | 시스템·파이프라인 설계 | 6 |
-| `02.기획_계획/` | 기획서·검증계획·참조 구현 계획 | 3 |
-| `03.연구_분석/` | 연구 방법론·기술 스택 분석 | 2 |
+| `02.기획_계획/` | 기획서·검증계획·참조 구현 계획·보고서 실험 | 8 |
+| `03.연구_분석/` | 연구 방법론·기술 스택·활용 가능성·서비스 설계 | 5 |
 | `04.결정_감사/` | 결정 기록(ADR)·소스 감사 | 2 |
 | `05.가이드/` | 작성·운영 가이드, 코드 규칙 | 5 |
 | `06.다이어그램/` | 시퀀스 다이어그램 | 1 |
@@ -53,12 +53,17 @@
 | 01 | [01-통합-기획서[기획]](02.기획_계획/01-통합-기획서[기획].md) | README+설계서2 통합 요약(정본 아님) |
 | 02 | [02-corpus-feasibility[검증계획]](02.기획_계획/02-corpus-feasibility[검증계획].md) | corpus 규모·기준선 성과·임베딩 판정·실행 기록 |
 | 03 | [03-reference-implementation-plan[계획]](02.기획_계획/03-reference-implementation-plan[계획].md) | 논문·GitHub 참조 구현·실험·학습 계획 |
+| 04~06·기타 | [Claude](02.기획_계획/04-claude-market-report[실험].md) · [ChatGPT](02.기획_계획/05-chatgpt-market-report[실험].md) · [Google](02.기획_계획/06-google-market-report[실험].md) · [Perplexity](02.기획_계획/perplexity.md) | 다른 AI의 시장 변화 보고서 예시 |
+| 07 | [07-question-report-mvp[임시기획]](02.기획_계획/07-question-report-mvp[임시기획].md) | 관심 주제 보고서 첫 버전의 화면·공개 범위·구현 순서 |
 
 ### 03.연구_분석
 | 번호 | 문서 | 요약 |
 |---|---|---|
 | 01 | [01-research-approach[연구]](03.연구_분석/01-research-approach[연구].md) | 여섯 분석 축·근거 수준·범위 |
 | 02 | [02-tech-stack-analysis[분석]](03.연구_분석/02-tech-stack-analysis[분석].md) | 기술 스택 역할·제약·통합 검증 |
+| 03 | [03-project-use-cases[분석]](03.연구_분석/03-project-use-cases[분석].md) | 대화 주제별 정리·주간 보고서·다른 활용 방향과 비교 실험 |
+| 04 | [04-question-report-service[분석]](03.연구_분석/04-question-report-service[분석].md) | 내 질문·보고서 생성과 저장·날짜별 추적·기간별 열람 |
+| 05 | [05-question-tracking-and-judgment-history[분석]](03.연구_분석/05-question-tracking-and-judgment-history[분석].md) | 질문별 추적·품목표에 따른 판단 변경·보고서 이력 |
 
 ### 04.결정_감사
 | 번호 | 문서 | 요약 |
