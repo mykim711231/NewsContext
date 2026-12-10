@@ -115,6 +115,7 @@ class RoleCallers:
             else "- 담당 검사만 checks에 넣는다.",
             "- 불확실하면 PASS 대신 FAIL 또는 UNKNOWN으로 답한다.",
             "- 근거 없는 PASS를 금지하고 원문 전문을 복사하지 않는다.",
+            "- 예시(excerpt) 때문에 FAIL/UNKNOWN이면 evidence에 문제의 excerpt_id(12자리)를 그대로 적는다.",
             "# 출력",
             '{"checks":[{"check_id":"...","verdict":"PASS|FAIL|UNKNOWN",'
             '"evidence":"...","reason":"..."}],"findings":["..."]} JSON 하나만 반환한다.',

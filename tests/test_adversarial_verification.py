@@ -1,4 +1,5 @@
 """역할 분리 적대 검증·섀도 측정의 순수 집계와 기록 단위 테스트. 실제 모델은 호출하지 않는다."""
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -8,6 +9,7 @@ from newscontext.adversarial_verification import (
 )
 from newscontext.ontology_pilot import prune_examples
 from newscontext.verification_gate import failed_example_ids
+from newscontext.verification_llm import RoleCallers
 from newscontext.verification_contracts import RoleReport, ShadowCase, ShadowCaseResult
 from newscontext.verification_runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
@@ -283,3 +285,9 @@ def test_failed_example_ids_only_reads_non_pass_evidence():
     assert "aaaaaaaaaaaa" in ids
     assert "bbbbbbbbbbbb" in ids
     assert "cccccccccccc" not in ids
+
+
+def test_role_prompt_requires_excerpt_ids_for_failures():
+    caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=Path("."))
+    prompt = caller._system_prompt("scope_auditor", ("scope",))
+    assert "excerpt_id(12자리)" in prompt
