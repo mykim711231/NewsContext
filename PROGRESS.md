@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **184 passed** (2026-12-10)
+- 검증: `ruff` 통과, `pytest` **172 passed** (2026-12-10)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -32,6 +32,8 @@
 - **2026-12-10 activation 판정:** 양성 통제 known_good(`c42add0a222d`, 5역할 PASS·red_team 0)를 만들어 유효 known_bad 3건과 합성했다. `data/shadow-measurements/combined-known-good-20261210`: known_bad 3/3·known_good 1/1·false_fail 0 → `activation_allowed=true`, `load_shadow_gate` 통과. 단 known_good는 **합성 양성 통제**이며 실제 품질 보장이 아니다(독립 holdout 필요). 합성 케이스 데이터는 Git 제외 `data/shadow-cases/`에 있다.
 - **2026-12-10 holdout 계획:** `configs/holdout-20261210.json`(템플릿)과 `docs/01.설계/06-holdout-evaluation[설계].md`를 추가했다. 원문·후보는 Git 제외 `data/holdout/`, 매니페스트·라벨 결정(원문 인용 없이)만 Git에 둔다. 목표는 종류별 known_bad 50·known_good 30이며, 다른 PC 재현은 DB/archive의 `version_id`+`content_sha256` 대조 또는 비공개 번들로 한다.
 - **2026-12-10 첫 실제 verified 후보:** 10건 subset `data/pilots/tariff-korea-db-10/ontology-run-5908b870`이 shadow 적대 검증에서 5검사 모두 PASS·red_team 0으로 `verified`(activation false, shadow). 6타입·6관계, 프로그램 오류 0, 생성 1회+검증 6회. 생성 Ollama Cloud(JSON 강제·출력 32000)와 검증 Ollama(16000)로 통과했다.
+- **2026-12-10 provider 전환:** 로컬 `.env`의 `LLM_PROVIDER`를 `ollama_cloud`로 바꿨다(모델 `deepseek-v4.1-flash:1017`). OpenAI는 429 no credits로 사용 불가. 생성·검증이 같은 모델이라 `self_check=true`이며, 독립 검증에는 다른 검증 모델이 필요하다. `.env`는 Git 제외다.
+- **2026-12-10 검증자 후보:** `gemma4`는 known_bad 3/3을 FAIL시켰지만 합성 known_good의 `causal_direction`을 FAIL("결과로 변화" 인과 단정)해 `false_fail 1`이었다. default는 검증된 `deepseek-v4.1-flash:1017`로 유지한다. `glm-5.3-flash`를 후보로 추가했고 1회 JSON probe는 통과했다(섀도 회귀는 미실행). 후보 목록은 `configs/verifier-roles.json`의 `candidates`에 기록했다.
 - **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
 - **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
 - **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
