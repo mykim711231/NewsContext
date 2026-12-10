@@ -7,7 +7,7 @@
 - 최신 커밋: `git log --oneline -5`로 확인
 - 주요 최근 커밋: `40848ea`(구조화 출력·checkpointer), `985dc4a`(2단계 추출)
 - Docker: `newscontext-pg` **Up** (PostgreSQL)
-- 검증: `ruff` 통과, `pytest` **184 passed** (2026-12-11)
+- 검증: `ruff` 통과, `pytest` **184 passed**, `newscontext-pilot schemas` 통과 (2026-12-11)
 
 > 이 문서는 2026-12-08 시점의 진행 상태를 기록한다. 이후 변경과 커밋은 `git status`, `git log`로 확인한다.
 
@@ -65,6 +65,7 @@
 - **2026-12-11 report event holdout:** 07-08월 사건 완결 창에서 600건·30기사×20케이스를 별도 선별했다. event r0 `b329a7ddb055`는 6검사 `verified`(shadow), report 완전 입력 `874252dcc2e4`도 `verified`. 09-10월 랜덤 30기사 r0는 notice/order 부족으로 `needs_review`. `자동차·부품` scope와 automobile validator를 보정했다.
 - **2026-12-11 blind 평가 준비:** ontology+report `blind-10`, P1 ontology 5건 패킷을 만들었다. 기존 라벨은 non-blind이며 사람 blind 라벨·`run_shadow` 전이다.
 - **2026-12-11 질문 보고서 MVP 기획 문서:** 질문 중심 보고서·활용 사례·서비스·판단 이력 문서 4건과 `docs/index.md`를 추가했다. 구현은 아직 없다.
+- **2026-12-11 질문 보고서 MVP 코드 검토:** 관세 기사 번들 로더와 원문 구간 생성 로직을 재사용할 수 있다. 기존 보고서 CLI는 모델 호출과 건별 적대 검증을 전제로 하므로 기사 중심 개인 보고서 작성·저장과 한시 추적 경로는 구현이 필요하다. [임시 기획](docs/02.기획_계획/07-question-report-mvp[임시기획].md) · [후속 인계](docs/handoff/20261211-0128.md)
 
 ## 1. 다른 PC에서 시작하기
 
@@ -203,6 +204,8 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 
 ## 7. 다음 우선순위
 
+**질문 보고서 MVP를 착수할 때의 첫 시연**은 관세 번들로 8월 1일자 개인 자료 보고서를 저장하고, 같은 질문에서 8월 2~8일 자료를 이어 읽는 흐름이다. 입력은 목록 날짜 기준 회고 자료이며, 8월 1일 2건과 이후 7건을 로컬에서 읽었다. 8월 8일 자료는 번들에 없다. 이 시연은 모델·검증 게이트·공개 게시를 호출하지 않는 별도 경로로 제안했다.
+
 > 2026-12-09: CLI shadow 게이트·10건 subset·고정 평가셋 섀도 측정(known_bad 2/2) 완료. 다음은 8ead·holdout 확보, 역할별 모델 구성, live 게이트다.
 
 1. (코드 완료, 재실행 대기) **커버리지 게이트**: 기존 0 supported 실행을 `needs_review`로 차단. 실제 보고서 1회 재실행으로 판정 확인
@@ -226,7 +229,7 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - `data/holdout-pilots/20261210-batch1/`·`data/holdout-pilots/20261210-batch2/` (16그룹 후보·검증)
 - `data/holdout/labeling/` (batch1·batch2 라벨링 패킷)
 
-- 이 PC에는 현재 `data/` 폴더가 없다. `articles` 데이터는 PostgreSQL로 이관했지만 보고서 입력·기존 실행 결과는 별도 복사가 필요하다.
+- 현재 PC에서 확인한 7일 시연 입력은 `data/pilots/tariff-korea-db-20261208/`의 매니페스트와 기사 번들이다. 다른 PC에서는 Git에 포함되지 않은 로컬 자료를 별도로 가져와야 한다.
 
 일부 산출물은 다른 작업에서 생성되었으며 이 문서에서 상세를 검증하지 않았다.
 
