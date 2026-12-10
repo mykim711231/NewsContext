@@ -29,7 +29,7 @@
 2. `ontology/pilot.py` — 후보를 만들고 검사·재시도하는 흐름
 3. `report/search.py` → `report/validation.py` → `report/orchestration.py` — 근거 찾기→검사→반복
 4. `verification/arbiter.py` → `verification/gate.py` — 역할 판정을 모아 최종 판정
-5. `run_ontology.py`/`run_report.py` — 실제 실행 진입점
+5. `ontology/run.py`/`report/run.py` — 실제 실행 진입점
 
 ## 4. 어디를 바꾸면 되나
 
@@ -38,9 +38,9 @@
 | 프롬프트 문구 | `com/prompts.py` |
 | 모델·provider 설정 | `com/llm.py`, `.env` |
 | 근거표 항목·검사 규칙 | `report/contracts.py`, `report/validation.py` |
-| 역할 검증 규칙 | `verification/contracts.py`, `verification/llm.py` |
+| 역할 검증 규칙 | `verification/contracts.py`, `verification/roles.py` |
 | 최종 판정 규칙 | `verification/arbiter.py` |
-| 실행 옵션 | `run_ontology.py`, `run_report.py` |
+| 실행 옵션 | `ontology/run.py`, `report/run.py` |
 
 ## 5. 핵심 용어
 

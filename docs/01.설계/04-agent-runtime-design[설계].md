@@ -337,7 +337,7 @@ flowchart LR
 
 후속 근거: [러트닉 직접 발언](https://www.hankyung.com/article/2025070732351), [7월 31일 종가](https://www.hankyung.com/article/202507314324i), [명령·8월 7일 예정](https://www.mk.co.kr/news/world/11383405), [시행 후 보도와 자동차 별도 일정](https://news.sbs.co.kr/news/endPage.do?news_id=N1008209445), [공식 명령의 시행·운송 중 상품 경과 규정](https://www.whitehouse.gov/presidential-actions/2025/07/further-modifying-the-reciprocal-tariff-rates/). 마지막 두 출처는 기존 3개 신문사 밖의 검증 보강이다. 이는 2025년 사례 검증이며 현행 관세 안내가 아니다.
 
-위 흐름 중 후보 검색·근거표 구조/표현 검사·부분 수정 보호·변경 비교·결정적 렌더링은 `src/newscontext/report_pipeline.py`와 `run_report.py`의 파일 기반 시제품으로 연결했다. LangGraph 1.2.25 설치 환경과 공식 Graph API의 StateGraph·조건 분기 공개 API로 실행했다([공식 참조](https://docs.langchain.com/oss/python/langgraph/graph-api)). 질문을 해석해 자유 도구를 고르는 Agent·의미 지지 검증·운영 snapshot·DB 체크포인터·자동 재개·승인·PWA는 미구현이다. 어휘 검사는 의미 검토가 필요한 사례의 차단 장치이며 사실 판정기가 아니다.
+위 흐름 중 후보 검색·근거표 구조/표현 검사·부분 수정 보호·변경 비교·결정적 렌더링은 `src/newscontext/report/`와 `report/run.py`의 파일 기반 시제품으로 연결했다. 2026-12-10에 핵심 루프를 일반 Python 루프로 교체했고, DB 체크포인터·자동 재개·사람 승인은 제거했다. 질문을 해석해 자유 도구를 고르는 Agent·의미 지지 검증·운영 snapshot·PWA는 미구현이다. 어휘 검사는 의미 검토가 필요한 사례의 차단 장치이며 사실 판정기가 아니다.
 
 고정 8행 ID와 근거 ID를 별도 타입으로 두며 구조 오류는 필드 경로를 피드백한다. 이후 수정은 허용 행·필드의 차이만 적용하고 정상 행은 그대로 보존한다. 같은 값의 재전송은 변경으로 세지 않지만 허용 범위 밖 새 값은 거부한다. 기본 최대 3회(이 시제품은 4~5회 미지원), 오류 미감소·무변경·잘못된 부분 수정은 조기 종료한다. 모델 호출 전 UTF-8 바이트 기반 입력 예약+출력 상한+프레이밍 여유·호출 수·시간을 검사하고 SDK 재시도는 끈다. 이 시간 검사는 요청 전 게이트이며 전체 실행의 강제 타이머는 아니다.
 

@@ -747,7 +747,7 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 
 ### 2026-12-07 저장 원문 보고서 파이프라인 시제품
 
-`report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증은 2026-12-09 LLM 적대 검증 shadow 게이트로 연결했고, 역할별 모델·live 실측·운영 snapshot/DB·PWA·웹 검색은 미완료입니다.
+`report/` 모듈에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, 일반 루프 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `report/run.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증은 2026-12-09 LLM 적대 검증 shadow 게이트로 연결했고, 역할별 모델·live 실측·운영 snapshot/DB·PWA·웹 검색은 미완료입니다.
 
 ```powershell
 uv run python -m newscontext.report.run data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."

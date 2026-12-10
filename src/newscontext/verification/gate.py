@@ -16,7 +16,7 @@ from newscontext.com.evidence import article_excerpts
 from newscontext.verification.contracts import (
     ROLE_CHECKS, ShadowMeasurement, TargetKind, VerificationMode, VerificationRecord,
 )
-from newscontext.verification.llm import RoleCallers
+from newscontext.verification.roles import RoleCallers
 from newscontext.verification.runtime import (
     ontology_target, report_target, run_verification, write_verification_record,
 )

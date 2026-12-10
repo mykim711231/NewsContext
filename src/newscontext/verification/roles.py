@@ -137,11 +137,13 @@ class RoleCallers:
 
         입력: role·assigned·draft·prompt_hash, retry 빈 출력 재요청 함수(선택).
         출력: RoleReport 필드 사전. 재요청도 비면 조용한 통과 대신 검증자 오류 소견으로 남긴다."""
-        if assigned and not draft.checks and not draft.findings and retry is not None:
+        # 담당 검사가 비면 findings만 있어도 한 번 재요청한다(검사 누락은 invalid).
+        if assigned and not draft.checks and retry is not None:
             retried = retry()
-            if retried is not None and (retried.checks or retried.findings):
-                draft = retried
-        if assigned and not draft.checks and not draft.findings:
+            if retried is not None and retried.checks:
+                draft = RoleDraft(checks=retried.checks,
+                                  findings=tuple(draft.findings) + tuple(retried.findings))
+        if assigned and not draft.checks:
             return {"model_id": self.model_id, "prompt_hash": prompt_hash,
                     "blind_context": True, "self_check": self.self_check,
                     "checks": [], "findings": ["verifier error: empty output"]}
@@ -176,8 +178,8 @@ class RoleCallers:
             return None
 
     def _report(self, role: str, draft: RoleDraft, prompt_hash: str) -> dict:
-        """���� �ʾ��� RoleReport �ʵ� �������� �����. �Է�: role��draft��prompt_hash. ���: ���� ����."""
-        # red_team�� ��� �˻簡 ����. ���� checks�� ��ȯ�ص� �Ұ߸� ����Ѵ�.
+        """검증 초안을 RoleReport 필드 사전으로 바꾼다. 입력: role·draft·prompt_hash. 출력: 보고 사전."""
+        # red_team은 담당 검사가 없다. 다른 checks를 반환해도 소견만 남긴다.
         assigned = self.roles.get(role, ())
         checks = [] if role == "red_team" else [
             check.model_dump() for check in self._normalize_checks(draft.checks, assigned)]

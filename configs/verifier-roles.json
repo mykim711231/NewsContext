@@ -1,24 +1,24 @@
 {
-  "note": "Ollama Cloud verifier candidates. `default` is the validated verifier; switch default.model only after a candidate passes probe + shadow regression.",
+  "note": "Ollama Cloud verifier candidates. `default` is the validated verifier; switch default.model only after probe + shadow regression.",
   "default": {
     "provider": "ollama_cloud",
-    "model": "deepseek-v4.1-flash:1017"
+    "model": "gemma4"
   },
   "candidates": [
     {
       "provider": "ollama_cloud",
-      "model": "deepseek-v4.1-flash:1017",
-      "note": "validated: known_bad 3/3, synthetic known_good 1/1"
+      "model": "gemma4",
+      "note": "default; validated 2026-12-10 on clean known_good: known_bad 3/3 + known_good 1/1 (fbe281e5945b)"
     },
     {
       "provider": "ollama_cloud",
-      "model": "gemma4",
-      "note": "cheap alternative; failed synthetic known_good on 2026-12-10 (causal_direction on '결과로 변화' wording)"
+      "model": "deepseek-v4.1-flash:1017",
+      "note": "swappable; validated 2026-12-10 on clean known_good: known_bad 3/3 + known_good 1/1 (2d568fe0bc8e)"
     },
     {
       "provider": "ollama_cloud",
       "model": "glm-5.3-flash",
-      "note": "fallback candidate; needs probe + shadow validation before switching"
+      "note": "not swappable: assigned checks intermittently missing (causal/modality); invalid (18bd2a9124a2)"
     }
   ],
   "roles": {}

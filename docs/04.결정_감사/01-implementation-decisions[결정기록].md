@@ -250,4 +250,4 @@ DB에서 30건 파일럿을 재구성해 `ontology-run-673fcf41` 후보를 생�
 
 **위험과 한계.** LLM 적대 검증은 독립 검증이 아니며 같은 모델의 blind spot을 공유할 수 있다. 적대 프롬프트가 형식적으로만 동작하거나 검증 자체가 오판할 수 있다. 따라서 모델 분리, 고정 회귀셋, 실패 시 비공개 기본값을 유지하고, 표본 성능 측정 전에는 "자동 공개가 품질을 보장한다"고 주장하지 않는다. 사람은 필수 게이트가 아니며, MVP에서 수동 승인 우회 경로도 두지 않는다.
 
-**코드 영향(미구현).** `ontology_pilot.review`·`report_orchestration.review`, `review_contracts`, `run_ontology`/`run_report`의 `--resume` 사람 결정 경로를 새 게이트로 교체해야 한다. 이 ADR은 설계 변경이며, 코드·테스트·실행 검증 전에는 구현 완료로 표시하지 않는다.
+**코드 영향(2026-12-10 구현).** `ontology_pilot.review`·`report_orchestration.review`, `review_contracts`, `run_ontology`/`run_report`의 `--resume` 사람 결정 경로를 제거했고, 핵심 루프를 일반 Python 루프로 바꿨다. `review_*`·`checkpointing`과 구 경로 shim도 삭제했다. 상태명은 `awaiting_verification`을 쓴다.

@@ -53,7 +53,7 @@
 ## 5. 작성 규칙
 
 권장:
-- 필드명·enum은 `report_contracts.py`·`ontology_pilot.py`의 계약과 맞춘다.
+- 필드명·enum은 `report/contracts.py`·`ontology/pilot.py`의 계약과 맞춘다.
 - 근거는 프로그램이 준 후보·excerpt만 선택하게 한다.
 - 선택 단계에는 후보 ID와 그 원문(`text`·`context`)을 함께 제공한다. ID만 주면 모델이 근거를 판별하지 못한다.
 - `observed`는 실제 시행·발효가 발생했다는 과거 표현만 supported로 둔다. 예정·전망·우려는 partial/insufficient다.

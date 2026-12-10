@@ -10,7 +10,7 @@ from newscontext.verification.arbiter import (
 from newscontext.com.llm import make_chat_model, settings_from
 from newscontext.ontology.pilot import prune_examples
 from newscontext.verification.gate import failed_example_ids
-from newscontext.verification.llm import RoleCallers
+from newscontext.verification.roles import RoleCallers
 from newscontext.verification.contracts import RoleDraft, RoleReport, ShadowCase, ShadowCaseResult
 from newscontext.verification.runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
@@ -312,6 +312,15 @@ def test_ollama_json_mode_forces_format():
                               "OLLAMA_API_KEY": "synthetic"})
     assert getattr(make_chat_model(settings, json_mode=True), "format", None) == "json"
     assert getattr(make_chat_model(settings), "format", None) is None
+
+
+def test_findings_only_assigned_role_fails_after_retry(tmp_path):
+    caller = RoleCallers(model=None, model_id="m", target_kind="ontology", output=tmp_path)
+    result = caller._finish("causal_auditor", ("causal_direction",),
+                            RoleDraft(findings=("x",)), "0" * 64,
+                            retry=lambda: RoleDraft(findings=("y",)))
+    assert result["checks"] == []
+    assert "empty output" in result["findings"][0]
 
 
 def test_parse_text_extracts_json_from_prose():
