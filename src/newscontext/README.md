@@ -4,7 +4,7 @@
 
 - Python 3.12, uv·`pyproject.toml`·`uv.lock` 기준
 - 패키지 루트: `src/newscontext/`
-- 정본 규칙·결정: [README.md](../../README.md), [AGENTS.md](../../AGENTS.md), [docs/05 결정기록](../../docs/05-implementation-decisions[결정기록].md)
+- 정본 규칙·결정: [README.md](../../README.md), [AGENTS.md](../../AGENTS.md), [docs/05 결정기록](../../docs/04.결정_감사/01-implementation-decisions[결정기록].md)
 
 ## 모듈
 
@@ -100,7 +100,7 @@ uv run python -m newscontext.run_report `
 - `run_ontology.py`·`run_report.py`는 standalone 파일 산출물 방식이며 자동 재개·운영 복구를 보장하지 않는다.
 - `report_pipeline`의 어휘 후보·검사는 구조·표현 검사다. 의미 지지·인과 타당성·정답 여부를 자동 확정하지 않는다.
 - `research_checks`는 라벨이 틀리면 통과할 수 있다. 검사 오류 없음은 승인 판정이 아니다.
-- 웹 검색 실험은 별도 비교 검증 환경의 기록이며 운영 도구가 아니다. 최근 실행·한계는 [docs/03 실행 기록](../../docs/03-corpus-feasibility[검증계획].md)과 `data/comparisons/`를 따른다.
+- 웹 검색 실험은 별도 비교 검증 환경의 기록이며 운영 도구가 아니다. 최근 실행·한계는 [docs/03 실행 기록](../../docs/02.기획_계획/02-corpus-feasibility[검증계획].md)과 `data/comparisons/`를 따른다.
 
 ## 테스트
 
@@ -114,7 +114,7 @@ uv run python -m newscontext.run_report `
 ## 관련 문서
 
 - [통합 README](../../README.md)
-- [03 코퍼스 타당성·실행 기록](../../docs/03-corpus-feasibility[검증계획].md)
-- [08 보고서 출력 설계](../../docs/08-report-output[설계].md)
-- [09 실행 구조 설계](../../docs/09-agent-runtime-design[설계].md)
-- [16 사용자 질문·리서치 지도 설계](../../docs/16-interactive-research-report[설계].md)
+- [03 코퍼스 타당성·실행 기록](../../docs/02.기획_계획/02-corpus-feasibility[검증계획].md)
+- [08 보고서 출력 설계](../../docs/01.설계/03-report-output[설계].md)
+- [09 실행 구조 설계](../../docs/01.설계/04-agent-runtime-design[설계].md)
+- [16 사용자 질문·리서치 지도 설계](../../docs/01.설계/05-interactive-research-report[설계].md)

@@ -178,7 +178,7 @@ def verify_result(target_kind: TargetKind, result: dict, *, mode: VerificationMo
             vsettings = settings_from({**values, "LLM_PROVIDER": provider,
                                        PROVIDERS[provider][0]: model_name})
         # 추론형 모델이 출력 상한을 reasoning에 소진해 JSON이 잘리지 않도록 여유를 둔다.
-        output_tokens = 8000
+        output_tokens = 16000 if provider in {"ollama_local", "ollama_cloud"} else 8000
         key = (provider, model_name, getattr(vsettings, "base_url", None))
         if key not in models:
             # Ollama는 JSON 형식 강제로 역할 출력 누락·스키마 위반을 줄인다.

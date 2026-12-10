@@ -1,15 +1,15 @@
 # NewsContext 시퀀스 다이어그램
 
-> **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../README.md)의 “현재 진행 기준”이다.
+> **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../../README.md)의 “현재 진행 기준”이다.
 
 기획 단계의 목표 호출 흐름입니다. 함수 이름과 API는 구현 계약 초안이며, 대단위 흐름에서 하위 함수 호출로 내려가도록 구성했습니다. Mermaid를 지원하는 Markdown 뷰어에서 확인할 수 있습니다.
 
 최종 산출물은 Part B의 **근거 기반 심층 리서치 보고서**입니다. 아래 기존 KG 생성·탐색 시퀀스는 보고서 근거를 공급하며 보고서 생성·검토·공개 흐름을 12번에 추가했습니다. 여기서 '공개'는 승인된 버전에 published 포인터를 지정하는 로컬 게시 상태(README 상태값 정본)를 뜻합니다. 보고서 생성·재작성·게시는 로컬 관리자와 Worker가 수행합니다.
 
-> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](03-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../README.md)). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
+> **읽는 법(2026-11-17 정리):** 로컬 본체 우선 결정(2026-11-13, [corpus-feasibility §8](../02.기획_계획/02-corpus-feasibility[검증계획].md))에 따라 MVP의 정본은 **로컬 PostgreSQL**, 그래프도 **같은 로컬 PostgreSQL의 그래프 테이블**입니다([README 저장소 기준](../../README.md)). 다이어그램 참여자도 이 기준으로 바꿨습니다. `로컬 PostgreSQL`과 `로컬 PostgreSQL 그래프 테이블`이 따로 그려진 곳은 같은 DB의 다른 테이블이며, 그래프 쓰기와 작업 상태 기록은 한 트랜잭션입니다.
 그래프는 로컬 PostgreSQL의 그래프 테이블에 둡니다. Python 서버·Worker·초기화 CLI만 DB에 접속하고 PWA는 FastAPI를 통해 접근합니다. DB 초기화는 그래프 테이블 마이그레이션(고유 제약·인덱스)입니다. 삭제·복구는 프로젝트·버전 범위로 한정합니다. `kg_snapshot_id`는 물리 DB 복사본이 아니라 PostgreSQL의 불변 corpus/claim/evidence/batch manifest와 snapshot membership 테이블을 가리킵니다.
 
-아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](11-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
+아래 추출/정합화는 [EDC·KGGen 등 Part A 참조](../02.기획_계획/03-reference-implementation-plan[계획].md), 보고서 경로·부분 분석/종합은 ToG·GraphRAG, cutoff 도구는 MIRAI를 참고한 프로젝트용 변형입니다. 필요한 embedding 검색은 별도 로컬 adapter·PostgreSQL pgvector로 수행하며 근거·snapshot 검증을 대체하지 않습니다.
 
 실행 모드는 `local_admin` 하나(MVP)이며, 아래 수집·Part A·Part B·관리·초기화 시퀀스는 로컬 관리자 API와 로컬 Worker(개발자 PC, 로컬 PostgreSQL Docker)에서만 실행합니다. 모든 Checkpointer는 로컬 PostgreSQL의 `langgraph` 스키마를 가리킵니다.
 
@@ -614,7 +614,7 @@ sequenceDiagram
     Note over Flow,Check: 유사도로 자동 병합·사실 확정·snapshot 외 근거 사용 금지
 ```
 
-Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready snapshot과 cutoff로 제한합니다. 원본 GraphRAG/ToG/EDC의 vector 도입 여부와 제품 adapter는 [소스 감사](12-source-audit[감사기록].md)에서 구분합니다.
+Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready snapshot과 cutoff로 제한합니다. 원본 GraphRAG/ToG/EDC의 vector 도입 여부와 제품 adapter는 [소스 감사](../04.결정_감사/02-source-audit[감사기록].md)에서 구분합니다.
 
 검색 index manifest는 KG snapshot과 별도로 생성하고 Part B 실행에 profile과 함께 고정합니다. 재색인·모델 변경은 기존 KG/보고서 입력을 덮어쓰지 않습니다. source_type을 포함한 고유 키와 부모 검증·초기화 fencing으로 vector의 고아 참조·늦은 쓰기를 막습니다.
 
@@ -641,4 +641,4 @@ Part A 후보 검색은 승인 온톨로지/기사 범위로, Part B는 ready sn
 
 ## 검증·수정 반복의 공통 상한 — 2026-12-07
 
-위 온톨로지·추출·보고서 시퀀스의 수정 반복은 [09 실행 설계의 공통 Loop 기준](09-agent-runtime-design[설계].md)을 적용한다. 최초 생성 포함 기본 3회·최대 5회이며 통과 시 즉시 종료한다. 조건부 추가 시도, 반복 오류 조기 종료, 사람 대기, 재개 시 횟수 유지, 전체 실행 예산을 함께 검사한다. 상세 분기는 09의 전체 흐름도에서 관리하며 여기서 독립적인 반복 정책을 만들지 않는다.
+위 온톨로지·추출·보고서 시퀀스의 수정 반복은 [09 실행 설계의 공통 Loop 기준](../01.설계/04-agent-runtime-design[설계].md)을 적용한다. 최초 생성 포함 기본 3회·최대 5회이며 통과 시 즉시 종료한다. 조건부 추가 시도, 반복 오류 조기 종료, 사람 대기, 재개 시 횟수 유지, 전체 실행 예산을 함께 검사한다. 상세 분기는 09의 전체 흐름도에서 관리하며 여기서 독립적인 반복 정책을 만들지 않는다.

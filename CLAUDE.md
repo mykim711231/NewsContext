@@ -11,7 +11,7 @@ mode: work   <!-- work | study -->
 |---|---|---|
 | 정본 저장소 | 로컬 PostgreSQL (`newscontext`, `langgraph` 스키마), psycopg 3 | 2026-11-13 결정. KG도 그래프 테이블로 |
 | 수집 | requests + BeautifulSoup (네이버 뉴스) | 2초 지연, 403/429/503 즉시 중단 |
-| 오케스트레이션 | LangGraph (설계 단계) | docs/09-agent-runtime-design[설계].md |
+| 오케스트레이션 | LangGraph (설계 단계) | docs/01.설계/04-agent-runtime-design[설계].md |
 | 도구 | uv, pytest, ruff | |
 
 ## 명령어
@@ -28,11 +28,11 @@ uv run python -m src.db.migrate_mariadb_to_postgres --dry-run   # 이관 완료,
 ## 구조 (코드에서 안 보이는 것만)
 - `README.md`: 단계명·상태값 정본. 충돌하면 README가 우선.
 - `docs/`: 설계 문서. `archive/`는 읽지 않는다.
-- `docs/01-통합-기획서[기획].md`: README+설계서2 통합 요약본. 정본 아님([신규 제안] 포함), 전체 흐름 파악용.
+- `docs/02.기획_계획/01-통합-기획서[기획].md`: README+설계서2 통합 요약본. 정본 아님([신규 제안] 포함), 전체 흐름 파악용.
 - `src/db/postgres.py`: PG* 환경변수로 접속, 비밀번호 기본값 없음.
 
 ## 컨벤션 · 결정
-- 정본 규칙·결정은 README와 docs/05-implementation-decisions[결정기록].md.
+- 정본 규칙·결정은 README와 docs/04.결정_감사/01-implementation-decisions[결정기록].md.
 - 커밋 작성자·원격 계정은 AGENTS.md(`mykim711231`)를 따른다.
 
 ## 함정 / 제약

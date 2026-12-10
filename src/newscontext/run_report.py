@@ -196,7 +196,8 @@ class ReportCaller:
         입력: mode 기록용 모드, system 시스템 프롬프트, body 사용자 프롬프트,
             schema 지원 시 with_structured_output에 쓸 Pydantic 모델(선택).
         출력: 파싱한 값; 파싱 실패는 빈 사전. 예산 초과는 ValueError, 호출 오류는 전파한다."""
-        reservation = len((system + body).encode()) + self.output_tokens + 2048
+        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
+        reservation = len(system + body) + self.output_tokens + 2048
         if (len(self.journal) >= self.max_calls or self.reserved + reservation > self.token_budget
                 or self.clock() >= self.deadline):
             raise ValueError("request budget exhausted")
@@ -340,11 +341,15 @@ def main():
                   code_hashes=code_hashes, verification_mode=args.verification,
                   human_approval="pending" if args.verification == "off" else "not_required",
                   historical_replay_verified=False, automatic_approval=False)
-    generation_tokens = 8000 if settings.provider == "nvidia" else 3500
-    caller = ReportCaller(make_chat_model(settings, max_output_tokens=generation_tokens), output,
+    slow = settings.provider in {"nvidia", "ollama_local", "ollama_cloud"}
+    ollama = settings.provider in {"ollama_local", "ollama_cloud"}
+    generation_tokens = 32000 if ollama else 16000 if slow else 3500
+    caller = ReportCaller(make_chat_model(
+        settings, max_output_tokens=generation_tokens,
+        json_mode=settings.provider in {"ollama_local", "ollama_cloud"}), output,
                           args.question, max_calls=args.max_attempts + 1, structured=structured,
                           output_tokens=generation_tokens,
-                          seconds=600 if settings.provider == "nvidia" else 180,
+                          seconds=900 if settings.provider in {"ollama_local", "ollama_cloud"} else 600 if slow else 180,
                           structured_method="function_calling" if settings.provider == "openai" else None)
     try:
         # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
@@ -409,7 +414,9 @@ def main():
                 revision_dir = output / f"revision-{index + 1}"
                 revision_dir.mkdir(exist_ok=True)
                 revision_caller = ReportCaller(
-                    make_chat_model(settings, max_output_tokens=generation_tokens), revision_dir,
+                    make_chat_model(settings, max_output_tokens=generation_tokens,
+                                    json_mode=settings.provider in {"ollama_local", "ollama_cloud"}),
+                    revision_dir,
                     args.question, max_calls=1, token_budget=150_000, structured=structured,
                     output_tokens=generation_tokens,
                     seconds=600 if settings.provider == "nvidia" else 180,

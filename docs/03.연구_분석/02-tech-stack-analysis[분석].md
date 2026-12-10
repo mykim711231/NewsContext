@@ -1,10 +1,10 @@
 # NewsContext 필요 기술 스택 심층 분석
 
-> **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../README.md)의 “현재 진행 기준”이다.
+> **현재 진행 기준(2026-12-07):** 큰 흐름과 최소 원칙을 먼저 구현하고 작은 기사 표본의 실패 사례로 보강한다. 아래 세부 필드·API·클래스·분기는 구현 후보이며 모두를 선행 확정하지 않는다. 근거·시간·버전·권한 및 기존 검토/공개 경계는 유지한다. 기준은 [README](../../README.md)의 “현재 진행 기준”이다.
 
 검토일: 2026-11-13. 상태: 설계 검토이며 설치·벤치마크·실서비스 연결 결과가 아닙니다. 공식 문서의 현재 기능과 프로젝트 요구사항을 비교한 권고입니다. 정확한 패키지 버전은 통합 검증 후 lock 파일로 확정합니다.
 
-최종 출력은 [근거 기반 심층 리서치 보고서](08-report-output[설계].md)로 확정했습니다. Part A가 생성·검증한 KG와 여섯 분석 축이 보고서의 근거를 공급합니다. Part B의 보고서 작성 Agent는 현재 LangChain·LangGraph 구성 안에 추가하고, 구조화 보고서를 정본으로 Markdown을 생성합니다. 문장별 인용 검증·버전·검토/공개 상태가 추가되며 PDF 라이브러리는 MVP 필수가 아닙니다.
+최종 출력은 [근거 기반 심층 리서치 보고서](../01.설계/03-report-output[설계].md)로 확정했습니다. Part A가 생성·검증한 KG와 여섯 분석 축이 보고서의 근거를 공급합니다. Part B의 보고서 작성 Agent는 현재 LangChain·LangGraph 구성 안에 추가하고, 구조화 보고서를 정본으로 Markdown을 생성합니다. 문장별 인용 검증·버전·검토/공개 상태가 추가되며 PDF 라이브러리는 MVP 필수가 아닙니다.
 
 ## 1. 판단 기준과 결론
 
@@ -12,11 +12,11 @@
 
 프로세스는 **Crawler(뉴스 원문) → Part A(LLM 온톨로지·KG 구축/검증) → Part B(KG를 활용한 심층 보고서)**로 확정합니다. Part A는 분석 계약·온톨로지를 승인하고 원문에서 추출·검증·정합화·적재한 `kg_snapshot_id`를 발행합니다. Part B는 `analysis_contract_version`, `ontology_version`, `kg_snapshot_id`와 보고서 brief를 입력으로 사용합니다. 앱 안에 전문가 검색·전문가 카탈로그·팀 기획 시스템을 새로 만들지 않습니다. 전문 에이전트 검토는 이번 기획·설계 문서의 검토 방법이며 제품 기능과 구분합니다.
 
-> **저장소 기준(2026-11-17 정리, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다. 구현은 모두 로컬 `local_admin` 모드에서 이뤄집니다([README 저장소 기준](../README.md)).
+> **저장소 기준(2026-11-17 정리, 2026-12-03 범위 조정):** 로컬 본체 우선 결정(2026-11-13)에 따라 MVP의 정본·작업 큐·체크포인트는 **로컬 PostgreSQL**, 그래프도 같은 PostgreSQL의 그래프 테이블입니다. 구현은 모두 로컬 `local_admin` 모드에서 이뤄집니다([README 저장소 기준](../../README.md)).
 
 데이터 생성·관리는 로컬 PC에서 실행합니다. 최신 사용자 지시에 따라 임베딩은 필요한 기능에 조건부 도입하며 정본인 로컬 PostgreSQL의 pgvector를 우선 사용합니다. 업무 스키마에는 FK를 생성하지 않고 프로그램에서 참조를 검사합니다.
 
-논문·소스 기반 설계는 [참조 구현 계획](11-reference-implementation-plan[계획].md), 실제 원본 파일·함수·license 확인은 [소스 감사](12-source-audit[감사기록].md), vector profile·SQL·검색·차원/용량·재색인은 [임베딩 설계](07-embedding-retrieval[설계].md)를 기준으로 보완합니다. 직접 원형 실행과 최신 LangChain/LangGraph 변형 구현은 별도 환경·상태로 관리합니다.
+논문·소스 기반 설계는 [참조 구현 계획](../02.기획_계획/03-reference-implementation-plan[계획].md), 실제 원본 파일·함수·license 확인은 [소스 감사](../04.결정_감사/02-source-audit[감사기록].md), vector profile·SQL·검색·차원/용량·재색인은 [임베딩 설계](../01.설계/02-embedding-retrieval[설계].md)를 기준으로 보완합니다. 직접 원형 실행과 최신 LangChain/LangGraph 변형 구현은 별도 환경·상태로 관리합니다.
 
 **현재 선택은 적합하나 데이터 계약·저장 경계·재현성이 기술 추가보다 우선**입니다. PostgreSQL 한 곳에 정본과 그래프 테이블을 두어 저장소 간 정합성 부담을 없애고, 그래프 DB는 측정 근거가 생길 때까지 보류합니다(8절).
 
@@ -110,7 +110,7 @@ FK 미사용은 구현 부담을 DB에서 프로그램으로 옮기는 선택입
 
 업무 transaction은 짧게 유지합니다. LLM·HTTP 응답을 기다리는 동안 row lock이나 DB 연결을 점유하지 않습니다. psycopg connection context의 commit/rollback을 명시적으로 사용하고 작은 connection pool로 시작합니다. 로컬 Worker·관리 API·체크포인터의 합산 연결 수를 관리합니다. [psycopg pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)
 
-작업 상태와 보고서 상태는 분리합니다. 작업은 queued/running/verifying/waiting_part_a/completed/failed/cancelled, 보고서 버전은 draft/needs_revision/verified/published/withdrawn으로 관리합니다(정본: [README 단계명·상태값](../README.md)). 코드에서 허용 전이를 검사하고 중복 요청 키·보고서 content_hash·인용 manifest를 검증에 묶습니다. `published` 포인터 갱신은 PostgreSQL의 한 트랜잭션으로 처리하며 독자에게 서로 다른 버전의 본문·인용·다운로드가 섞이지 않도록 `report_version_id`를 응답과 다운로드에 고정합니다.
+작업 상태와 보고서 상태는 분리합니다. 작업은 queued/running/verifying/waiting_part_a/completed/failed/cancelled, 보고서 버전은 draft/needs_revision/verified/published/withdrawn으로 관리합니다(정본: [README 단계명·상태값](../../README.md)). 코드에서 허용 전이를 검사하고 중복 요청 키·보고서 content_hash·인용 manifest를 검증에 묶습니다. `published` 포인터 갱신은 PostgreSQL의 한 트랜잭션으로 처리하며 독자에게 서로 다른 버전의 본문·인용·다운로드가 섞이지 않도록 `report_version_id`를 응답과 다운로드에 고정합니다.
 
 필수 인덱스는 기사 식별·원문 버전·프로젝트/상태/생성시각별 작업·참조 ID입니다. 사용하지 않는 JSONB 전체 GIN 인덱스를 미리 추가하지 않습니다. 키워드는 초기 ILIKE와 구조화 필터로 시작하고 느려지면 `pg_trgm` GIN을 측정합니다. 이는 임베딩이 아니라 문자 기반 인덱스이며 짧은 검색어·한국어 표현별 효율을 확인해야 합니다. [PostgreSQL pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html)
 
@@ -118,7 +118,7 @@ FK 미사용은 구현 부담을 DB에서 프로그램으로 옮기는 선택입
 
 ## 8. 그래프 저장: PostgreSQL 테이블 (2026-11-17)
 
-> 2026-11-17 결정: 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 상세는 [README 그래프 저장 방침](../README.md)에 있습니다.
+> 2026-11-17 결정: 로컬 PostgreSQL `newscontext` 스키마의 그래프 테이블(노드·관계·snapshot membership)에 지식그래프를 둡니다. 상세는 [README 그래프 저장 방침](../../README.md)에 있습니다.
 
 기본 검색·기사 목록은 PostgreSQL만으로 충분합니다. 그래프의 역할은 “같은 이슈에 연결된 여러 기업·업종·보도 근거”를 탐색하는 관계 질의입니다. 이 질의는 지식그래프 **모델**이 필요하다는 근거이지 별도 그래프 **DB**가 필요하다는 근거는 아닙니다.
 
@@ -187,10 +187,10 @@ Part A 초기화는 보고서 공개 포인터 보류/철회→신규 작업 차
 
 | 공백 | 내용 | 조치 |
 |---|---|---|
-| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이며, 로컬 PostgreSQL에서 설치 가능 여부를 별도로 확인합니다. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 로컬 PostgreSQL에서만 선택 가능. kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](12-source-audit[감사기록].md)) |
+| 한국어 처리 | 형태소·문장 분리 도구가 스택에 없음. PostgreSQL 기본 전문 검색은 한국어를 지원하지 않음 | **기본선: pg_trgm(내장 3-gram) + ILIKE.** 조사 붙은 어절 검색이 부족하면 pg_bigm(2-gram, 1글자부터 검색) 후보이며, 로컬 PostgreSQL에서 설치 가능 여부를 별도로 확인합니다. mecab-ko+textsearch_ko는 네이티브 컴파일이 필요해 로컬 PostgreSQL에서만 선택 가능. kiwipiepy는 선택 사항이며 Apache-2.0 확인(0.24 이상, NOTICE·모델 패키지 표기는 배포 전 확인)([source-audit §3-1](../04.결정_감사/02-source-audit[감사기록].md)) |
 | 한국어 평가 | 금융 뉴스용 공개 한국어 NER·관계·이벤트 데이터셋을 찾지 못함 | 자체 20~40건 평가셋이 유일한 근거. 일정에 라벨링 시간 포함 |
 | 본문 추출 | requests+BS4만으로 출처별 파서를 직접 유지 | trafilatura와 고정 HTML로 비교 후 채택 판단 |
-| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](03-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: `postgres:17`), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
+| 로컬 구동 방식 | Docker Compose 등은 새 의존성이므로 설치 전 승인 필요([corpus-feasibility §8.2](../02.기획_계획/02-corpus-feasibility[검증계획].md)) | 승인 후 결정. 승인 시 이미지는 `latest`가 아닌 고정 태그(예: `postgres:17`), 볼륨은 named volume 또는 Windows 경로(`$HOME` 사용 불가), 마운트 폴더는 사전 생성. 비밀번호 변경은 데이터 볼륨이 남아 있으면 반영되지 않을 수 있음(2019년 자료) |
 | 환경 설정 | 로컬 PostgreSQL 연결 프로필이 스택·환경변수에 명시되지 않음 | 실행 모드는 `local_admin` 하나. 남은 것: PG* 환경변수 기반 로컬 연결값을 설정 계약에 명시 |
 | 중복 기사 | 전재·근접 중복 판정 도구 미지정 | 후보: datasketch(MinHash-LSH, MIT는 2차 자료 기준), text-dedup(NEWS-COPY 벤치마크 보고), Gaoya(Rust, MIT). 뉴스 근접 중복 기준 예시는 trigram Jaccard ≥ 0.8. 임계값은 자체 평가셋으로 결정 |
 | 버전 고정 | langgraph-checkpoint-postgres 3.1.1(미러 확인) | 첫 통합 시 lock으로 확정 |

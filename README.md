@@ -16,21 +16,21 @@
 - 기존 근거·시간·버전·권한·안전한 재처리 원칙은 유지한다. 아래 세부 설계는 구현 후보/검증 항목으로 읽으며 구현 완료를 뜻하지 않는다.
 - 다음 작업은 작은 표본으로 위 흐름을 한 번 연결하고 소요시간·비용·근거 정확성·답변 충족도를 확인하는 것이다. 온톨로지·보고서는 LLM 적대 검증을 통과할 때만 자동 승인·공개하고, 실패·미확인 시 비공개를 유지한다(ADR-015).
 
-첫 종단 실험은 **관세 정책 변화 1개·기존 기사 약 20건·보고서 1편·간단한 지도**로 확정했습니다. 구체적 정책·기간은 후보 기사 확인 후 정합니다. [실험 범위](docs/03-corpus-feasibility[검증계획].md)를 따르며 현재는 선정·실행 전입니다.
+첫 종단 실험은 **관세 정책 변화 1개·기존 기사 약 20건·보고서 1편·간단한 지도**로 확정했습니다. 구체적 정책·기간은 후보 기사 확인 후 정합니다. [실험 범위](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)를 따르며 현재는 선정·실행 전입니다.
 
-기본 온톨로지/베이스 KG와 검토 지원은 [Part A 설계](docs/06-part-a-planning[설계].md), 질문별 보강과 지도는 [사용자 질문 기반 설계](docs/16-interactive-research-report[설계].md)를 참조한다.
+기본 온톨로지/베이스 KG와 검토 지원은 [Part A 설계](docs/01.설계/01-part-a-planning[설계].md), 질문별 보강과 지도는 [사용자 질문 기반 설계](docs/01.설계/05-interactive-research-report[설계].md)를 참조한다.
 
 ## 1. 목적과 범위
 
 기사 단위 검색에서 한 걸음 나아가 “어떤 기관이 언제 무엇을 했으며, 어느 기사가 이를 뒷받침하는가?”를 확인할 수 있도록 합니다. 원문 저장과 지식그래프(노드·관계 테이블) 모두 로컬 PostgreSQL이 담당하고 LangChain과 LangGraph를 이용해 추출·검증·재처리 흐름을 구성합니다.
 
-최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 LLM 적대 검증 통과 시 자동 공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/08-report-output[설계].md)를 기준으로 합니다.
+최종 산출물은 **이슈 하나·분석 기간 하나에 대한 근거 기반 심층 리서치 보고서**입니다. KG·검색·타임라인은 보고서 작성과 검증을 지원합니다. MVP는 로컬 Agent가 보고서를 생성하고 LLM 적대 검증 통과 시 자동 공개한 뒤 PWA에서 열람·Markdown 다운로드하도록 합니다. PDF는 후속 확장입니다. 구성·생성 흐름·공개 기준은 [리서치 보고서 출력 설계](docs/01.설계/03-report-output[설계].md)를 기준으로 합니다.
 
 주요 사용자는 경제 뉴스를 조사하는 학습자와 리서치 담당자입니다. MVP는 로컬 환경의 본체(수집·Part A·Part B·관리자 조작)를 구현합니다.
 
 **저장소 기준(2026-11-17 정리):** 정본(source of truth)은 **로컬 PostgreSQL**(원문·버전·작업 이력·체크포인트·지식그래프)과 로컬 파일 archive입니다. 지식그래프는 같은 로컬 PostgreSQL의 그래프 테이블과 고정 SQL 조회로 읽습니다([그래프 저장 방침](#그래프-저장-방침-postgresql-테이블-2026-11-17-결정)).
 
-대상 corpus는 네이버의 매일경제·서울경제·한국경제 **2년치 뉴스**를 후보로 검토합니다. 정확한 기간·섹션·실제 접근 가능성·전체 기사량은 표본으로 먼저 확인합니다. 임베딩은 선행 필수 기능이 아니라 **임베딩 없는 KG·보고서의 성과와 검색 누락을 측정한 뒤** 도입 여부를 결정합니다. 2년 전량의 무료 DB 적재는 보장하지 않으며 선별된 활성 분석 집합으로 MVP를 시작합니다. 저장 구조는 **로컬 본체(전량 원문·전체 파이프라인)** 하나로 구현합니다. 수집량·용량·시간의 가정과 실험 단계는 [corpus 타당성 검토](docs/03-corpus-feasibility[검증계획].md)에 정리했습니다.
+대상 corpus는 네이버의 매일경제·서울경제·한국경제 **2년치 뉴스**를 후보로 검토합니다. 정확한 기간·섹션·실제 접근 가능성·전체 기사량은 표본으로 먼저 확인합니다. 임베딩은 선행 필수 기능이 아니라 **임베딩 없는 KG·보고서의 성과와 검색 누락을 측정한 뒤** 도입 여부를 결정합니다. 2년 전량의 무료 DB 적재는 보장하지 않으며 선별된 활성 분석 집합으로 MVP를 시작합니다. 저장 구조는 **로컬 본체(전량 원문·전체 파이프라인)** 하나로 구현합니다. 수집량·용량·시간의 가정과 실험 단계는 [corpus 타당성 검토](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)에 정리했습니다.
 
 | 구분 | MVP 범위 | 후속 확장 |
 |---|---|---|
@@ -43,7 +43,7 @@
 
 기사만으로 실제 인과효과나 투자 판단을 확정하지 않습니다. 기사에 없는 날짜·의도·관계는 추측해 채우지 않으며, 불명확한 값은 미확정으로 남깁니다.
 
-분석 개념은 **Temporal Analysis / Context Awareness / Logical Reasoning / Knowledge Discovery / Causal Relation Analysis / Causal Inference**의 여섯 축으로 정의합니다. 앞의 다섯 축은 뉴스 기반 분석의 구현 범위로 단계적으로 접근하고, Causal Inference는 별도 관측·개입 데이터와 식별 가정이 필요한 후속 연구로 둡니다. 구현 방법·근거 수준·평가 기준은 [연구 접근과 분석 개념](docs/02-research-approach[연구].md)에 정리했습니다. Temporal Analysis는 우선 뉴스 사건의 시간 변화이며 수치 시계열 예측을 뜻하지 않습니다.
+분석 개념은 **Temporal Analysis / Context Awareness / Logical Reasoning / Knowledge Discovery / Causal Relation Analysis / Causal Inference**의 여섯 축으로 정의합니다. 앞의 다섯 축은 뉴스 기반 분석의 구현 범위로 단계적으로 접근하고, Causal Inference는 별도 관측·개입 데이터와 식별 가정이 필요한 후속 연구로 둡니다. 구현 방법·근거 수준·평가 기준은 [연구 접근과 분석 개념](docs/03.연구_분석/01-research-approach[연구].md)에 정리했습니다. Temporal Analysis는 우선 뉴스 사건의 시간 변화이며 수치 시계열 예측을 뜻하지 않습니다.
 
 ### 핵심 사용자 시나리오
 
@@ -64,7 +64,7 @@
 | 2. Part A | LLM 기반 온톨로지 설계·KG 구축·검증 | 질문/분석 계약 → 온톨로지 후보·적대 검증·승인 → 기사 추출 → 근거 검증 → 정합화 → KG 적재 → manifest 확정 | 검증된 분석 계약·온톨로지·KG·ready snapshot |
 | 3. Part B | Part A KG 기반 심층 보고서 작성 | 계약·snapshot·개별 질문 확인 → 근거 탐색·비교 → 분석 → 작성 → 인용 검증 → 적대 검증·자동 공개 | 근거 기반 심층 보고서·Markdown·실행 이력 |
 
-Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/06-part-a-planning[설계].md)를 따릅니다.
+Part A는 **LLM을 활용해 온톨로지를 설계하고 실제 지식그래프까지 구축·검증**합니다. Part B는 그 지식 기반을 읽어 **심층 리서치 보고서**를 작성합니다. A→B 인계는 `analysis_contract_version`·`ontology_version`·`kg_snapshot_id`와 원문/근거 manifest로 고정합니다. KG snapshot은 그래프 DB 물리 백업이 아니라 사용할 원문·주장·근거·적재 버전을 고정한 논리 manifest입니다. 상세 책임·함수·검증·재작업 설계는 [Part A 기획·설계](docs/01.설계/01-part-a-planning[설계].md)를 따릅니다.
 
 Part A의 온톨로지/분석 계약은 재사용하고 새 기사는 검증된 계약으로 KG에 추가합니다. Part B는 미추출 정보를 허용 원문에서 제한적으로 보강하며 KG를 자동 수정하지 않습니다. 원문 부재·스키마 미지원·KG 오류는 Part A 보완 요청으로 구분합니다. 보완된 새 snapshot으로 Part B의 새 보고서 작업을 시작합니다. 온톨로지 적대 검증·자동 승인은 Part A에서, 보고서 적대 검증·자동 공개는 Part B에서 각각 관리합니다. 전문 에이전트의 문서 검토 작업은 개발 협업 방식이며 실행 앱의 전문가 검색·카탈로그·팀 편성 기능은 범위에 포함하지 않습니다.
 
@@ -191,23 +191,46 @@ NewsContext/
 │  └─ reports/                     # 품질·비용·실패 유형 보고서
 ├─ data/                           # 재생성 가능한 로컬 캐시, Git 제외
 └─ docs/
-   ├─ 10-sequences[다이어그램].md                 # 대단위·하위 기능별 시퀀스 다이어그램
-   ├─ 14-ci-cd[구현].md                     # GitHub 형상관리·검증(로컬 전용)
-   ├─ 06-part-a-planning[설계].md            # LLM 온톨로지·KG 구축을 위한 Part A 설계
-   ├─ 08-report-output[설계].md              # Part B 심층 보고서 출력·검토·공개 계약
-   ├─ 02-research-approach[연구].md          # 여섯 연구 축·근거 수준·분석 범위
-   ├─ 04-tech-stack-analysis[분석].md        # 기술별 역할·제약·통합 검증
-   ├─ 11-reference-implementation-plan[계획].md # 논문 18편→참조 구현·실험·학습 계획
-   ├─ 12-source-audit[감사기록].md               # GitHub 실제 파일·함수·license 확인 기록
-   ├─ 07-embedding-retrieval[설계].md        # 조건부 임베딩·pgvector·용량·재색인 설계
-   └─ 03-corpus-feasibility[검증계획].md         # 2년·3매체 수집·용량·기준선 성과·임베딩 판정·로컬/공개 분리(§8)
+   ├─ index.md                       # 문서 색인·읽기 순서·정본 우선순위
+   ├─ 00.메타/
+   │  └─ 01-하네스엔지니어링.md              # AGENTS·문서 체계(하네스) 메모
+   ├─ 01.설계/
+   │  ├─ 01-part-a-planning[설계].md         # LLM 온톨로지·KG 구축을 위한 Part A 설계
+   │  ├─ 02-embedding-retrieval[설계].md     # 조건부 임베딩·pgvector·용량·재색인 설계
+   │  ├─ 03-report-output[설계].md           # Part B 심층 보고서 출력·검토·공개 계약
+   │  ├─ 04-agent-runtime-design[설계].md    # 공유 상태·노드·엣지·도구·하네스 실행 구조
+   │  ├─ 05-interactive-research-report[설계].md # 질문 기반 Agent·인터랙티브 리서치 지도
+   │  └─ 06-holdout-evaluation[설계].md      # holdout 평가·재현 설계
+   ├─ 02.기획_계획/
+   │  ├─ 01-통합-기획서[기획].md             # README+설계서2 통합 요약
+   │  ├─ 02-corpus-feasibility[검증계획].md  # 2년·3매체 수집·용량·기준선·임베딩 판정
+   │  └─ 03-reference-implementation-plan[계획].md # 논문 18편→참조 구현·실험·학습 계획
+   ├─ 03.연구_분석/
+   │  ├─ 01-research-approach[연구].md       # 여섯 연구 축·근거 수준·분석 범위
+   │  └─ 02-tech-stack-analysis[분석].md     # 기술별 역할·제약·통합 검증
+   ├─ 04.결정_감사/
+   │  ├─ 01-implementation-decisions[결정기록].md # 구현 착수 결정·ADR
+   │  └─ 02-source-audit[감사기록].md        # GitHub 실제 파일·함수·license 확인 기록
+   ├─ 05.가이드/
+   │  ├─ 01-postgres-vscode-connect[가이드].md # PostgreSQL VS Code 접속
+   │  ├─ 02-prompt-engineering[가이드].md    # 프롬프트 작성·수정 기준
+   │  ├─ 03-langchain-langgraph-pitfalls[가이드].md # LangChain·LangGraph 실무 주의점
+   │  └─ 04-code-conventions.md             # 모듈 분해·docstring 코드 규칙
+   ├─ 06.다이어그램/
+   │  └─ 01-sequences[다이어그램].md          # 대단위·하위 기능별 시퀀스 다이어그램
+   ├─ 07.운영_실험/
+   │  ├─ 01-ci-cd[구현].md                   # GitHub 형상관리·검증(로컬 전용)
+   │  └─ 02-deepseek-simulation-prompt[실험].md # 딥시크 시뮬레이션·모델 의존성 프롬프트
+   └─ handoff/                       # 세션별 인수인계 문서
 ```
+
+문서 목록·읽기 순서·정본 우선순위는 [docs/index.md](docs/index.md)를 참고한다.
 
 데이터 모델(ERD·ID·시간 규칙)은 이 README의 5장에 있으며 별도 `data-model.md`는 아직 만들지 않았습니다. 설계 결정 이력은 별도 `decisions.md` 없이 각 문서의 확정 표기와 `archive/` 스냅샷으로 추적합니다.
 
 ## 4. 필요 기술 스택
 
-경제뉴스만으로 이슈·보도된 단기 시장 반응을 분석하는 역할·대안·무료 환경 제약·검증 우선순위는 [기술 스택 심층 분석](docs/04-tech-stack-analysis[분석].md)에 정리했습니다. Part A에서 KG를 구축하고 Part B가 보고서를 작성하는 책임 분리를 기준으로 의존성·권한·실행 진입점을 구성합니다.
+경제뉴스만으로 이슈·보도된 단기 시장 반응을 분석하는 역할·대안·무료 환경 제약·검증 우선순위는 [기술 스택 심층 분석](docs/03.연구_분석/02-tech-stack-analysis[분석].md)에 정리했습니다. Part A에서 KG를 구축하고 Part B가 보고서를 작성하는 책임 분리를 기준으로 의존성·권한·실행 진입점을 구성합니다.
 
 | 영역 | 기술 | 사용 목적 및 선택 이유 |
 |---|---|---|
@@ -230,13 +253,13 @@ NewsContext/
 | 로컬 인프라 | 로컬 PostgreSQL 17(Docker 컨테이너 `newscontext-pg`, 2026-12-03 구축), PostgreSQL 클라이언트 도구, Git | dump·복원 및 변경 이력 관리. |
 | 실행 기록 | Python logging, 실행별 지표 저장 | 실패 단계·토큰·비용·지연 추적 |
 
-Python은 3.11 이상을 초기 후보로 두고 전체 의존성 호환성을 확인한 뒤 버전을 고정합니다. Node.js는 선택한 Vite 버전이 지원하는 LTS를 검증해 고정합니다. LLM은 공급자 연결 계층으로 분리합니다. 화면은 React PWA로 구현하며 Streamlit은 사용하지 않습니다. 기본 검색은 PostgreSQL의 조건·키워드 및 그래프 테이블의 제한된 관계 탐색이며, 사용자 변경 지시에 따라 **필요한 구간의 임베딩을 조건부 허용**합니다. 별도 벡터 서버보다 기존 PostgreSQL의 pgvector를 우선 사용하고 품질·용량 검증 후 기능별 활성화합니다. [임베딩 설계](docs/07-embedding-retrieval[설계].md)
+Python은 3.11 이상을 초기 후보로 두고 전체 의존성 호환성을 확인한 뒤 버전을 고정합니다. Node.js는 선택한 Vite 버전이 지원하는 LTS를 검증해 고정합니다. LLM은 공급자 연결 계층으로 분리합니다. 화면은 React PWA로 구현하며 Streamlit은 사용하지 않습니다. 기본 검색은 PostgreSQL의 조건·키워드 및 그래프 테이블의 제한된 관계 탐색이며, 사용자 변경 지시에 따라 **필요한 구간의 임베딩을 조건부 허용**합니다. 별도 벡터 서버보다 기존 PostgreSQL의 pgvector를 우선 사용하고 품질·용량 검증 후 기능별 활성화합니다. [임베딩 설계](docs/01.설계/02-embedding-retrieval[설계].md)
 
 ### 논문·GitHub 참조 구현 방침
 
 Part A는 **LLMs4OL의 과제 분해 + CQ4OE의 CQ coverage + EDC의 추출/정의/정합화 + Text2KGBench의 분리 평가**를 기본 참조로 사용합니다. AutoSchemaKG·KGGen·OntoExtend 및 산출물 중심 다중 역할 설계는 비교 실험과 확장 후보로 둡니다. Part B는 **ToG식 제한 경로 탐색 + GraphRAG식 부분 분석/종합 + MIRAI식 시간 제한 도구 계약**을 현재 LangChain·LangGraph로 재구성합니다.
 
-참조할 파일·함수, 적용/변형/보류 범위, 원본 과제와 우리 평가의 차이, 라이선스·의존성, 1~11주 학습 순서를 [참조 구현 계획](docs/11-reference-implementation-plan[계획].md)과 [소스 감사](docs/12-source-audit[감사기록].md)에 정의했습니다. AutoSchemaKG의 잘못된 arXiv 링크와 Text2KGBench 저장소도 교정했습니다. 외부 repo 전체를 제품 의존성에 추가하거나 원 논문의 성능을 우리 성능으로 기재하지 않습니다.
+참조할 파일·함수, 적용/변형/보류 범위, 원본 과제와 우리 평가의 차이, 라이선스·의존성, 1~11주 학습 순서를 [참조 구현 계획](docs/02.기획_계획/03-reference-implementation-plan[계획].md)과 [소스 감사](docs/04.결정_감사/02-source-audit[감사기록].md)에 정의했습니다. AutoSchemaKG의 잘못된 arXiv 링크와 Text2KGBench 저장소도 교정했습니다. 외부 repo 전체를 제품 의존성에 추가하거나 원 논문의 성능을 우리 성능으로 기재하지 않습니다.
 
 #### 환경변수 목록 (로컬 기준, 2026-12-07 정리)
 
@@ -382,7 +405,7 @@ Claim ─ABOUT→ Event ─ACTOR→ Entity
 
 **시간·양태 분리(2026-12-07 확정):** 보도 사실·전망·해석은 원문 표현과 문맥으로 판정하고 근거를 보존합니다. 사건 시간은 구간·정밀도·모호성으로 별도 저장하며, 구간 끝이 `available_at` 또는 cutoff 이후라는 이유만으로 전망으로 변경하지 않습니다. 과거 가용 자료 재현에서 사용할 기사 버전은 발행 시각과 시스템 가용 시각이 각각 해당 cutoff를 만족하는지 검사합니다. 사건 시간과 원문 표현이 충돌하면 검토 대상으로 남기고 양태를 자동 변경하지 않습니다. “다음 달 회의를 개최하기로 결정했다”는 현재의 결정과 미래의 개최를 별도 주장/사건으로 구분하며, 개최 완료로 승격하지 않습니다.
 
-**관계 보강(설계안):** Event–Entity는 `role`을 가진 Participation 관계로 표현하고, Claim은 Event·Entity·`claim_quantities` 중 하나에는 반드시 연결합니다. Issue 소속은 `IN_ISSUE`로 표현합니다. 근거와 세부는 [통합 기획서 §3.3.1](docs/01-통합-기획서[기획].md)을 참고합니다.
+**관계 보강(설계안):** Event–Entity는 `role`을 가진 Participation 관계로 표현하고, Claim은 Event·Entity·`claim_quantities` 중 하나에는 반드시 연결합니다. Issue 소속은 `IN_ISSUE`로 표현합니다. 근거와 세부는 [통합 기획서 §3.3.1](docs/02.기획_계획/01-통합-기획서[기획].md)을 참고합니다.
 
 
 
@@ -399,7 +422,7 @@ Claim ─ABOUT→ Event ─ACTOR→ Entity
 
 ## 6. 기능별 구현 계획
 
-전체 처리와 하위 기능의 호출 순서는 [시퀀스 다이어그램](docs/10-sequences[다이어그램].md)에 정리합니다. 아래 함수 이름은 구현할 계약이며 현재 실행 코드는 아닙니다.
+전체 처리와 하위 기능의 호출 순서는 [시퀀스 다이어그램](docs/06.다이어그램/01-sequences[다이어그램].md)에 정리합니다. 아래 함수 이름은 구현할 계약이며 현재 실행 코드는 아닙니다.
 
 ### 함수 중심 파이프라인 설계
 
@@ -427,7 +450,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 
 #### 단계명·상태값 정본
 
-위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/06-part-a-planning[설계].md)·[보고서 출력](docs/08-report-output[설계].md)·[시퀀스](docs/10-sequences[다이어그램].md)·[기술 스택 분석](docs/04-tech-stack-analysis[분석].md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 적대 검증 게이트)만 각 문서에서 설명합니다. 사람 승인 게이트는 [ADR-015](docs/05-implementation-decisions[결정기록].md)로 제거되었습니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
+위 코드 블록의 함수 이름과 아래 상태값 표를 **정본**으로 둡니다. [Part A 계획](docs/01.설계/01-part-a-planning[설계].md)·[보고서 출력](docs/01.설계/03-report-output[설계].md)·[시퀀스](docs/06.다이어그램/01-sequences[다이어그램].md)·[기술 스택 분석](docs/03.연구_분석/02-tech-stack-analysis[분석].md)은 이 이름을 따르고, 분기(근거 부족 시 snapshot 내부 추가 조회, Part A 보완 요청, 제한된 repair, 적대 검증 게이트)만 각 문서에서 설명합니다. 사람 승인 게이트는 [ADR-015](docs/04.결정_감사/01-implementation-decisions[결정기록].md)로 제거되었습니다. 이름이나 상태값을 바꿀 때는 이 절을 먼저 고칩니다.
 
 | 대상 | 상태값 | 비고 |
 |---|---|---|
@@ -435,7 +458,7 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 | 보고서 버전(`report_versions.status`) | draft / needs_revision / verified / published / withdrawn | 적대 검증 전 항목 통과(`verified`) 시 자동 `published`; 실패는 비공개 |
 | KG snapshot(`kg_snapshots.status`) | building / validating / ready / withdrawn / failed | Part B는 ready만 사용 |
 
-**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 같은 원문 버전·처리 범위의 대표 결과 비교·교체와 처리 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/10-sequences[다이어그램].md)).
+**그래프 적재 트랜잭션 경계:** `write_graph_batch`는 실행 토큰 확인, 그래프 노드·관계 upsert, 같은 원문 버전·처리 범위의 대표 결과 비교·교체와 처리 상태 이벤트 추가(`claim_status_events`; 기존 Claim 버전은 수정하지 않음), `graph_batch` 완료 기록을 **한 PostgreSQL 트랜잭션**으로 커밋합니다. 완료 기록만 따로 커밋하는 단계는 두지 않습니다. COMMIT 전에 중단되면 전체가 롤백되고, lease 만료 후 같은 멱등 키로 재실행합니다. 멱등 키(`graph_batch_id`, 노드·관계 고유 키)의 UNIQUE 제약은 그래프 테이블 마이그레이션에 포함합니다([시퀀스 7](docs/06.다이어그램/01-sequences[다이어그램].md)).
 
 | 함수 유형 | 대표 함수 | 설계 규칙 |
 |---|---|---|
@@ -459,14 +482,14 @@ Part B: create_research_job → validate_part_a_handoff → freeze_kg_snapshot_a
 |---|---|---|
 | 모델 초기화 | `from langchain.chat_models import init_chat_model` | 설정에서 공급자·모델을 읽어 실행 시작 시 구성 |
 | 고정 추출 | `model.with_structured_output(CandidateBatch)` | 도구 선택이 필요 없는 MVP의 기본 추출 경로 |
-| 도구 사용 에이전트 | `from langchain.agents import create_agent` | Part B 추가 근거 탐색의 제한된 읽기 도구 Agent에 사용([실행 구조 설계](docs/09-agent-runtime-design[설계].md)); Part A 추출에는 쓰지 않음 |
+| 도구 사용 에이전트 | `from langchain.agents import create_agent` | Part B 추가 근거 탐색의 제한된 읽기 도구 Agent에 사용([실행 구조 설계](docs/01.설계/04-agent-runtime-design[설계].md)); Part A 추출에는 쓰지 않음 |
 | 에이전트 구조화 출력 | `response_format`, `ProviderStrategy`, `ToolStrategy` | 공급자 기능에 맞게 선택; 결과는 `structured_response`에서 읽음 |
 | 프로세스 조립 | `StateGraph`, `START`, `END`, 함수 노드·조건부 edge | 신규 처리 흐름의 기본 구현 |
 | 검증·재개 | `interrupt`, `Command(resume=...)`, 영속 checkpointer | 같은 `thread_id`로 재개; 적대 검증·검증 대상 해시 확인 |
 | 상태 계약 | `TypedDict` 실행 상태, Pydantic 업무 데이터 | 노드는 상태를 직접 수정하지 않고 변경분 반환 |
 | 확장 | `Send`와 reducer | 문단 병렬 추출이 필요할 때만 도입; 병합·중복 규칙을 먼저 정의 |
 
-상태 필드·노드 분기·도구 레지스트리·하네스 정의는 [실행 구조 설계](docs/09-agent-runtime-design[설계].md)에 둡니다.
+상태 필드·노드 분기·도구 레지스트리·하네스 정의는 [실행 구조 설계](docs/01.설계/04-agent-runtime-design[설계].md)에 둡니다.
 
 고정 추출은 [모델 API](https://docs.langchain.com/oss/python/langchain/models#structured-output)를 사용하며, 에이전트가 필요한 경우에는 [구조화 출력 API](https://docs.langchain.com/oss/python/langchain/structured-output)를 적용합니다. 출력 타입 검증 이후에도 근거·단위·참조 검증은 별도 업무 함수가 수행합니다. 공급자별 지원 방식과 모델의 도구·구조화 출력 동시 지원 여부는 통합 검사로 확인합니다.
 
@@ -623,7 +646,7 @@ Service Worker 새 버전은 업데이트 가능 안내 후 사용자가 적용�
 
 GitHub Actions는 PR과 `main` push에서 Python 정적 검사·핵심 테스트·React 타입 검사·화면 테스트·PWA 빌드를 실행합니다. 실제 DB·LLM 자격 증명 없이 fixture와 테스트 대역으로 검증하고, 별도 격리 환경의 통합 검증 결과를 추가로 관리합니다. 필수 검사가 누락·실패하면 성공으로 처리하지 않습니다.
 
-MVP는 GitHub Actions 검증만 구성하며 로컬에서만 실행합니다. 검증 설정은 [CI/CD 문서](docs/14-ci-cd[구현].md)에 정리합니다.
+MVP는 GitHub Actions 검증만 구성하며 로컬에서만 실행합니다. 검증 설정은 [CI/CD 문서](docs/07.운영_실험/01-ci-cd[구현].md)에 정리합니다.
 
 ## 7. 구현 순서와 예상 일정
 
@@ -690,7 +713,7 @@ Apache License 2.0 ([LICENSE](LICENSE)). 기사 본문·말뭉치 등 외부 데
 
 ## 2026-11-19 결정 사항 및 구현 범위
 
-[구현 착수 결정 기록](docs/05-implementation-decisions[결정기록].md)에 로컬 PostgreSQL 기준, 후보 표본, 최소 스키마, archive·평가·백업 진입 조건을 정리했습니다. 실제 수집·LLM 호출·DB 생성·자동 백업은 아직 실행하지 않았습니다.
+[구현 착수 결정 기록](docs/04.결정_감사/01-implementation-decisions[결정기록].md)에 로컬 PostgreSQL 기준, 후보 표본, 최소 스키마, archive·평가·백업 진입 조건을 정리했습니다. 실제 수집·LLM 호출·DB 생성·자동 백업은 아직 실행하지 않았습니다.
 
 ```powershell
 uv sync --python 3.12
@@ -703,23 +726,23 @@ uv run newscontext-pilot schemas
 
 ## 사용자 질문과 인터랙티브 보고서 설계
 
-2026-12-08에는 전체 보고서 생성과 별도로 `temporal_probe.py`·`run_temporal_probe.py`에서 시행 상태 분류와 시간 표현 선택을 분리하는 작은 실험을 구현했습니다. 실제 2회 호출에서 상태 분류는 개선됐지만 시간-사건 관계 오류가 남아 최종 차단했습니다. 전체 미해결이 해소된 것으로 표시하지 않으며 [실측과 한계](docs/03-corpus-feasibility[검증계획].md)를 따릅니다.
+2026-12-08에는 전체 보고서 생성과 별도로 `temporal_probe.py`·`run_temporal_probe.py`에서 시행 상태 분류와 시간 표현 선택을 분리하는 작은 실험을 구현했습니다. 실제 2회 호출에서 상태 분류는 개선됐지만 시간-사건 관계 오류가 남아 최종 차단했습니다. 전체 미해결이 해소된 것으로 표시하지 않으며 [실측과 한계](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)를 따릅니다.
 
-자연어 입력·범위 확인·LangGraph Agent 근거 탐색·유형별 보고서 구성·펼침/접기 지도·인쇄 요약은 [별도 상세 설계](docs/16-interactive-research-report[설계].md)에 정리했습니다. 기존 Part B를 확장하는 설계 초안이며 실행·화면 구현은 아직 수행하지 않았습니다.
+자연어 입력·범위 확인·LangGraph Agent 근거 탐색·유형별 보고서 구성·펼침/접기 지도·인쇄 요약은 [별도 상세 설계](docs/01.설계/05-interactive-research-report[설계].md)에 정리했습니다. 기존 Part B를 확장하는 설계 초안이며 실행·화면 구현은 아직 수행하지 않았습니다.
 
 
 ### 자료 부족 시 최소 보강 — 2026-12-07 결정
 
-Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manifest가 허용하는 원문에서 추가 검색하고, 승인된 타입 안에서 제한 추출·검증해 보고서 입력으로 보존할 수 있습니다. 공통 KG·온톨로지는 수정하지 않습니다. 원문 부재·새로운 스키마 필요 시에는 자료 부족 표시 또는 Part A 보완 요청으로 처리합니다. 기존의 Part B 추출 금지는 KG 재구축·공통 적재를 뜻하며 이 제한된 보고서 입력 보강과 구분합니다. 동일 입력·설정의 검증 결과만 재사용하며 별도 보강 KG·유사도 병합·자동 승격은 보류합니다. 상세 기준은 [질문별 최소 보강 전략](docs/16-interactive-research-report[설계].md)을 따릅니다.
+Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manifest가 허용하는 원문에서 추가 검색하고, 승인된 타입 안에서 제한 추출·검증해 보고서 입력으로 보존할 수 있습니다. 공통 KG·온톨로지는 수정하지 않습니다. 원문 부재·새로운 스키마 필요 시에는 자료 부족 표시 또는 Part A 보완 요청으로 처리합니다. 기존의 Part B 추출 금지는 KG 재구축·공통 적재를 뜻하며 이 제한된 보고서 입력 보강과 구분합니다. 동일 입력·설정의 검증 결과만 재사용하며 별도 보강 KG·유사도 병합·자동 승격은 보류합니다. 상세 기준은 [질문별 최소 보강 전략](docs/01.설계/05-interactive-research-report[설계].md)을 따릅니다.
 
 
 ### 검증·수정 Loop — 2026-12-07 결정
 
-저장 원문·웹 재검토 결과를 반영해 **질문별 후보 탐색 → 원문 문맥 확인 → 근거표 고정 → 충돌 검사 → 오류 필드만 수정 → 수정 전후 비교 → 보고서/지도 구성**을 적용합니다. 근거 ID 존재·구조 검사 통과는 의미 정확성의 보장이 아닙니다. 정책 종류·대상·조건, 사건일·게시일·버전 가용시각, 직접 발언자를 구분합니다. 상세 기준과 미해결 항목은 [실행 설계](docs/09-agent-runtime-design[설계].md), 실험 한계는 [검증계획](docs/03-corpus-feasibility[검증계획].md)에 모읍니다. 웹 검색은 별도 비교 실험이며 운영 Part B의 허용 도구를 확장하지 않습니다. 설계 반영이며 운영 파이프라인 구현 완료를 뜻하지 않습니다.
+저장 원문·웹 재검토 결과를 반영해 **질문별 후보 탐색 → 원문 문맥 확인 → 근거표 고정 → 충돌 검사 → 오류 필드만 수정 → 수정 전후 비교 → 보고서/지도 구성**을 적용합니다. 근거 ID 존재·구조 검사 통과는 의미 정확성의 보장이 아닙니다. 정책 종류·대상·조건, 사건일·게시일·버전 가용시각, 직접 발언자를 구분합니다. 상세 기준과 미해결 항목은 [실행 설계](docs/01.설계/04-agent-runtime-design[설계].md), 실험 한계는 [검증계획](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)에 모읍니다. 웹 검색은 별도 비교 실험이며 운영 Part B의 허용 도구를 확장하지 않습니다. 설계 반영이며 운영 파이프라인 구현 완료를 뜻하지 않습니다.
 
-유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/09-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
+유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/01.설계/04-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
 
-온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 검증·재개 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/09-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
+온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 검증·재개 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/01.설계/04-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
 
 
 ### 2026-12-07 저장 원문 보고서 파이프라인 시제품
@@ -730,7 +753,7 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
-결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지·보고서 모두 `--verification-attempts N`으로 검증 findings를 다음 수정에 피드백해 재검증합니다(기본 1). 보고서는 `revision-*` 폴더에 수정 호출을 따로 기록합니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/03-corpus-feasibility[검증계획].md)을 따릅니다.
+결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지·보고서 모두 `--verification-attempts N`으로 검증 findings를 다음 수정에 피드백해 재검증합니다(기본 1). 보고서는 `revision-*` 폴더에 수정 호출을 따로 기록합니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)을 따릅니다.
 
 ### 2026-12-07 온톨로지 제안 워크플로 첫 실행
 
@@ -741,4 +764,4 @@ uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/sto
 uv run python -m newscontext.run_ontology data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
 ```
 
-첫 20건 실행은 openai/gpt-4o-mini 생성 3회 후 원문 인용 불일치 9건으로 차단됐습니다. 후보와 실패 근거를 검토 카드로 보존했고 승인·KG 적재는 하지 않았습니다. [실측 기록](docs/03-corpus-feasibility[검증계획].md)을 참고합니다. 다른 공급자는 모델/키를 설정해 별도 검증해야 하며 자동 fallback은 없습니다. Ollama cloud는 native structured output을 사용하지 않고 JSON 텍스트를 받아 Pydantic으로 사후 검사하는 경로입니다. local은 loopback·클라우드 태그 차단을 적용하지만 로컬 서버가 원격 프록시를 하지 않는 운영 구성도 확인해야 합니다.
+첫 20건 실행은 openai/gpt-4o-mini 생성 3회 후 원문 인용 불일치 9건으로 차단됐습니다. 후보와 실패 근거를 검토 카드로 보존했고 승인·KG 적재는 하지 않았습니다. [실측 기록](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)을 참고합니다. 다른 공급자는 모델/키를 설정해 별도 검증해야 하며 자동 fallback은 없습니다. Ollama cloud는 native structured output을 사용하지 않고 JSON 텍스트를 받아 Pydantic으로 사후 검사하는 경로입니다. local은 loopback·클라우드 태그 차단을 적용하지만 로컬 서버가 원격 프록시를 하지 않는 운영 구성도 확인해야 합니다.

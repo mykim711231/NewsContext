@@ -17,9 +17,9 @@
 1. 작업 시작 시 이 파일, `CLAUDE.md`, `PROGRESS.md`, 최신 `docs/handoff/*.md`, `git status --short`, 관련 문서를 확인하고 기존 변경을 보존한다.
 2. 구현 상태는 실제 소스·검증 결과로 확인한다. 문서 제목의 `[구현]`이나 과거 완료 기록만으로 동작을 보장하지 않는다.
 3. 문서 충돌은 근거 위치와 영향으로 알리고, 제안·결정·구현·실측을 구분하며 확인하지 않은 실행 사실은 미확인으로 표시한다.
-4. 결정 이력은 `docs/05-implementation-decisions[결정기록].md`, Part A는 `docs/06-part-a-planning[설계].md`, Part B는 `docs/08-report-output[설계].md`, 실행 구조는 `docs/09-agent-runtime-design[설계].md`, 시퀀스는 `docs/10-sequences[다이어그램].md`를 따른다.
-5. 프롬프트는 `docs/18-prompt-engineering[가이드].md`, LangChain·LangGraph는 `docs/19-langchain-langgraph-pitfalls[가이드].md`, 코드 규칙은 `docs/20-code-conventions.md`를 따른다.
-6. `docs/01-통합-기획서[기획].md`는 통합 요약이며 README보다 우선하지 않는다. `[신규 제안]`은 확정 요구사항이 아니다. `archive/`는 사용자가 지정할 때만 본다.
+4. 결정 이력은 `docs/04.결정_감사/01-implementation-decisions[결정기록].md`, Part A는 `docs/01.설계/01-part-a-planning[설계].md`, Part B는 `docs/01.설계/03-report-output[설계].md`, 실행 구조는 `docs/01.설계/04-agent-runtime-design[설계].md`, 시퀀스는 `docs/06.다이어그램/01-sequences[다이어그램].md`를 따른다.
+5. 프롬프트는 `docs/05.가이드/02-prompt-engineering[가이드].md`, LangChain·LangGraph는 `docs/05.가이드/03-langchain-langgraph-pitfalls[가이드].md`, 코드 규칙은 `docs/05.가이드/04-code-conventions.md`를 따른다.
+6. `docs/02.기획_계획/01-통합-기획서[기획].md`는 통합 요약이며 README보다 우선하지 않는다. `[신규 제안]`은 확정 요구사항이 아니다. `archive/`는 사용자가 지정할 때만 본다.
 7. `PROGRESS.md`는 현재 상태·검증·우선순위의 정본이다. `docs/handoff/*.md`는 세션별 변경·다음 할 일만 짧게 남기고 공통 상태를 반복하지 않는다. 시작 시 최신 handoff를 읽고, 종료 시 PROGRESS를 먼저 갱신한 뒤 handoff를 쓴다. 충돌하면 PROGRESS를 우선한다.
 8. handoff에는 비밀값·기사 원문·프롬프트 원문을 넣지 않고 경로·실행 ID·결정 요약만 쓴다. 이전 handoff는 이력으로만 본다.
 
@@ -33,7 +33,7 @@
   - 참조: [Anthropic Engineering](https://www.anthropic.com/engineering), [Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview)
 - 기사·원문 버전·계약·주장·근거·snapshot·보고서 버전을 연결하고, 기존 snapshot 입력을 최신 데이터로 조용히 대체하지 않는다. 인용 offset은 정규화 원문의 Python Unicode code point `[start, end)`이며 구간 일치와 의미 지지는 별도 검사다.
 - Part B 도구는 고정 snapshot·시간·프로젝트 범위를 프로그램에서 강제하는 읽기 전용 함수다. 임의 SQL·외부 웹 검색·삭제·승인·공개를 Agent 자유 도구로 주지 않는다.
-- 모듈 분해·파일 책임·docstring 기준은 `docs/20-code-conventions.md`를 따른다. 새 `class`·`def`에는 한국어 docstring을 쓰고 `contracts → search/validation → orchestration → runtime` 경계를 지킨다.
+- 모듈 분해·파일 책임·docstring 기준은 `docs/05.가이드/04-code-conventions.md`를 따른다. 새 `class`·`def`에는 한국어 docstring을 쓰고 `contracts → search/validation → orchestration → runtime` 경계를 지킨다.
 
 ## 데이터와 실행 보호
 

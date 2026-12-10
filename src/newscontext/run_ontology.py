@@ -75,7 +75,8 @@ class PilotCaller:
             ("출력 스키마", "output_schema", json_block(OntologyProposal.model_json_schema())),
         ])
         # 입력 UTF-8 바이트에 출력 상한·메시지 여유를 더해 보수적으로 예약한다.
-        reservation = len((SYSTEM + body).encode()) + self.output_tokens + 2048
+        # 토큰 상한 추정은 문자 수를 쓴다. UTF-8 바이트는 한글에서 약 3배 과대평가된다.
+        reservation = len(SYSTEM + body) + self.output_tokens + 2048
         if (self.calls >= self.max_calls or self.reserved + reservation > self.token_budget
                 or time.monotonic() >= self.deadline):
             raise BudgetExceeded("pilot request budget reached")
@@ -239,10 +240,14 @@ def main():
     meta_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Provider={settings.provider}, model={settings.model}, articles={len(articles)}", flush=True)
     try:
-        generation_tokens = 8000 if settings.provider == "nvidia" else 4096
-        time_limit = 600 if settings.provider == "nvidia" else 300
-        caller = PilotCaller(make_chat_model(settings, max_output_tokens=generation_tokens),
-                             articles, output,
+        slow = settings.provider in {"nvidia", "ollama_local", "ollama_cloud"}
+        ollama = settings.provider in {"ollama_local", "ollama_cloud"}
+        generation_tokens = 32000 if ollama else 16000 if slow else 4096
+        time_limit = 900 if settings.provider in {"ollama_local", "ollama_cloud"} else 600 if slow else 300
+        caller = PilotCaller(make_chat_model(
+            settings, max_output_tokens=generation_tokens,
+            json_mode=settings.provider in {"ollama_local", "ollama_cloud"}),
+            articles, output,
                              max_calls=args.max_attempts - prior_calls, token_budget=250_000 - prior_reserved,
                              timeout_seconds=max(1, time_limit - sum(c.get("seconds", 0) for c in
                                  json.loads((args.continue_run / "calls.json").read_text(encoding="utf-8"))))

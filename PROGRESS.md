@@ -30,6 +30,8 @@
 - **2026-12-10 모델 probe·무효 실측:** OpenAI 429(no credits), Anthropic 400(low credit), DeepSeek 402(insufficient balance), NVIDIA 403(permission), Gemini·Ollama Cloud만 호출 가능했다. Gemini `e8df6037cfaf`는 `scope` FAIL(인도네시아 예시)·`causal_direction` FAIL 등 실제 탐지를 냈으나 2검사 누락·1오류로 invalid, Ollama `1ee1afcf8738`는 역할 출력이 비어 invalid였다. 측정 로직 보완: 필수 검사 누락·빈 역할 출력을 invalid로 처리, 호출 실패 시 조기 중단, 역할별 시간 예산을 첫 호출부터 계산, JSON 추출·빈 출력 오류 표시. 사용 가능한 모델로는 **유효한 shadow 측정 불가**.
 - **2026-12-10 유효 섀도 측정:** Ollama Cloud `deepseek-v4.1-flash:1017`에 JSON 강제(`format=json`)·출력 8000토큰·빈 출력 1회 재요청·JSON 추출을 적용해 `data/shadow-measurements/e1a6b9f8c111` 생성. known_bad 3건 모두 `errors 0·missing 0`으로 **실제 FAIL**: `673fcf41`(scope·causal_direction·semantic·redundancy), `e7bb2da12516`(citation·semantic·modality), `8ead71646576`(citation·semantic·contradiction). activation false는 known_good 0/0 때문. `configs/verifier-roles.json`을 Ollama Cloud로 갱신.
 - **2026-12-10 activation 판정:** 양성 통제 known_good(`c42add0a222d`, 5역할 PASS·red_team 0)를 만들어 유효 known_bad 3건과 합성했다. `data/shadow-measurements/combined-known-good-20261210`: known_bad 3/3·known_good 1/1·false_fail 0 → `activation_allowed=true`, `load_shadow_gate` 통과. 단 known_good는 **합성 양성 통제**이며 실제 품질 보장이 아니다(독립 holdout 필요). 합성 케이스 데이터는 Git 제외 `data/shadow-cases/`에 있다.
+- **2026-12-10 holdout 계획:** `configs/holdout-20261210.json`(템플릿)과 `docs/01.설계/06-holdout-evaluation[설계].md`를 추가했다. 원문·후보는 Git 제외 `data/holdout/`, 매니페스트·라벨 결정(원문 인용 없이)만 Git에 둔다. 목표는 종류별 known_bad 50·known_good 30이며, 다른 PC 재현은 DB/archive의 `version_id`+`content_sha256` 대조 또는 비공개 번들로 한다.
+- **2026-12-10 첫 실제 verified 후보:** 10건 subset `data/pilots/tariff-korea-db-10/ontology-run-5908b870`이 shadow 적대 검증에서 5검사 모두 PASS·red_team 0으로 `verified`(activation false, shadow). 6타입·6관계, 프로그램 오류 0, 생성 1회+검증 6회. 생성 Ollama Cloud(JSON 강제·출력 32000)와 검증 Ollama(16000)로 통과했다.
 - **2026-12-09 gpt-4o 비교:** 온톨로지 `ontology-run-0b504031`은 4타입·4관계, scope/modality FAIL·causal/semantic/redundancy PASS로 `needs_revision`. 보고서 `report-runs/692e25b475db`은 `observed_support_requires_review` 1건으로 `blocked`, 검증 미실행. 모델 교체만으로는 미통과다.
 - **2026-12-09 결정적 수정:** observed supported 전망을 partial로 낮추고, 원문에 없는 필수 발언자는 insufficient로 낮춘다. red_team은 구체적 근거가 있을 때만 findings를 남긴다.
 - **2026-12-09 수정 후 gpt-4o:** 보고서 `report-runs/a3cc352281dc`은 프로그램 오류 0으로 검증 단계 진입, `needs_revision`(modality·contradiction·coverage FAIL, citation·semantic PASS). 온톨로지 `ontology-run-21d55e9c`은 scope FAIL, causal/semantic/redundancy/modality PASS, red_team findings로 `needs_revision`. 둘 다 미통과.
@@ -74,7 +76,7 @@ uv run newscontext-pilot schemas
 
 | 영역 | 상태 | 근거 |
 |---|---|---|
-| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`, ADR 001~015; 코드 규칙은 `docs/20-code-conventions.md` |
+| 문서·설계 | 진행 | `README.md`, `AGENTS.md`, `docs/`, ADR 001~015; 코드 규칙은 `docs/05.가이드/04-code-conventions.md` |
 | DB | 이관·검증 완료 | MariaDB 원본 484,297건 → PostgreSQL `newscontext.articles` 484,297건, oid 11종 분포 일치, `langgraph` 체크포인트 테이블 생성 |
 | Crawler | 코드 있음, 통합 재검증 전 | `src/crawler/load_news.py` (psycopg) |
 | 공통 계약·archive | 시제품 | `contracts.py`, `archive.py` |
@@ -98,7 +100,7 @@ uv run newscontext-pilot schemas
 - 파일럿 전용:
   - `run_ontology.py`: `PILOT_QUESTION`, `PILOT_DOMAIN_RULES`
   - `run_report.py`: `PILOT_DOMAIN_RULES`(policy_scope 매핑)
-- 가이드: `docs/18-prompt-engineering[가이드].md`
+- 가이드: `docs/05.가이드/02-prompt-engineering[가이드].md`
 - 실행 기록마다 시스템+사용자 `prompt_hash`가 남는다. 프롬프트 변경 시 이전 실행과 동일 조건이 아니다.
 
 ## 4. 최신 실행 결과 (참고)
@@ -254,4 +256,4 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 | recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |
 | tracing | LangSmith 선택 | `tracing_context(enabled=False)` | 준수 |
 
-요약: **LangGraph 그래프 구성·구조화 출력·영속 PostgresSaver·`interrupt()`/`Command(resume=...)` 경로는 구현했고, 임시 PostgreSQL 16에서 ontology/report CLI 재개를 별도 프로세스로 확인했다.** 실제 코퍼스·모델 보고서 재실행과 `create_agent`는 여전히 미적용·미확인이다. 실무 주의점은 [docs/19](docs/19-langchain-langgraph-pitfalls[가이드].md)를 따른다.
+요약: **LangGraph 그래프 구성·구조화 출력·영속 PostgresSaver·`interrupt()`/`Command(resume=...)` 경로는 구현했고, 임시 PostgreSQL 16에서 ontology/report CLI 재개를 별도 프로세스로 확인했다.** 실제 코퍼스·모델 보고서 재실행과 `create_agent`는 여전히 미적용·미확인이다. 실무 주의점은 [docs/19](docs/05.가이드/03-langchain-langgraph-pitfalls[가이드].md)를 따른다.
