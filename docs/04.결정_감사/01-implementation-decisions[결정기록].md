@@ -17,7 +17,7 @@ PostgreSQL 17은 지원 기간 내 버전이다. 설치 시 최신 minor를 다�
 
 ## 구현된 최소 계약
 
-`src/newscontext/contracts.py`는 Pydantic으로 추가 필드 거부, 시간대 필수, 정규화 텍스트의 UTF-8 SHA-256 검증을 수행한다. 주장은 보도 사실·전망·해석 및 긍정·부정·불확실을 별도 값으로 갖는다. 이 분류의 정확성은 후속 LLM·사람 평가 대상이다.
+`src/newscontext/com/contracts.py`는 Pydantic으로 추가 필드 거부, 시간대 필수, 정규화 텍스트의 UTF-8 SHA-256 검증을 수행한다. 주장은 보도 사실·전망·해석 및 긍정·부정·불확실을 별도 값으로 갖는다. 이 분류의 정확성은 후속 LLM·사람 평가 대상이다.
 
 `validate_evidence(article, claim)`은 기사 버전 일치, 범위, 정확한 문구 일치를 확인한다. 위치는 저장된 정규화 텍스트의 Python Unicode code point 기준 `[start:end]`다. 브라우저 UTF-16 offset을 그대로 넘기면 안 된다. 정확한 문구 일치가 주장 진실성이나 문구의 주장 지지를 보장하지는 않는다.
 

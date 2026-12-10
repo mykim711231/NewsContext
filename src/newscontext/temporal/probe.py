@@ -174,4 +174,4 @@ def run_probe(generate: Callable[[str, dict], dict], candidates: tuple[Candidate
                                 {"stop": END, "next": "locate"})
     graph.add_edge("locate", END)
     state = graph.compile().invoke(dict(stages=None, times=None, issues=[]))
-    return dict(**state, status="blocked" if state["issues"] else "awaiting_human_review")
+    return dict(**state, status="blocked" if state["issues"] else "awaiting_verification")

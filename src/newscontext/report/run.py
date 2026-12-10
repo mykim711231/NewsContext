@@ -12,7 +12,6 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langsmith import tracing_context
 from pydantic import ValidationError
 
-from newscontext.checkpointing import checkpoint_exists, open_checkpointer
 from newscontext.com.contracts import sha256
 from newscontext.com.llm import invoke_model, make_chat_model, settings_from, supports_structured_output
 from newscontext.com.prompts import (
@@ -22,7 +21,6 @@ from newscontext.com.prompts import (
 from newscontext.report.contracts import Patch, Quotes, Row, SLOTS, Selection, Source, Table
 from newscontext.report.orchestration import revise_report_table, run_report
 from newscontext.report.render import render_report
-from newscontext.review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
 from newscontext.verification.gate import live_status, verification_feedback, verify_result
 
 
@@ -243,21 +241,6 @@ class ReportCaller:
                                                 encoding="utf-8")
 
 
-CODE_FILES = ["run_report.py", "report_orchestration.py", "report_contracts.py", "llm.py",
-              "checkpointing.py", "review_contracts.py", "review_runtime.py",
-              "verification_contracts.py", "adversarial_verification.py",
-              "verification_runtime.py", "verification_llm.py", "verification_gate.py"]
-FINAL_REVIEW_STATUSES = {"approved", "rejected", "held"}
-
-
-def _resume_generate(request):
-    """검토 재개 중 모델 호출을 차단한다.
-
-    입력: request 생성/수정 요청. 출력: 없음(항상 RuntimeError).
-    재개는 interrupt 이후 review 노드만 다시 실행하므로 생성 호출이 필요 없다."""
-    raise RuntimeError("model calls are not allowed during review resume")
-
-
 def main():
     """CLI 인자로 원문·모델을 준비하고 실험 산출물을 저장하거나 검토를 재개한다.
 
@@ -274,72 +257,31 @@ def main():
     parser.add_argument("--env-file", type=Path, required=True)
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--max-attempts", type=int, choices=range(1, 4), default=3)
-    parser.add_argument("--checkpoint", choices=["memory", "postgres"], default="memory")
-    parser.add_argument("--thread-id", help="Stable checkpoint thread ID; generated when omitted")
-    parser.add_argument("--resume", type=Path, help="Prior postgres run folder to resume after review")
-    parser.add_argument("--decision", choices=["approved", "rejected", "held"])
-    parser.add_argument("--reviewer", help="Reviewer identifier recorded with the decision")
-    parser.add_argument("--review-note", default="")
-    parser.add_argument("--verification", choices=["off", "shadow", "live"], default=None,
-                        help="off: legacy human review, shadow: log only (default), live: requires gate")
+    parser.add_argument("--verification", choices=["shadow", "live"], default="shadow",
+                        help="shadow: log only (default), live: requires --shadow-gate")
     parser.add_argument("--shadow-gate", type=Path, help="Passing ShadowMeasurement JSON for live")
     parser.add_argument("--verification-attempts", type=int, choices=range(1, 4), default=1,
                         help="Verification/feedback rounds (default 1)")
     parser.add_argument("--verifier-config", type=Path, default=Path("configs/verifier-roles.json"),
                         help="Role-specific verifier provider/model JSON")
     args = parser.parse_args()
-    if args.resume:
-        if args.verification not in (None, "off"):
-            parser.error("legacy review resume requires --verification off")
-        args.verification = "off"
-    elif args.verification is None:
-        args.verification = "shadow"
     if args.verification == "live" and args.shadow_gate is None:
         parser.error("--verification live requires --shadow-gate")
     if not args.live:
-        parser.error("모델 호출·체크포인트 쓰기는 --live가 필요합니다")
+        parser.error("모델 호출은 --live가 필요합니다")
     sources = load_sources(args.input, args.expected_hash)
     values = {**dotenv_values(args.env_file, interpolate=False), **os.environ}
-    code_hashes = file_hashes({name: Path(__file__).resolve().parent.parent / name for name in CODE_FILES})
     input_hash = sha256(args.input.read_bytes())
-
-    if args.resume:
-        if args.checkpoint != "postgres" or not args.decision or not args.reviewer:
-            parser.error("--resume requires --checkpoint postgres, --decision and --reviewer")
-        try:
-            decision = build_decision(args.decision, args.reviewer, args.review_note)
-        except ValueError as exc:
-            parser.error(str(exc))
-        record = load_run_record(args.resume)
-        if record.get("question") != args.question:
-            raise ValueError("resume question mismatch")
-        thread_id = verify_resume(record, input_hashes={"input_file_hash": input_hash},
-                                  code_hashes=code_hashes)
-        # 재개는 체크포인트의 review 노드만 다시 실행한다. 모델 호출은 일어나지 않는다.
-        with open_checkpointer("postgres", values) as saver:
-            if not checkpoint_exists(saver, thread_id):
-                raise ValueError("checkpoint thread not found")
-            result = run_report(_resume_generate, sources, record.get("max_attempts", 3),
-                                checkpointer=saver, thread_id=thread_id, review=True,
-                                resume=decision.model_dump())
-        write_review_result(args.resume, thread_id=thread_id, state=result["state"], decision=decision)
-        print("재개:", args.resume.resolve(), "검토 상태:", result["state"]["status"])
-        if result["state"]["status"] not in FINAL_REVIEW_STATUSES:
-            raise SystemExit(1)
-        return
 
     settings = settings_from(values)
     output = Path("data/report-runs") / uuid4().hex[:12]
     output.mkdir(parents=True, exist_ok=False)
     structured = supports_structured_output(settings)
-    thread_id = args.thread_id or ("report-" + uuid4().hex[:12])
+    run_id = output.name
     record = dict(provider=settings.provider, model=settings.model, status="started",
                   input_file_hash=input_hash, question=args.question,
                   source_count=len(sources), max_attempts=args.max_attempts,
-                  structured_output=structured, checkpoint=args.checkpoint, thread_id=thread_id,
-                  checkpoint_schema=values.get("CHECKPOINT_DATABASE_SCHEMA") or "langgraph",
-                  code_hashes=code_hashes, verification_mode=args.verification,
-                  human_approval="pending" if args.verification == "off" else "not_required",
+                  structured_output=structured, verification_mode=args.verification,
                   historical_replay_verified=False, automatic_approval=False)
     slow = settings.provider in {"nvidia", "ollama_local", "ollama_cloud"}
     ollama = settings.provider in {"ollama_local", "ollama_cloud"}
@@ -352,15 +294,7 @@ def main():
                           seconds=900 if settings.provider in {"ollama_local", "ollama_cloud"} else 600 if slow else 180,
                           structured_method="function_calling" if settings.provider == "openai" else None)
     try:
-        # 실행 동안 saver 연결을 유지한다. 함수 종료 시 연결이 닫힌다.
-        with open_checkpointer(args.checkpoint, values) as saver:
-            # 같은 thread_id에 새 입력을 겹쳐 쓰지 않는다. 검토 후 재개는 --resume으로만 한다.
-            if args.checkpoint == "postgres" and checkpoint_exists(saver, thread_id):
-                raise ValueError("checkpoint thread already exists; use --resume")
-            # 검증 모드에서는 사람 interrupt를 열지 않는다(ADR-015).
-            result = run_report(caller, sources, args.max_attempts, checkpointer=saver,
-                                thread_id=thread_id,
-                                review=args.verification == "off" and args.checkpoint == "postgres")
+        result = run_report(caller, sources, args.max_attempts)
         if args.verification != "off":
             verification_history = []
             verification_calls = 0
@@ -371,14 +305,14 @@ def main():
             for index in range(args.verification_attempts):
                 state = result["state"]
                 if (not state.get("table")
-                        or state["status"] not in {"awaiting_human_review", "needs_review"}):
+                        or state["status"] not in {"awaiting_verification", "needs_review"}):
                     break
                 vdir = output / f"verification-{index + 1}"
                 vdir.mkdir(exist_ok=True)
                 try:
                     verification, verifier = verify_result(
                         "report", result, mode=args.verification, output_dir=vdir,
-                        settings=settings, run_id=thread_id,
+                        settings=settings, run_id=run_id,
                         created_at=datetime.now(UTC).isoformat(), shadow_gate=args.shadow_gate,
                         values=values, verifier_config=args.verifier_config)
                 except Exception as exc:
@@ -439,11 +373,11 @@ def main():
                     "calls": len(revision_caller.journal),
                     "reserved": revision_caller.reserved})
                 # 프로그램·커버리지 회귀 수정은 폐기하고 직전 검증 후보를 유지한다.
-                if revision["state"]["status"] != "awaiting_human_review":
+                if revision["state"]["status"] != "awaiting_verification":
                     break
                 result = revision
             if (args.verification == "live" and last_verification is not None
-                    and result["state"].get("status") == "awaiting_human_review"):
+                    and result["state"].get("status") == "awaiting_verification"):
                 result["state"]["status"] = live_status(last_verification)
             record.update(verification_history=verification_history,
                           verification_calls=verification_calls,
@@ -467,9 +401,8 @@ def main():
                   usage={key: sum(c.get("usage", {}).get(key, 0) for c in caller.journal)
                          for key in ["input_tokens", "output_tokens", "total_tokens"]})
     (output / "run.json").write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("결과:", output.resolve(), "검토 상태:", record["status"], "thread:", thread_id)
-    if record["status"] not in {"awaiting_human_review", "needs_review", "verified",
-                                *FINAL_REVIEW_STATUSES}:
+    print("결과:", output.resolve(), "검토 상태:", record["status"])
+    if record["status"] not in {"awaiting_verification", "needs_review", "verified"}:
         raise SystemExit(1)
 
 

@@ -37,7 +37,7 @@
 
 ## 소스 구조·코드 지침
 
-- `src/newscontext/`는 공통 `com/`과 영역 패키지 `ontology/`·`report/`·`verification/`·`temporal/`로 나눈다. 새 코드는 영역 패키지에 두고, 구 경로 `run_*.py`는 마이그레이션 shim으로만 유지한다.
+- `src/newscontext/`는 공통 `com/`과 영역 패키지 `ontology/`·`report/`·`verification/`·`temporal/`로 나눈다. 새 코드는 영역 패키지에 두고, 실행 경로는 각 영역 `run.py`다(구 경로 shim은 제거).
 - 의존 방향은 `com → 영역 → run_*(entrypoint)`이다. `com`은 상위 도메인을 import하지 않고, 영역 간 직접 import를 만들지 않는다. 공통 근거 헬퍼는 `com/evidence.py`처럼 `com`에 둔다.
 - 모듈 분해·파일 책임·docstring 세부 기준은 `docs/05.가이드/04-code-conventions.md`를 따른다.
 - docstring은 첫 줄에 한 문장 요약을 쓰고 `입력:`·`출력:`·`예외:`로 인자·반환·예외를 적는다. `설명:` 같은 임의 라벨을 붙이지 않고, 주의사항은 `Notes:`/`참고:`로 분리한다.

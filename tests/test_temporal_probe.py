@@ -1,8 +1,8 @@
 import pytest
 
-from newscontext.report_contracts import Source
-from newscontext.report_search import segment_sources
-from newscontext.temporal_probe import (
+from newscontext.report.contracts import Source
+from newscontext.report.search import segment_sources
+from newscontext.temporal.probe import (
     Candidate, StageRow, Stages, TimeRow, Times, check_stages, check_times,
     run_probe, select_candidates, time_options,
 )
@@ -91,7 +91,7 @@ def test_two_tasks_are_isolated_without_retries():
         return {"rows": [{"candidate_id": "c0", "time_ids": [key]}]}
     result = run_probe(generate, (c,))
     assert calls == ["classify", "locate_time"]
-    assert result["status"] == "awaiting_human_review"
+    assert result["status"] == "awaiting_verification"
 
 
 def test_stage_failure_stops_before_second_call():

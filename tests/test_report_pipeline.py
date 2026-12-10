@@ -3,21 +3,20 @@ import json
 
 import pytest
 from langchain_core.messages import AIMessage
-from langgraph.checkpoint.memory import InMemorySaver
 
-from newscontext.report_contracts import (
+from newscontext.report.contracts import (
     SLOTS, Issue, QuoteRow, Quotes, Row, Selection, SelectionRow, Source, Table,
 )
-from newscontext.report_orchestration import revise_report_table, run_report
-from newscontext.report_render import render_report
-from newscontext.report_search import retrieve_candidates, segment_sources
-from newscontext.report_validation import (
+from newscontext.report.orchestration import revise_report_table, run_report
+from newscontext.report.render import render_report
+from newscontext.report.search import retrieve_candidates, segment_sources
+from newscontext.report.validation import (
     apply_patch, coverage_gaps, drop_unverified_optional_quotes, normalize_evidence_ids,
     normalize_generic_actors, normalize_observed_status, normalize_policy_scope,
     normalize_quote_span, normalize_required_actors, normalize_required_times,
     normalize_unknown_evidence, validate_table,
 )
-from newscontext.run_report import ReportCaller, load_sources, selection_to_table
+from newscontext.report.run import ReportCaller, load_sources, selection_to_table
 
 
 SOURCES = (
@@ -251,7 +250,7 @@ def test_graph_repairs_only_bad_row_and_does_not_approve():
         return {"changes": [{"row_id": "observed", "updates": {"policy_scope": "reciprocal"}}]}
     result = run_report(generate, SOURCES)
     assert calls == ["extract", "patch"]
-    assert result["state"]["status"] == "awaiting_human_review"
+    assert result["state"]["status"] == "awaiting_verification"
     assert result["state"]["history"][0]["table"]["rows"][0] == result["state"]["table"]["rows"][0]
     markdown = render_report(result, SOURCES)
     assert "정식 시행됐다" in markdown and "의미 지지는 미검증" in markdown
@@ -302,7 +301,7 @@ def test_schema_failure_returns_actionable_field_path():
     result = run_report(model, SOURCES)
     assert "rows.0.row_id:literal_error" in requests[1]["issues"][0]["code"]
     assert len(requests[1]["row_template"]) == 8
-    assert result["state"]["status"] == "awaiting_human_review"
+    assert result["state"]["status"] == "awaiting_verification"
 
 
 def test_coverage_gate_requires_supported_and_core_slots():
@@ -318,11 +317,9 @@ def test_coverage_gate_requires_supported_and_core_slots():
     assert result["state"]["coverage"]
 
 
-def test_coverage_failure_does_not_interrupt_review():
-    """입력: 빈 표와 활성 HITL. 출력: 없음. 커버리지 미달은 검토 승인 대기로 보내지 않음을 검증한다."""
-    saver = InMemorySaver()
-    result = run_report(lambda request: empty_table().model_dump(), SOURCES,
-                        checkpointer=saver, thread_id="coverage-review", review=True)
+def test_coverage_failure_ends_needs_review():
+    """입력: 빈 표. 출력: 없음. 커버리지 미달은 needs_review로 종료됨을 검증한다."""
+    result = run_report(lambda request: empty_table().model_dump(), SOURCES)
     assert result["state"]["status"] == "needs_review"
     assert "review_request" not in result["state"]
 
@@ -603,7 +600,7 @@ def test_normalize_required_actors_clears_invalid_actor():
 def test_revise_report_table_applies_findings():
     """입력: 검증 findings와 이전 표. 출력: 없음. revise 모드와 재검증 상태를 확인한다."""
     previous = {"state": {"attempt": 1, "table": covered_table().model_dump(), "issues": [],
-                          "history": [], "status": "awaiting_human_review", "coverage": []},
+                          "history": [], "status": "awaiting_verification", "coverage": []},
                 "limitations": [], "input_hash": "x"}
     seen = []
     def generate(request):
@@ -613,7 +610,7 @@ def test_revise_report_table_applies_findings():
         return covered_table().model_dump()
     result = revise_report_table(generate, SOURCES, previous, ["modality: FAIL"])
     assert seen == ["revise"]
-    assert result["state"]["status"] == "awaiting_human_review"
+    assert result["state"]["status"] == "awaiting_verification"
     assert result["state"]["attempt"] == 2
 
 

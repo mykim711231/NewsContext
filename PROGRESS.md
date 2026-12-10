@@ -20,7 +20,7 @@
 - DB: MariaDB 484,297건을 PostgreSQL로 이관·건수 일치 확인. `articles`·`langgraph` 테이블 준비 완료.
 - 재구성 실행 `e7bb2da12516`: observed 프롬프트 보강 후에도 커버리지 통과(5 supported·3 partial, gaps 0)했지만 order 슬롯 근거 불일치·observed 전망 오분류·assessment_a 인용 불일치 3건으로 `blocked`. gpt-4o-mini의 슬롯·의미 준수 한계로 보인다.
 - 원인 분석으로 선택 프롬프트 evidence 누락, OpenAI 구조화 출력 방식, quotes 부분 누락, 20자리 ID 복사 오류를 찾아 수정했다. 원본 `8ead71646576` 산출물은 아직 없어 직접 대조하지 못했다.
-- LangChain/LangGraph: 구조화 출력·checkpointer API는 부분 반영, 영속 PostgresSaver·`interrupt()`·CLI 재개는 코드 구현·임시/프로젝트 PostgreSQL 왕복 검증 완료, `create_agent`는 미적용(§10).
+- LangChain/LangGraph: 구조화 출력은 부분 반영. 영속 PostgresSaver·`interrupt()`·CLI 재개는 **2026-12-10 제거**했고 적대 검증·섀도 게이트로 대체했다. `create_agent`는 미적용(§10).
 - **2026-12-09 설계 변경(ADR-015):** 온톨로지·보고서의 사람 승인 필수 게이트를 제거하고, LLM 적대 검증(인과 방향·범위·의미·양태 검사)으로 대체했다. 상태값은 `verifying`/`verified`로 바뀌며, 실패 시 `needs_revision`/`blocked`·비공개가 기본이다.
 - **2026-12-09 CLI 게이트:** `run_ontology`·`run_report`에 `--verification off|shadow|live`를 연결했다. 기본 shadow, live는 통과한 `--shadow-gate`가 필요하다.
 - **2026-12-09 shadow 실측:** 10건 subset `ontology-run-cda7a800`에서 제안 1회+검증 6회, 검증 판정 `needs_revision`(전 항목 FAIL, red_team 소견), activation false. red_team이 담당 밖 checks를 내던 역할 위반은 소견만 사용하도록 수정했다.
@@ -87,14 +87,14 @@ uv run newscontext-pilot schemas
 | Part B 보고서 | 파이프라인 수정·재실행 완료 | `report-runs/e7bb2da12516`: 5 supported·3 partial·0 insufficient, gaps 0; order/observed/assessment_a 3건으로 `blocked` |
 | 구조화 출력 | 부분 적용 | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 |
 | FastAPI·React PWA | 미착수 | `src/api`, `frontend` 없음 |
-| Checkpointer·interrupt·재개 | 코드 구현·프로젝트 DB 왕복 검증 | 기본 `InMemorySaver`; `--checkpoint postgres`+`interrupt()`+`--resume`(`Command(resume=...)`); 임시 PG 16과 프로젝트 DB에서 별도 프로세스 재개 확인 |
+| HITL·checkpoint | **제거(2026-12-10)** | `review_*`·`checkpointing` 삭제, 핵심 루프를 일반 Python 루프로 변경; 적대 검증·섀도 게이트로 대체 |
 | 백업·복원 | 범위 제외 | `docs/13` 삭제 |
 | CI | 문서만 | `.github/workflows` 없음 |
 | 임베딩 | 미착수 | `EMBEDDING_ENABLED=false` |
 
 ## 3. 프롬프트 상태
 
-- 정본: `src/newscontext/prompts.py` (도메인 중립)
+- 정본: `src/newscontext/com/prompts.py` (도메인 중립)
   - 시스템: `# 역할`, `# 규칙`, `# 출력`
   - 사용자: `render_user_prompt`로 `## 한국어 소제목` + `<tag>` 조립
 - 파일럿 전용:
@@ -163,7 +163,7 @@ uv run newscontext-pilot schemas
 - 함께 수정: OpenAI `function_calling`, quotes 부분 행 허용, 12자리 evidence ID와 유일 접두사 보정, 구조화 응답 기록.
 - 미확인: 원본 `8ead71646576` 산출물 분석(`data/` 없음), 상위 모델 비교 또는 슬롯별 후보 제약 강화.
 
-`awaiting_human_review`(과거 상태)는 승인·의미 검증 완료가 아니다. ADR-015 이후에는 LLM 적대 검증 `verifying`으로 대체한다.
+`awaiting_verification`(구 `awaiting_human_review`)은 승인·의미 검증 완료가 아니다. 검증 결과는 `verified`/`needs_revision`/`blocked`다. 2026-12-10에 코드·테스트의 상태명을 `awaiting_verification`으로 변경했다(위 표의 과거 실행 기록은 당시 상태명을 유지).
 
 ## 5. 핵심 기능 통과 기준
 
@@ -176,34 +176,20 @@ uv run newscontext-pilot schemas
 
 ```powershell
 # 온톨로지 (호출 ≤3, 예약 ≤250k)
-uv run --no-sync python -m newscontext.run_ontology data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
+uv run --no-sync python -m newscontext.ontology.run data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
 
 # 보고서 (select+quotes+patch ≤4, 예약 ≤250k)
-uv run --no-sync python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
+uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
 - 유료 호출은 사용자 승인 후에만 실행한다. 산출물 승인·공개는 LLM 적대 검증 통과 시에만 자동 처리하며(ADR-015), 사람 승인 필수 게이트는 없다. 검증 실패 시 비공개가 기본이다.
 - 검증 모드는 기본 shadow다. `--verification off`는 기존 사람 검토 경로, `--verification live`는 통과한 `--shadow-gate`가 필요하다.
 - 산출물은 Git 제외 `data/`에 보존된다.
 
-### 영속 체크포인트·검토 재개 (2026-12-08 추가)
+### HITL·체크포인트 제거 (2026-12-10)
 
-```powershell
-# 초기 실행: langgraph 스키마에 체크포인트를 쓰고 검토 대기에서 interrupt로 멈춘다.
-uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --env-file .env --live `
-  --checkpoint postgres --thread-id ontology-<작업ID>
-
-# 재개: 같은 파일럿·입력·코드 해시일 때만 허용되며 모델을 호출하지 않는다.
-uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --env-file .env --live `
-  --checkpoint postgres --resume data/pilots/<파일럿>/ontology-run-<ID> `
-  --decision approved --reviewer mykim711231 --review-note "원문 대조 완료"
-
-# 보고서도 동일한 옵션을 쓰며 --question이 기존 run.json과 일치해야 한다.
-```
-
-- `run.json`에 `checkpoint`, `thread_id`, `code_hashes`, `review_request`가 남는다. 재개 결과는 `review-decision.json`에 기록된다.
-- `--checkpoint memory`(기본)는 기존처럼 재시작 재개를 보장하지 않는다.
-- 실 PostgreSQL `setup()`·재개 왕복은 아직 실행 검증하지 않았다.
+- 사람 승인·`interrupt()`·`PostgresSaver`·`--checkpoint/--resume/--decision/--reviewer`를 제거했다. 핵심 루프는 일반 Python 루프로 실행한다.
+- 검증은 `--verification shadow|live`와 `--shadow-gate`로 수행한다. `off`(사람 검토) 선택지는 없다.
 
 ## 7. 다음 우선순위
 
@@ -247,10 +233,10 @@ uv run --no-sync python -m newscontext.run_ontology data/pilots/<파일럿> --en
 | 모델 초기화 | `init_chat_model` 권장(직접 클래스도 허용) | `llm.py`에서 공급자 클래스 직접 생성 | 부분 |
 | 구조화 출력 | `with_structured_output` 또는 `create_agent(response_format=..., ProviderStrategy/ToolStrategy)` | openai·anthropic·gemini는 `with_structured_output(include_raw=True)`, 그 외는 JSON 텍스트 | **부분 준수** |
 | 출력 스키마 | 모델 API가 스키마를 강제 | 지원 공급자는 API 강제, 그 외는 프롬프트에 텍스트 포함 | 부분 |
-| StateGraph | `StateGraph`·`add_node`·`add_edge`·`add_conditional_edges`·`compile().invoke` | ontology/report 동일 | 준수 |
+| StateGraph | `StateGraph`·`add_node`·`add_edge`·`add_conditional_edges`·`compile().invoke` | ontology/report는 일반 루프, temporal 실험만 `StateGraph` | 부분(핵심 경로 미사용) |
 | 상태 | `TypedDict`, reducer는 병렬일 때만 | `PilotState`/`RunState`; reducer 없음(병렬 없음) | 준수 |
-| Checkpointer | `compile(checkpointer=...)`+`thread_id`; 영속·HITL·time travel·fault tolerance | 기본 `InMemorySaver`; `--checkpoint postgres`는 `langgraph` 스키마 `PostgresSaver`+`setup()` | 준수(임시 PG 16 검증) |
-| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | review 노드 `interrupt()`; `--resume`이 같은 `thread_id`로 `Command(resume=...)` | 준수(임시 PG 16 검증) |
+| Checkpointer | `compile(checkpointer=...)`+`thread_id` | `InMemorySaver`/`PostgresSaver` 제거 | 미사용(제거) |
+| Interrupt | `interrupt()`+checkpointer+`Command(resume=...)` | `interrupt()`/`Command(resume=...)` 제거 | 미사용(제거) |
 | Agent | `create_agent`+tools+`response_format` | Part B Agent 미구현 | 미구현(범위) |
 | 재시도 | SDK retry 기본, 필요 시 조정 | `max_retries=0`+파이프라인 상한 | 준수(의도) |
 | recursion limit | 루프 그래프에 상한 | ontology/report 16 | 준수 |

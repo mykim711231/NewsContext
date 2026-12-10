@@ -99,4 +99,4 @@ def run_window_selection(generate, candidates: tuple[Candidate, ...], stages: St
     times = Times.model_validate(generate("locate_window_time", request))
     issues = check_window_times(times, candidates)
     return dict(stages=stages.model_dump(mode="json"), times=times.model_dump(mode="json"), issues=issues,
-                status="blocked" if issues else "awaiting_human_review")
+                status="blocked" if issues else "awaiting_verification")

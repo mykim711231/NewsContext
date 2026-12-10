@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from newscontext.research_checks import Conclusion, Observation, check_conclusion
+from newscontext.com.research_checks import Conclusion, Observation, check_conclusion
 
 NOW = datetime(2025, 8, 7, tzinfo=timezone.utc)
 

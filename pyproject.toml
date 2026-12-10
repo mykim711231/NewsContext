@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-newscontext-pilot = "newscontext.cli:main"
+newscontext-pilot = "newscontext.com.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.6"]

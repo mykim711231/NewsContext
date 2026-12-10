@@ -1,6 +1,6 @@
 # 프롬프트 작성·수정 가이드
 
-상태: 가이드. 시스템·사용자 프롬프트의 구조와 수정 기준을 정리한다. 실제 문구의 정본은 `src/newscontext/prompts.py`다.
+상태: 가이드. 시스템·사용자 프롬프트의 구조와 수정 기준을 정리한다. 실제 문구의 정본은 `src/newscontext/com/prompts.py`다.
 
 작성일: 2026-12-08
 
@@ -41,10 +41,10 @@
 
 ## 4. 현재 구조
 
-- `src/newscontext/prompts.py`: 시스템 문구와 사용자 프롬프트 렌더러. **도메인 중립**을 유지한다.
+- `src/newscontext/com/prompts.py`: 시스템 문구와 사용자 프롬프트 렌더러. **도메인 중립**을 유지한다.
   - 시스템 섹션: `# 역할`, `# 규칙`, `# 출력`.
   - 사용자 섹션: `## 한국어 소제목` + `<tag>`.
-- 파일럿 전용 질문·규칙(예: 관세 정책 구분, `policy_scope` 매핑)은 각 `run_*.py`의 `PILOT_QUESTION`·`PILOT_DOMAIN_RULES` 상수로 두고 유저 프롬프트에 주입한다. 다른 도메인은 이 상수만 교체한다.
+- 파일럿 전용 질문·규칙(예: 관세 정책 구분, `policy_scope` 매핑)은 `ontology/run.py`·`report/run.py`의 `PILOT_QUESTION`·`PILOT_DOMAIN_RULES` 상수로 두고 유저 프롬프트에 주입한다. 다른 도메인은 이 상수만 교체한다.
 - 보고서 사용자 프롬프트 순서: `candidates` → `evidence` → `previous` → `issues` → `question` → `task` → `rules` → `output_schema` → `row_template`.
 - 온톨로지: `documents` → `previous` → `issues` → `question` → `domain_rules` → `output_schema`.
 - 시간 진단: `input`.
@@ -68,7 +68,7 @@
 
 ## 6. 수정 절차
 
-1. 바꿀 섹션을 `src/newscontext/prompts.py`에서 찾는다.
+1. 바꿀 섹션을 `src/newscontext/com/prompts.py`에서 찾는다.
 2. 필드·enum·근거 규칙을 유지한다.
 3. `uv run ruff check .`, `uv run pytest -q --basetemp=.pytest_tmp`로 회귀 확인.
 4. `prompt_hash`가 바뀐 사실과 미검증 항목을 기록한다.

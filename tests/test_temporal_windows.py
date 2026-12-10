@@ -1,9 +1,9 @@
 import pytest
 
-from newscontext.report_contracts import Source
-from newscontext.report_search import segment_sources
-from newscontext.temporal_probe import Candidate, StageRow, Stages, TimeRow, Times
-from newscontext.temporal_windows import (
+from newscontext.report.contracts import Source
+from newscontext.report.search import segment_sources
+from newscontext.temporal.probe import Candidate, StageRow, Stages, TimeRow, Times
+from newscontext.temporal.windows import (
     action_windows, check_window_times, run_window_selection, unique_window_times, window_options,
 )
 
@@ -77,7 +77,7 @@ def test_reused_stage_is_preserved_and_only_time_is_called():
     result = run_window_selection(generate, (c,), stages)
     assert calls == ["locate_window_time"]
     assert result["stages"]["rows"][0]["stage"] == "conditional"
-    assert result["status"] == "awaiting_human_review"
+    assert result["status"] == "awaiting_verification"
 
 
 @pytest.mark.parametrize("text,expected", [

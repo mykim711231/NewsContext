@@ -25,6 +25,8 @@
 
 ## 2. Interrupt·재개
 
+> 이 프로젝트는 2026-12-10에 HITL·checkpointer를 제거했다. 아래 내용은 HITL이 필요한 다른 프로젝트를 위한 참고다.
+
 ### 2.1 사용 조건
 - `interrupt()`를 쓰려면 **영속 checkpointer + 같은 `thread_id` + `Command(resume=...)`**가 필요하다.
 - 재개 시 노드는 **처음부터 다시 실행**된다. `interrupt()` 앞의 코드·외부 호출은 **멱등**이어야 한다.

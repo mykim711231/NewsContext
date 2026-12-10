@@ -4,15 +4,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from newscontext.adversarial_verification import (
+from newscontext.verification.arbiter import (
     build_record, summarize_shadow, verification_request,
 )
-from newscontext.llm import make_chat_model, settings_from
-from newscontext.ontology_pilot import prune_examples
-from newscontext.verification_gate import failed_example_ids
-from newscontext.verification_llm import RoleCallers
-from newscontext.verification_contracts import RoleDraft, RoleReport, ShadowCase, ShadowCaseResult
-from newscontext.verification_runtime import (
+from newscontext.com.llm import make_chat_model, settings_from
+from newscontext.ontology.pilot import prune_examples
+from newscontext.verification.gate import failed_example_ids
+from newscontext.verification.llm import RoleCallers
+from newscontext.verification.contracts import RoleDraft, RoleReport, ShadowCase, ShadowCaseResult
+from newscontext.verification.runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
     run_verification, verifier_error_count, write_verification_record,
 )

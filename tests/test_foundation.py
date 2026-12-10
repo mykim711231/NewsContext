@@ -3,8 +3,8 @@ import gzip
 import pytest
 from pydantic import ValidationError
 
-from newscontext.archive import read_blob, write_blob
-from newscontext.contracts import ArticleVersion, Claim, sha256, validate_evidence
+from newscontext.com.archive import read_blob, write_blob
+from newscontext.com.contracts import ArticleVersion, Claim, sha256, validate_evidence
 
 
 TEXT = "[합성 표본] 금리 인하 가능성이 보도됐다. 실제 인하 여부는 미확인."

@@ -119,7 +119,7 @@ def main():
     metadata["seconds"] = round(time.monotonic()-started, 3)
     save()
     print("결과:", output.resolve(), json.dumps(metadata, ensure_ascii=False))
-    if metadata["status"] != "awaiting_human_review":
+    if metadata["status"] != "awaiting_verification":
         raise SystemExit(1)
 
 

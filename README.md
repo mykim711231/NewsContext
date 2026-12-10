@@ -740,7 +740,7 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 
 저장 원문·웹 재검토 결과를 반영해 **질문별 후보 탐색 → 원문 문맥 확인 → 근거표 고정 → 충돌 검사 → 오류 필드만 수정 → 수정 전후 비교 → 보고서/지도 구성**을 적용합니다. 근거 ID 존재·구조 검사 통과는 의미 정확성의 보장이 아닙니다. 정책 종류·대상·조건, 사건일·게시일·버전 가용시각, 직접 발언자를 구분합니다. 상세 기준과 미해결 항목은 [실행 설계](docs/01.설계/04-agent-runtime-design[설계].md), 실험 한계는 [검증계획](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)에 모읍니다. 웹 검색은 별도 비교 실험이며 운영 Part B의 허용 도구를 확장하지 않습니다. 설계 반영이며 운영 파이프라인 구현 완료를 뜻하지 않습니다.
 
-유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/01.설계/04-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
+유형별 웹 탐색 결과에 따라 발언·정책 단계·정정 대상·발언자·버전 시점·원출처를 분리하는 [판단 검증 기준](docs/01.설계/04-agent-runtime-design[설계].md)을 보강했습니다. `src/newscontext/com/research_checks.py`와 합성 시나리오 테스트는 독립 검증 시제품이며 운영 Agent 연결·실제 뉴스 정확도 검증은 아직 수행하지 않았습니다.
 
 온톨로지 제안·추출/보강·보고서/지도는 생성→검증→오류 부분 수정→재검증으로 연결합니다. 최초 생성 포함 기본 상한 3회, 개선과 잔여 전체 예산이 확인될 때만 최대 5회를 허용합니다. 통과 시 즉시 종료하고 동일 오류 반복·개선 없음·예산 소진은 조기 종료합니다. 검증·재개 대기는 자동 반복하지 않으며 재개해도 횟수를 유지합니다. 검증 실패 결과를 자동 승인하지 않습니다. 구체적 운영 기준은 [실행 설계](docs/01.설계/04-agent-runtime-design[설계].md)의 공통 Loop 기준을 따릅니다.
 
@@ -750,18 +750,18 @@ Part B는 베이스 KG에서 부족한 정보를 고정 snapshot의 corpus manif
 `report_pipeline.py`에 버전·offset 기반 구간 ID, 항목별 후보 검색, 고정 8행 근거표, 시간/발언자/정책 범위 검사, 허용 필드 부분 수정, LangGraph 반복·조기 종료, 원문 기반 결정적 보고서 구성을 연결했습니다. 현재 항목은 관세 회고 질문용 최소 프로필이며 임의 질문·다른 사건의 일반화는 미검증입니다. `run_report.py`는 명시적 `--live`·모델별 설정·최대 3회·예약 예산·사용량/오류 기록을 담당합니다. 근거표 라벨의 의미 검증은 2026-12-09 LLM 적대 검증 shadow 게이트로 연결했고, 역할별 모델·live 실측·운영 snapshot/DB·PWA·웹 검색은 미완료입니다.
 
 ```powershell
-uv run python -m newscontext.run_report data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
+uv run python -m newscontext.report.run data/comparisons/raw-vs-web-20261207/stored/input.private.json --env-file .env --live --question "한미 상호관세의 통보·합의·명령·시행 경과와 평가·시장 반응을 회고 분석하라."
 ```
 
-결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 재개·자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 2026-12-09부터 두 CLI 모두 `--verification off|shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요하며 `off`는 기존 사람 검토 `--resume` 경로입니다. 온톨로지·보고서 모두 `--verification-attempts N`으로 검증 findings를 다음 수정에 피드백해 재검증합니다(기본 1). 보고서는 `revision-*` 폴더에 수정 호출을 따로 기록합니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)을 따릅니다.
+결과는 Git 제외 `data/report-runs/<실행 ID>/`에 입력/응답·시도별 근거표·검사·보고서·모델/사용량으로 보존합니다. 자동 승인·공통 KG 쓰기는 없습니다. 파일 해시 고정은 `--expected-hash`로 요청할 수 있습니다. 두 CLI 모두 `--verification shadow|live`를 지원합니다. 기본은 shadow이고, live는 통과한 `--shadow-gate`가 필요합니다. 2026-12-10에 사람 검토·`--resume`·체크포인트 경로는 제거했습니다. 온톨로지·보고서 모두 `--verification-attempts N`으로 검증 findings를 다음 수정에 피드백해 재검증합니다(기본 1). 보고서는 `revision-*` 폴더에 수정 호출을 따로 기록합니다. 실제 `gpt-4o-mini` 실행 2건은 계약 오류 및 의미/부분 수정 오류로 차단했으며 정상 보고서 완성이나 딥시크 실행으로 기록하지 않습니다. 검증 상세는 [03 실험 기록](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)을 따릅니다.
 
 ### 2026-12-07 온톨로지 제안 워크플로 첫 실행
 
-`src/newscontext/llm.py`는 여섯 공급자의 명시적 선택·필수값 검사·클라이언트 초기화를 담당합니다. `ontology_pilot.py`는 후보 계약·원문 검사·LangGraph Loop·검토 카드를, `run_ontology.py`는 명시적 실행·호출 예약/기록·로컬 산출물을 담당합니다. 이 단계는 고정 LLM 워크플로이며 자유 탐색 Agent·PG 영속 재개·KG 적재는 아직 없습니다.
+`src/newscontext/com/llm.py`는 여섯 공급자의 명시적 선택·필수값 검사·클라이언트 초기화를 담당합니다. `ontology/pilot.py`는 후보 계약·원문 검사·일반 제안 루프·검토 카드를, `ontology/run.py`는 명시적 실행·호출 예약/기록·로컬 산출물을 담당합니다. 이 단계는 고정 LLM 워크플로이며 자유 탐색 Agent·KG 적재는 아직 없습니다.
 
 ```powershell
 # --live는 외부 모델 호출을 허용합니다. 기본 상한은 최초 생성 포함 3회입니다.
-uv run python -m newscontext.run_ontology data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
+uv run python -m newscontext.ontology.run data/pilots/tariff-korea-20250707-20250807-7e26ad34 --env-file .env --live
 ```
 
 첫 20건 실행은 openai/gpt-4o-mini 생성 3회 후 원문 인용 불일치 9건으로 차단됐습니다. 후보와 실패 근거를 검토 카드로 보존했고 승인·KG 적재는 하지 않았습니다. [실측 기록](docs/02.기획_계획/02-corpus-feasibility[검증계획].md)을 참고합니다. 다른 공급자는 모델/키를 설정해 별도 검증해야 하며 자동 fallback은 없습니다. Ollama cloud는 native structured output을 사용하지 않고 JSON 텍스트를 받아 Pydantic으로 사후 검사하는 경로입니다. local은 loopback·클라우드 태그 차단을 적용하지만 로컬 서버가 원격 프록시를 하지 않는 운영 구성도 확인해야 합니다.

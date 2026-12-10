@@ -51,7 +51,7 @@ def run_link_probe(generate: Callable[[str, dict], dict], basis: LinkInput, stag
             return dict(relation=None, issues=["invalid_relation_output"], status="blocked")
         supported = relation.relation == "same_effective_event"
         return dict(relation=relation.relation, issues=[] if supported else ["semantic_relation_not_supported"],
-                    status="awaiting_human_review" if supported else "blocked")
+                    status="awaiting_verification" if supported else "blocked")
 
     graph = StateGraph(LinkState)
     graph.add_node("identify", identify)

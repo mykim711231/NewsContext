@@ -1,9 +1,9 @@
 import pytest
 
-from newscontext.temporal_link_contracts import LinkInput, LinkProof
-from newscontext.temporal_link_orchestration import run_link_probe
-from newscontext.temporal_link_search import has_policy, sentence_spans
-from newscontext.temporal_link_validation import propose_previous_link, validate_link
+from newscontext.temporal.link_contracts import LinkInput, LinkProof
+from newscontext.temporal.link_orchestration import run_link_probe
+from newscontext.temporal.link_search import has_policy, sentence_spans
+from newscontext.temporal.link_validation import propose_previous_link, validate_link
 
 
 POLICY = "3단계 스트레스 DSR"
@@ -65,7 +65,7 @@ def test_whitespace_and_decimal_sentence_boundaries():
     assert len(sentences) == 2 and "3.25%" in sentences[0].text
 
 
-@pytest.mark.parametrize("relation,expected", [("same_effective_event", "awaiting_human_review"),
+@pytest.mark.parametrize("relation,expected", [("same_effective_event", "awaiting_verification"),
                                                ("different_event", "blocked"), ("uncertain", "blocked")])
 def test_relation_is_separate_and_never_auto_approved(relation, expected):
     """입력: 같은 이름의 사건 관계 판단. 출력: 없음. 이름만으로 날짜를 확정하지 않는지 검증한다."""

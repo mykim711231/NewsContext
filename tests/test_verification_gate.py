@@ -4,14 +4,14 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
-from newscontext.verification_contracts import (
+from newscontext.verification.contracts import (
     ShadowCaseResult, ShadowMeasurement,
 )
-from newscontext.verification_gate import (
+from newscontext.verification.gate import (
     RUBRIC_VERSION, blind_ontology_target, blind_report_target, build_report_evidence,
     load_shadow_gate, run_gate,
 )
-from newscontext.verification_llm import RoleCallers
+from newscontext.verification.llm import RoleCallers
 
 PASS_ONTOLOGY = {
     "scope_auditor": ({"scope": "PASS"}, ()),

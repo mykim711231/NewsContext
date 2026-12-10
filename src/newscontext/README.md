@@ -22,7 +22,6 @@
 | `report/` | Part B: 근거 검색(`search`)·검증(`validation`)·반복(`orchestration`)·렌더(`render`)·실행(`run`) |
 | `verification/` | 적대 검증: 판정 집계(`arbiter`), 역할 호출(`llm`), 게이트(`gate`), 기록(`runtime`), 섀도 측정(`run_shadow`) |
 | `temporal/` | 시간 실험(정책 발표·시행 시점 등) |
-| `run_*.py` (루트) | **구 경로 호환 shim**. 실제 실행은 `ontology/run.py` 등으로 연결됩니다. |
 
 ## 3. 읽는 순서 (비개발자 추천)
 
@@ -61,11 +60,11 @@ uv run pytest -q --basetemp=.pytest_tmp
 uv run ruff check .
 ```
 
-- 온톨로지: `uv run python -m newscontext.run_ontology <파일럿 폴더> --env-file .env --live`
-- 보고서: `uv run python -m newscontext.run_report <sources.json> --question "..." --env-file .env --live`
-- 섀도 측정: `uv run python -m newscontext.run_shadow_measurement <manifest.json> --env-file .env --live`
+- 온톨로지: `uv run python -m newscontext.ontology.run <파일럿 폴더> --env-file .env --live`
+- 보고서: `uv run python -m newscontext.report.run <sources.json> --question "..." --env-file .env --live`
+- 섀도 측정: `uv run python -m newscontext.verification.run_shadow <manifest.json> --env-file .env --live`
 
-`run_*.py`는 shim이라 기존 명령이 그대로 동작합니다. 실제 구현은 `ontology/run.py`·`report/run.py`·`verification/run_shadow.py`에 있습니다.
+실행 구현은 `ontology/run.py`·`report/run.py`·`verification/run_shadow.py`에 있습니다.
 
 ## 7. 안전·범위 경계
 

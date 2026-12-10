@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage
 from newscontext.com.evidence import article_excerpts, load_inputs
 from newscontext.com.llm import PROVIDERS, settings_from, make_chat_model
 from newscontext.ontology.pilot import render_cards, run_loop
-from newscontext.run_ontology import BudgetExceeded, PilotCaller
+from newscontext.ontology.run import BudgetExceeded, PilotCaller
 from newscontext.com.contracts import sha256
 
 
@@ -65,7 +65,7 @@ def test_local_ollama_rejects_remote_host_and_cloud_model():
 def test_valid_first_pass_waits_for_human_and_cards_have_evidence():
     result = run_loop(lambda p, e: proposal(), ARTICLES)
     assert result["attempt"] == 1
-    assert result["status"] == "awaiting_human_review"
+    assert result["status"] == "awaiting_verification"
     cards = render_cards(result, ARTICLES)
     assert "https://example.org/demo" in cards
     assert "의미 정확성은 미판정" in cards
@@ -78,7 +78,7 @@ def test_bad_quote_then_repair():
     candidates = iter([bad, proposal()])
     result = run_loop(lambda p, e: next(candidates), ARTICLES)
     assert result["attempt"] == 2
-    assert result["status"] == "awaiting_human_review"
+    assert result["status"] == "awaiting_verification"
 
 
 def test_repeated_error_stops_without_approval():
@@ -98,7 +98,7 @@ def test_explicit_continuation_preserves_attempts():
     continued = run_loop(lambda p, e: proposal(), ARTICLES, initial_state=stopped)
     assert continued["attempt"] == 3
     assert len(continued["history"]) == 3
-    assert continued["status"] == "awaiting_human_review"
+    assert continued["status"] == "awaiting_verification"
     with pytest.raises(ValueError, match="exhausted"):
         run_loop(lambda p, e: proposal(), ARTICLES, initial_state=continued)
 
@@ -112,7 +112,7 @@ def test_five_attempts_only_with_measured_progress():
         return p
     candidates = iter([candidate(n) for n in [4, 3, 2, 1, 0]])
     result = run_loop(lambda p, e: next(candidates), ARTICLES, 5)
-    assert result["attempt"] == 5 and result["status"] == "awaiting_human_review"
+    assert result["attempt"] == 5 and result["status"] == "awaiting_verification"
     candidates = iter([candidate(n) for n in [4, 3, 2]])
     result = run_loop(lambda p, e: next(candidates), ARTICLES)
     assert result["attempt"] == 3 and result["status"] == "stopped_attempt_limit"
