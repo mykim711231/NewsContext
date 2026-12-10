@@ -14,9 +14,8 @@ from langsmith import tracing_context
 from newscontext.checkpointing import checkpoint_exists, open_checkpointer
 from newscontext.com.contracts import sha256
 from newscontext.com.llm import invoke_model, make_chat_model, settings_from, supports_structured_output
-from newscontext.ontology.pilot import (
-    OntologyProposal, article_excerpts, load_inputs, prune_examples, render_cards, run_loop,
-)
+from newscontext.com.evidence import article_excerpts, load_inputs
+from newscontext.ontology.pilot import OntologyProposal, prune_examples, render_cards, run_loop
 from newscontext.com.prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
 from newscontext.review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
 from newscontext.verification.gate import failed_example_ids, live_status, verification_feedback, verify_result

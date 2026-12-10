@@ -9,7 +9,7 @@ from uuid import uuid4
 from dotenv import dotenv_values
 
 from newscontext.com.llm import settings_from
-from newscontext.ontology.pilot import load_inputs
+from newscontext.com.evidence import load_inputs
 from newscontext.verification.contracts import ShadowCase
 from newscontext.verification.gate import verify_result
 from newscontext.verification.runtime import run_shadow_measurement

@@ -9,7 +9,8 @@ from newscontext.checkpointing import (
     checkpoint_dsn, checkpoint_schema, open_checkpointer,
 )
 from newscontext.review_runtime import build_decision, verify_resume, write_review_result
-from newscontext.ontology_pilot import article_excerpts, run_loop
+from newscontext.com.evidence import article_excerpts
+from newscontext.ontology.pilot import run_loop
 from newscontext.report_contracts import Row, SLOTS, Source, Table
 from newscontext.report_orchestration import run_report
 from newscontext.report_search import retrieve_candidates, segment_sources

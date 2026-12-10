@@ -4,10 +4,11 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
-from newscontext.llm import PROVIDERS, settings_from, make_chat_model
-from newscontext.ontology_pilot import run_loop, render_cards, load_inputs, article_excerpts
+from newscontext.com.evidence import article_excerpts, load_inputs
+from newscontext.com.llm import PROVIDERS, settings_from, make_chat_model
+from newscontext.ontology.pilot import render_cards, run_loop
 from newscontext.run_ontology import BudgetExceeded, PilotCaller
-from newscontext.contracts import sha256
+from newscontext.com.contracts import sha256
 
 
 ARTICLES = {"009/demo": {"content": "[합성] 다음달 시행할 예정이다.", "title": "합성 기사",

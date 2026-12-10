@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from newscontext.com.llm import PROVIDERS, make_chat_model, settings_from, supports_structured_output
-from newscontext.ontology.pilot import article_excerpts
+from newscontext.com.evidence import article_excerpts
 from newscontext.verification.contracts import (
     ROLE_CHECKS, ShadowMeasurement, TargetKind, VerificationMode, VerificationRecord,
 )
@@ -23,7 +23,7 @@ from newscontext.verification.runtime import (
 
 RUBRIC_VERSION = "adr-015-v1"
 
-# ontology_pilot.article_excerpts가 만드는 12자리 excerpt ID. 검증 실패 근거에서 추출한다.
+# com.evidence.article_excerpts가 만드는 12자리 excerpt ID. 검증 실패 근거에서 추출한다.
 _EXCERPT_ID = re.compile(r"\b[a-f0-9]{12}\b")
 
 
