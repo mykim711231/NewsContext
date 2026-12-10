@@ -92,7 +92,7 @@ def test_future_cannot_support_observed():
 @pytest.mark.parametrize("updates,code", [
     ({"actor_quote": "없는 사람"}, "actor_not_in_context"),
     ({"time_quote": "2025년 8월 1일"}, "time_not_in_context"),
-    ({"policy_scope": "automobile"}, "policy_scope_mismatch"),
+    ({"policy_scope": "other"}, "policy_scope_mismatch"),
     ({"evidence_id": "made-up"}, "unknown_or_outside_candidates"),
 ])
 def test_unsupported_fields(updates, code):
@@ -159,6 +159,22 @@ def test_policy_scope_and_generic_actor_are_downgraded():
     assert "상호관세" not in rows["notice"].reason and "정책 범위 근거 미확인" in rows["notice"].reason
     assert rows["assessment_a"].status == "partial" and rows["assessment_a"].actor_quote == ""
     assert rows["market"].status == "supported" and rows["market"].policy_scope == "unspecified"
+    assert validate_table(normalized, segments, candidates) == []
+
+
+def test_automobile_scope_kept_when_evidence_has_dot_term():
+    """입력: '자동차·부품 관세' 근거. 출력: 없음. automobile 지원이 유지되는지 검증한다."""
+    src = Source(source_id="s", url="https://example.org/s",
+                 content="한미 협상으로 자동차·부품 관세가 25%에서 15%로 인하됐다.\n")
+    segments = segment_sources((src,))
+    eid = next(iter(segments))
+    table = changed(empty_table(), "agreement", status="supported", evidence_id=eid,
+                    policy_scope="automobile", reason="자동차 부품 관세 인하")
+    candidates = {key: [] for key in SLOTS}
+    candidates["agreement"] = [eid]
+    normalized = normalize_policy_scope(table, segments)
+    row = next(r for r in normalized.rows if r.row_id == "agreement")
+    assert row.status == "supported" and row.policy_scope == "automobile"
     assert validate_table(normalized, segments, candidates) == []
 
 
@@ -240,7 +256,7 @@ def test_patch_preserves_other_rows_and_fields():
 
 def test_graph_repairs_only_bad_row_and_does_not_approve():
     """입력: 합성 생성 함수. 출력: 없음. 오류 행 수정 후 검토 대기로 종료하는지 검증한다."""
-    initial = changed(covered_table(), "observed", policy_scope="automobile")
+    initial = changed(covered_table(), "observed", policy_scope="other")
     calls = []
     def generate(request):
         """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
@@ -261,7 +277,7 @@ def test_no_change_and_regression_stop_early():
     segments, candidates = evidence()
     observed = next(k for k in candidates["observed"] if "시행" in segments[k].text)
     table = changed(empty_table(), "observed", status="supported", evidence_id=observed,
-                    time_quote="7일", policy_scope="automobile")
+                    time_quote="7일", policy_scope="other")
     result = run_report(lambda r: table.model_dump() if r["mode"] == "extract" else {"changes": []}, SOURCES)
     assert result["state"]["attempt"] == 2 and result["state"]["status"] == "blocked"
     def malicious(request):
@@ -375,9 +391,9 @@ def test_third_attempt_budget_is_enforced_even_while_improving():
     table = changed(table, "assessment_b", status="partial",
                     evidence_id=candidates["assessment_b"][0], actor_quote="장관")
     table = changed(table, "scheduled", status="partial",
-                    evidence_id=candidates["scheduled"][0], policy_scope="automobile")
+                    evidence_id=candidates["scheduled"][0], policy_scope="other")
     table = changed(table, "observed", status="partial",
-                    evidence_id=candidates["observed"][0], policy_scope="automobile")
+                    evidence_id=candidates["observed"][0], policy_scope="other")
     requests = []
     def generate(request):
         """테스트 응답을 만든다. 입력: request 생성/수정 요청. 출력: 합성 근거표 또는 부분 수정 사전."""
@@ -392,7 +408,7 @@ def test_third_attempt_budget_is_enforced_even_while_improving():
     result = run_report(generate, SOURCES, max_attempts=3)
     assert len(requests) == 3
     assert result["state"]["status"] in {"blocked", "needs_review"}
-    assert [len(h["issues"]) for h in result["state"]["history"]] == [2, 1, 0]
+    assert [len(h["issues"]) for h in result["state"]["history"]] == [3, 2, 1]
 
 
 def test_same_actor_and_insufficient_claim_are_flagged():

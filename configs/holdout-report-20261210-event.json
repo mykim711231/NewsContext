@@ -1,0 +1,3639 @@
+{
+  "version": "holdout-20261210-report-event",
+  "status": "selection",
+  "selection": {
+    "source": "postgres:newscontext.articles",
+    "access": "read-only",
+    "window": {
+      "from": "20250701",
+      "to": "20250807"
+    },
+    "oids": [
+      "009",
+      "011",
+      "015"
+    ],
+    "keywords": [
+      "관세",
+      "상호관세",
+      "무역",
+      "통상",
+      "한미",
+      "수출",
+      "수입",
+      "협상"
+    ],
+    "seed": 20261210,
+    "selected": 600,
+    "pool": 4713,
+    "excluded_keys": 449,
+    "bundle_sha256": "bcbfa5894515cbfc2a48bf813642dee30f08b88d2dcba847781361e06f778e08",
+    "grouping": {
+      "group_size": 30,
+      "groups": 20
+    }
+  },
+  "selected": [
+    {
+      "oid": "009",
+      "article_id": "0005535044",
+      "base_date": "20250802",
+      "content_sha256": "9d330ac0f535d1c7214a6908f5d58f289ab0b18e9c87420f8adc840c45614c43"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514059",
+      "base_date": "20250728",
+      "content_sha256": "70ae1d510790213298dfaba66ed14f176a626e1a24fdd6483c645526e13fd752"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164676",
+      "base_date": "20250730",
+      "content_sha256": "3ccbee3403947ee820cc28056a6b85f39a0ab219ca0328c40dfa69cbe77e1e67"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526409",
+      "base_date": "20250717",
+      "content_sha256": "219320e8cac0b4b3b55dec61cd2a974f37bbb549cd7e0068a63272a68e07b405"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509895",
+      "base_date": "20250716",
+      "content_sha256": "8c7ca79f9b4317af9ce566d1a1a2fd808b19a95963ae7c6db38a34c020eba57c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158418",
+      "base_date": "20250716",
+      "content_sha256": "b9577a5b21d928cfab99effb0c52dd3122210fb7cce596ff3dd05753bdd0fc63"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532940",
+      "base_date": "20250729",
+      "content_sha256": "6dfa5ef8ab8562b59044daa785222074fa61f8a31dda63ccf5f1ad021cacb3bb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512860",
+      "base_date": "20250724",
+      "content_sha256": "0b5205f172092d66a957fec7ee6c4d3e9f80d7fe8ffbe1f9949c4fbbf4c94607"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163161",
+      "base_date": "20250727",
+      "content_sha256": "0fea8e2e707241749234a0393d33fdb197232e460690c892762763906a80f28a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532115",
+      "base_date": "20250728",
+      "content_sha256": "c278bc7e8f6f9db5480630360172b84a1a5cafa1887f06568accd064c94d790e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513105",
+      "base_date": "20250724",
+      "content_sha256": "830ad9330a2e02a108215fa668a81ea3008b820f7af94c97f02cbd1b0b5e46ee"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162516",
+      "base_date": "20250725",
+      "content_sha256": "880534a55325083ed4c3fe9cb88df41a01a130339ec61cf7ee82f6c880f389ed"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525411",
+      "base_date": "20250715",
+      "content_sha256": "1fa41274f42d14d31c1757897387ac69844ac54a4bd4c14b0cf740baeb4c7aba"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508767",
+      "base_date": "20250714",
+      "content_sha256": "1b6d7c555cd4e026c7faa5ac72eae195240e6544dee966b97f0058b3977f1f79"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157348",
+      "base_date": "20250714",
+      "content_sha256": "5311826a1f244d28930b0d03d5e28f893c2c4eb706e26269adaa5c695ef8f929"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522216",
+      "base_date": "20250709",
+      "content_sha256": "9a493441980edd0dd64c6d5d3f37ff11fe76e2a61f0c378101c36657bf2c1bcc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516552",
+      "base_date": "20250802",
+      "content_sha256": "7ccbae2cd04d6f3f85aa33d382e75eb04b7042f7e972bee316e9d7510af70ed8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166792",
+      "base_date": "20250805",
+      "content_sha256": "63a9c41e8c990ab9f800e5fe738865da6c1e1ec2c382884c30ef2a9b5df618c0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530208",
+      "base_date": "20250724",
+      "content_sha256": "65c2be98dbecb1993b4f610445d5650f2c13747077d6982e4cbcd16ceaac19c3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506365",
+      "base_date": "20250708",
+      "content_sha256": "d7a42cfd9ebc8c8f8040b8dd8d9919af45458b10ffa7fa0291ebd73397f247fe"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154704",
+      "base_date": "20250708",
+      "content_sha256": "873a8277735150e4726feaf31bcae97cc07e90641319a490785d8329573227d6"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527412",
+      "base_date": "20250718",
+      "content_sha256": "7deeb485f2ba7ba381a441253be17e1f713cec2798cb47b106a1a07fe77fe368"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512182",
+      "base_date": "20250722",
+      "content_sha256": "ce06dd9f8778a1581946f8dd836c9b6d425985a92d2c140e6e44b7d7f8309ee5"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161428",
+      "base_date": "20250723",
+      "content_sha256": "02739c5c1aa03e5da2cad2e9be365aa8d954b14f4d1e641607a22d683e3747a5"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525559",
+      "base_date": "20250716",
+      "content_sha256": "594c0cf2f470ce9c0410d015b26ea80edf7c43743375d16ab303d671c187c6b3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509701",
+      "base_date": "20250716",
+      "content_sha256": "591f92e4f0e813900a55e32ea4eb5b1d56cae9b785365664a8e9649d2b02fdab"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159323",
+      "base_date": "20250717",
+      "content_sha256": "40baccd89170dd1ec8e97a66d135bef56b25777577a0654d1c421f81ba726c3e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520630",
+      "base_date": "20250707",
+      "content_sha256": "af82d030236fadb660bdf7dd8f7fd90dcdc384d2aec9277e7aef2d7d7b7206de"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509117",
+      "base_date": "20250715",
+      "content_sha256": "4c51d11d679f8ccfc70df5fbb885b52570f2e8bb87cc37c63dd19d83004b2c38"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158823",
+      "base_date": "20250716",
+      "content_sha256": "9b9dee6208c9eb8b9e86e367fb7a5a913be03d3264a8712f8c9898f5f5e5dbe4"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529361",
+      "base_date": "20250722",
+      "content_sha256": "96ef01a19132bab10735d9c9fbdcfd44513a74a369744f49b6ed331630a33e9d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506214",
+      "base_date": "20250707",
+      "content_sha256": "592d581ebef9616e9341993e8419f8b59d760204e04db6960d59667928b74d21"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154603",
+      "base_date": "20250707",
+      "content_sha256": "9741fbbe7cf5a5fbb7d06ffdfed40ff1c30548af98cc8add340ddce9ea7995e7"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534897",
+      "base_date": "20250801",
+      "content_sha256": "f528e32e1ae6d721293a88ba5585078f354d7fe459359b3612384d6f7c83f12f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510704",
+      "base_date": "20250718",
+      "content_sha256": "b31921f4cb38edc6327153ea39f28e45904b0889bce93eaa4a2d5df57f8332d2"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160552",
+      "base_date": "20250721",
+      "content_sha256": "848b1509a27d7370fb31442f3765d59ab26b294baa4e249d35796cef668368ae"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521449",
+      "base_date": "20250708",
+      "content_sha256": "9e27bb2488a05a698c35ec7877dc70ccbf236bd3b243f43dbf5f2a3112468e95"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514259",
+      "base_date": "20250728",
+      "content_sha256": "bafe17b91257d75e0d00b629b74b92f5a79a36a62a0833af726c2080c7ccc49c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164840",
+      "base_date": "20250730",
+      "content_sha256": "fcaa1d7bd62c6660514ffcf13907df1d51aa408846610da87c3f2890b9636844"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537965",
+      "base_date": "20250807",
+      "content_sha256": "423ddab2e3363f8c7520de47778a2663b54a7f1cdda9c91f579695ad2c552b32"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517101",
+      "base_date": "20250804",
+      "content_sha256": "96d375367960f410683a28f05f6840840ecb4a613aaf46656bdf4b3907da94ec"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005168160",
+      "base_date": "20250807",
+      "content_sha256": "cf802dd973bd2ce8db0e90fc5b85df367eaedb988ae7b42a99bc63a6d1bfa6ed"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522954",
+      "base_date": "20250710",
+      "content_sha256": "f2185d0c7556d98d2dd98a70a22695d40ae9ac0bc69ddd8ce453f0878fa83e77"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506710",
+      "base_date": "20250708",
+      "content_sha256": "67c37c946e73e3511a0bdb43f0a4d92eabac66fe75e03c6179c2e3e60434b60f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155125",
+      "base_date": "20250708",
+      "content_sha256": "c99340142145c013fc88af4aeaed3391317353613ccf88926b1ffeadbc4eabec"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531822",
+      "base_date": "20250727",
+      "content_sha256": "b2b30a758126e082b29e961a5ff844d7d83782347c112aefe39c45b75fe9e896"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515805",
+      "base_date": "20250731",
+      "content_sha256": "623ef8c5c7d29152d0ff5b64b280a244833a75214269b14fdc9dabdde62ecc96"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166154",
+      "base_date": "20250803",
+      "content_sha256": "0838048796e99dfbf560acd3dd28a882043ac053e924a21e48d18cf37b452f81"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534752",
+      "base_date": "20250801",
+      "content_sha256": "8e825d7ba4245b82047778370623184306645859822f99f1b02a29f4b975c7c5"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516345",
+      "base_date": "20250801",
+      "content_sha256": "04bb95af872c9f6d369a080c334a2e85638ec8255715c1fc664534c64106526f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166312",
+      "base_date": "20250804",
+      "content_sha256": "18c5bd2fb52349d493f6eb46fc73eca57181be30e60be41e894f9a4425192d0f"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536001",
+      "base_date": "20250804",
+      "content_sha256": "f3953d716775d10917a7868d503ed15747a1154c6f509327a5e71237acf9574a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517079",
+      "base_date": "20250804",
+      "content_sha256": "153511434dad0eba64c2945970a7a714367627dcb307bddfacadcf6608d84f49"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005168141",
+      "base_date": "20250807",
+      "content_sha256": "1705c6674d1513dea1fb79720472273b5ff5f3ae566f710b78e470cecae23824"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518708",
+      "base_date": "20250703",
+      "content_sha256": "1f411a73b21eef9c2cae4256fbe26a0c2921a076aa020a4e9eb9d7f384ebba25"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516808",
+      "base_date": "20250803",
+      "content_sha256": "99dfac49bf7ad7839f06d166beae3a329eb236fd2626e81a9794ecae64b8e4a8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167627",
+      "base_date": "20250806",
+      "content_sha256": "d0d93dbe820f364b24bb6c0abbb596bc64d9856b621e281c905b323057f84f68"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533357",
+      "base_date": "20250730",
+      "content_sha256": "eb4ae624a12f625481b1241c7a755a85c8edc9efde2a6479298ec5f445c56788"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507049",
+      "base_date": "20250709",
+      "content_sha256": "9152c45e160a1843bb9d4b20614754793bf0e61863fb380f894a2d7f69b8cec1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155454",
+      "base_date": "20250709",
+      "content_sha256": "9e685c4eed451d151887d1fa45b73abaa456363d948a2398f4524f3b5371962a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005535479",
+      "base_date": "20250803",
+      "content_sha256": "d65f1dbd28c07551a8236937251424c1410174a97ef7d9538e62f26c78ce59d4"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512464",
+      "base_date": "20250723",
+      "content_sha256": "b38b601f419fb0bec85cfec6c29d1f81896cc55cf1216be8d68559ef582da859"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162855",
+      "base_date": "20250725",
+      "content_sha256": "ae046ee2e6e37d8a73eb3307b465cd539989683a2d4755d64aad70a6e6375504"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519915",
+      "base_date": "20250704",
+      "content_sha256": "5876bc4f8b50d0222a0d96cedfb6e91584e392b1578267e0a2cb443485d6e243"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514138",
+      "base_date": "20250728",
+      "content_sha256": "bbfc6c360079f169a0f9dfc37db01faa69779df3eef977cee9684b3c80bfe18d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164784",
+      "base_date": "20250730",
+      "content_sha256": "b2e434de7638eebfc9aab63fbf97ab7becddf8cb7b8f7cb361697e2748bbc8e8"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525455",
+      "base_date": "20250715",
+      "content_sha256": "e55335fa0b9adfd02284fb21971dcc35b52403a68b5ada871630d99a4e5c3062"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517725",
+      "base_date": "20250806",
+      "content_sha256": "0528e3a2c696281490e0d29708a6d5161b49be6c6c049cb7b434494fe21b92f6"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165366",
+      "base_date": "20250731",
+      "content_sha256": "0515a6fb0a723a31006a9e8acf805f61910e41d5afea653690e6ec2f3a54c39e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532280",
+      "base_date": "20250728",
+      "content_sha256": "922bb5ee7269f1f0aef565606df6e250f50cd5f7b717c60fc3c8572d2c2a4299"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514601",
+      "base_date": "20250729",
+      "content_sha256": "0afe14e9a7c27c8a48764a4fa3badd8dc7d65e82be6f3f63e8a926a204e66d86"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153114",
+      "base_date": "20250703",
+      "content_sha256": "7a816967ed5016ecb2cb80e31408459c75d63b5370d349811186ad986546d9e7"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520698",
+      "base_date": "20250707",
+      "content_sha256": "af286645951abdfa6ddaca26fa8f3f9b6c3b5ea64c65992214aae9f19d7e9bbc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504578",
+      "base_date": "20250703",
+      "content_sha256": "ab2cb4acad37a459bb72fd26c13b54361bc97ac799168b7062998dc8a49e1657"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163428",
+      "base_date": "20250728",
+      "content_sha256": "881e58559866153f3f11002b219bad6c7feccae9b000120313322e3a153582a3"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527965",
+      "base_date": "20250720",
+      "content_sha256": "212e63eddffecc0906999c8669dfe9b986d968b36e9dcd3b51eb772936d41aad"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513474",
+      "base_date": "20250725",
+      "content_sha256": "6676d8855260c36314ebce1ca5959cdd18cdc974d4e93175ae6e17bd24a84aeb"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164657",
+      "base_date": "20250730",
+      "content_sha256": "9be6b11263d6d9e66366c8e9d830612e714442b7a46f7ae29909fb3ee4588d57"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529848",
+      "base_date": "20250723",
+      "content_sha256": "334f83048e404b0a3f93e972fe0c8f9edabe9b92a1a0fa7e5816892de894d342"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514990",
+      "base_date": "20250729",
+      "content_sha256": "c6e071fdcce268999fce85c827bbffa4d7b1562a9adaf6dd6ac20534d6167f16"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166529",
+      "base_date": "20250804",
+      "content_sha256": "87b0bb3f7cfc30bb1c0d4ab7fcc7d83c8c2e2a37dda1f7719e61e04aab9a30bd"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533201",
+      "base_date": "20250729",
+      "content_sha256": "b339383e543e6476f48b58f63433e1c3d857e64a85fe5c5b7f53561a04b97219"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515487",
+      "base_date": "20250731",
+      "content_sha256": "4527713a5e70cfc744b1b83f46904844dddc2f7b77997ebba858bae7df48bfe3"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152956",
+      "base_date": "20250703",
+      "content_sha256": "535480d5717dea9455db3b9a94234f2216270d823d8fd111aafa17699fae9c37"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005517873",
+      "base_date": "20250701",
+      "content_sha256": "d01d73edfdaab713b814dfe41dd3b6f08d7ea465184686677d9471c409496998"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504478",
+      "base_date": "20250703",
+      "content_sha256": "00ff12048a234c520ba8f69bf3f1e7a07d6802ca3d043451e9ed6416591daaf8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157409",
+      "base_date": "20250714",
+      "content_sha256": "b0118a006a893e060459bee2fa17829ff7650f2ca860902a4e547bb7fa717d42"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529642",
+      "base_date": "20250723",
+      "content_sha256": "00d56ce3e6322f083c48d335bca26e9dfa0ea390dac635824776a940860252cb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508906",
+      "base_date": "20250714",
+      "content_sha256": "0abdc1071e6e90cf5fc4c09afcb8e605be60edc54d300039591476463fa48e3e"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162580",
+      "base_date": "20250725",
+      "content_sha256": "2127afe3a765fc7eb56b318dd698aed1748f5ab8a4388abcd7407b3e9b62c967"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005535230",
+      "base_date": "20250803",
+      "content_sha256": "965b97bfb288fc2a7a8699870ba492ab57a8212193ba7be6adb5b1a0fc8c2fe0"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513164",
+      "base_date": "20250724",
+      "content_sha256": "9ef7c7a9c2a0d9434dd9dcea966df564ac0b2d5326dbf39cef34f4a624b2a118"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154686",
+      "base_date": "20250707",
+      "content_sha256": "a19b69c81498aff1ab680ed3a7603326c7972d3600842e84a1c8717cca61962c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529767",
+      "base_date": "20250723",
+      "content_sha256": "55fb01e4679de761bd9e50817113dc8795ce2ad68b7ae5cf60ff5a11ba900823"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505578",
+      "base_date": "20250706",
+      "content_sha256": "3e535940844d0f263ee3ead2f6e1ca6af1fcbdfe60d3a8b6af1000b01be5e3f8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159959",
+      "base_date": "20250719",
+      "content_sha256": "e6d153f04453c9e72d16145ab7d6f0d3af1a3319ee57b47453b3e9ff8ee2f61a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527722",
+      "base_date": "20250719",
+      "content_sha256": "fb1eeadcb4f0f7c73aaa02bbe6ea83646d1522aed9948d0443adfa571cd77c64"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510266",
+      "base_date": "20250717",
+      "content_sha256": "567dc4b280e455725e93e82b91c82b70f8ef87af3deef7d98e0f25ed6092c5d7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161156",
+      "base_date": "20250722",
+      "content_sha256": "056dac3aa36e8b71ec6c805f433aa27fff8c74f7c0b9fc221401f0c7802dc756"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531272",
+      "base_date": "20250725",
+      "content_sha256": "808a96926f5d6521f2c4625ad08f11364b8f3a79ae4be739f30a5c077f3ce10a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511197",
+      "base_date": "20250720",
+      "content_sha256": "0dbdeef3fdbc7c44ccd58cafbe8d8d7d3974ddd5a44dacb0693e5b29ddd18a95"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163301",
+      "base_date": "20250727",
+      "content_sha256": "a7a1dbb52e2bcd31621a50f5ba624a974d70f68946b94701e6bac2de8c5fd174"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525815",
+      "base_date": "20250716",
+      "content_sha256": "49fcc953622c00fa16503a871088a2bb0f91576db2513c219e4c3fe345f44495"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512981",
+      "base_date": "20250724",
+      "content_sha256": "1ef1a3d10e37cc86dbc04ef024dae19cea769c0d5d6b5bb3dbae318f7a0f22be"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152223",
+      "base_date": "20250701",
+      "content_sha256": "167c740033c7c8198d7f42dd9ff32d966852fb7637d315626d74f89c401ebc9e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530308",
+      "base_date": "20250724",
+      "content_sha256": "d465c5a84f81268b678bf04b49dc5311dc84cf4fa86a23f9eb2d70ef0c1a39b3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503757",
+      "base_date": "20250701",
+      "content_sha256": "401f839ad1c6ea8649b72e4891aa51e0ef28f7bf2a29ac810bbe5719f93f50aa"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160976",
+      "base_date": "20250722",
+      "content_sha256": "0ccd34ceaf85fe1ab8b69dff645e0a07accb88006dda7a2c90116340ec04ac5f"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527683",
+      "base_date": "20250719",
+      "content_sha256": "35cf0c8650b5f8564f3ba8a06447521043652a13b1170dd52d7479d5b8673ee7"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511129",
+      "base_date": "20250720",
+      "content_sha256": "813ed3da1c5540f5e070cb7efc296c3336afbecd23f14e5a0447dd65adaccd95"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164383",
+      "base_date": "20250730",
+      "content_sha256": "e7e312b8874df60590095c327713776201fe8baee4650f53ef5cfbd35a548fed"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536003",
+      "base_date": "20250804",
+      "content_sha256": "1123963de64bc4ada6972d121f26014dd2f3b93f0a9052cd06fc35ffbc76fbef"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514832",
+      "base_date": "20250729",
+      "content_sha256": "91049c68c91e548f22b72d96c033cebf71a0fe2d670d94adeda483749063906f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161074",
+      "base_date": "20250722",
+      "content_sha256": "e9e84363ea89103583246693912e7a34901e39e504e96d4db43afee369d5aa03"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530711",
+      "base_date": "20250724",
+      "content_sha256": "d1c6aa790f0f3f0cbf2ad6a176a371df4122c4033b7984d728ae403899d8df58"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511171",
+      "base_date": "20250720",
+      "content_sha256": "70e671cece56bd4295e7601b0c0a4e99a7652530f9a0b38ee25b683634a04021"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158963",
+      "base_date": "20250717",
+      "content_sha256": "f9cc6946437d7c7c697b6e0ea0c8d8540b2a3569c83a35ddc97b0520a9665baf"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518329",
+      "base_date": "20250702",
+      "content_sha256": "1d63ef08ae2b128638ff92abca75307b8bde7174d4b2d6267002a1f0467a4c2c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509539",
+      "base_date": "20250716",
+      "content_sha256": "c91ea99921e46b27b34e52b4f1a172a5b97ed6d2b55c572c86fbfefed1394fd5"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162216",
+      "base_date": "20250724",
+      "content_sha256": "990a15f7677fde0b864a558fdf16deac859a1ea07b74c92918d192833e17036d"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528384",
+      "base_date": "20250721",
+      "content_sha256": "fc7597cced27b03158e19e0c0548b3759b9bc18eb433f7bfc9ba38a3d419704c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511905",
+      "base_date": "20250722",
+      "content_sha256": "24bc0db254f4cba4b2807e977f1674822211e496e846d35d57aa5e625db472d4"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157844",
+      "base_date": "20250715",
+      "content_sha256": "b6191834a7d682ea0e5f6cb804f97615da2a7456901ed5af7c80076441de548e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530050",
+      "base_date": "20250723",
+      "content_sha256": "99febbea7e7354aba2053ff8eff44adc59716ac272322b7106aac3eebd21d4d9"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509280",
+      "base_date": "20250715",
+      "content_sha256": "6fcd88c9cc9332ff25cd48734e0977efb2052cf22ce632754d3bad1f87f31898"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161446",
+      "base_date": "20250723",
+      "content_sha256": "2e554e425110660e03b64fe747d92fef0becc56090b46043b15772ce6974b487"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536562",
+      "base_date": "20250805",
+      "content_sha256": "39bbe4d27fc85af6612397d884c0355e599b84bc6e4afa69ac77d5d951ae12c7"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512218",
+      "base_date": "20250722",
+      "content_sha256": "2c361a25488f05a5ee6ff57d7c1289223d34343f8af295bd5fff5b091b6c5e10"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158967",
+      "base_date": "20250717",
+      "content_sha256": "750123af33a73810055c38e3ad53d0030b51e94fe605821bd740651918a228aa"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524739",
+      "base_date": "20250714",
+      "content_sha256": "e0123f7f9e0db1930507124a44a2cfb44c480090e1dcf84fe4d50150ac3a62da"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510533",
+      "base_date": "20250717",
+      "content_sha256": "2bcf39719c438c2615ef1dad7b7731fe82e58bd3960cfff41192d1f4ec260c4e"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165302",
+      "base_date": "20250731",
+      "content_sha256": "8daf9926c29d2612e3bf553c35adb2d37a18c14c8e70c75b3abb52e40d68f342"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523797",
+      "base_date": "20250712",
+      "content_sha256": "4dd76a78a574c676ee57c37d6a728dcef2b14afd66b6ec14131f5bb1485c43af"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514609",
+      "base_date": "20250729",
+      "content_sha256": "c4565434b64c32fc625facc67e8b361d10b2423fa6a2e05475cf6483423c881f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161751",
+      "base_date": "20250723",
+      "content_sha256": "faa84f29076d441de1d34d2ebd6a350ad8860a263c9a1860c55cebd4c10307fe"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521690",
+      "base_date": "20250708",
+      "content_sha256": "7c7bbd0df87f265ba77b4c95f58e057ab16729457701b60efffa8bbbdd80877c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511464",
+      "base_date": "20250721",
+      "content_sha256": "771f3568c052e2825048750d74374beca085e26e5d27aaa4e38e7a0a53f40f55"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152628",
+      "base_date": "20250702",
+      "content_sha256": "e715e440d04759f40a152a74170d6cbc37cf8c3c2e2de9461484996d0207e1e2"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532119",
+      "base_date": "20250728",
+      "content_sha256": "4da330b11ab72f76c374d0b8f6ce90776384a056827671b0ea4f6903b7cf7d08"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504115",
+      "base_date": "20250702",
+      "content_sha256": "cee961cbd962498be9a0b2d21c169831dc69403acba38e3067eda62ea4f5120b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160101",
+      "base_date": "20250720",
+      "content_sha256": "e3ecbd120c9c5a12b8f5984ed499f1d074f05b2b3e95fe911d923e6d3cfecad6"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526185",
+      "base_date": "20250716",
+      "content_sha256": "fb8474a4a8bc8fd048147da666496852a573d18567c6aa355e0d50e7f4aca8b1"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510047",
+      "base_date": "20250717",
+      "content_sha256": "acc4fec44c010f06e5edd244c86cd38820bbcad81876aab4cfd6d8006e683769"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161313",
+      "base_date": "20250722",
+      "content_sha256": "9f86079766f00c41a2f6bbfd149ec0b92def5c00170b2543413ccede5bb1e710"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528622",
+      "base_date": "20250721",
+      "content_sha256": "c45dbc16dff93c8d0d10a2ec844f2addd6edd97336a4311f25cd5668f77950bf"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510984",
+      "base_date": "20250719",
+      "content_sha256": "1d8850248bd5f8dd0822dd94e8b0a7908d80cc76f8f5541ade25682686d69052"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164882",
+      "base_date": "20250731",
+      "content_sha256": "fe9938b1869cd7d92d83cbd439524acd62ff05805f01fbccdb83ccb00e35b36b"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520898",
+      "base_date": "20250707",
+      "content_sha256": "33094834cc9be0d219a57e0e655b3635a45e58c74d1f315de85637f3f39d472f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515316",
+      "base_date": "20250730",
+      "content_sha256": "39037c123ece367d970faf9a3a156cc8f0d8f042fec573f97c823c549e8b0d0b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157110",
+      "base_date": "20250713",
+      "content_sha256": "f80e1359f1964c2f9e9cefe6f64edc6279de6aa33ea2169885014fec0284ddcb"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526225",
+      "base_date": "20250716",
+      "content_sha256": "928ffcd305114b75b0d2994891ae301f9b157a7c256b427e8dc910d0ca43fe3b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508537",
+      "base_date": "20250713",
+      "content_sha256": "dd8097096436a13fa30d2076fee414be344b12311dec6629c95e14aa2fe9fb80"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005156816",
+      "base_date": "20250711",
+      "content_sha256": "8260cc75d059316f71e349bfd0b746c965af67a058d7416568943dbce9052f85"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522258",
+      "base_date": "20250709",
+      "content_sha256": "ada615e3c1b782f10c1eec45e287e629d89e66ff9d3b644212a5a2e0913c2337"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507247",
+      "base_date": "20250710",
+      "content_sha256": "e95b065c9c04a69d3682d71be20fbea4cb4fa6c6ffb8868284e1f84b42d244f6"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154324",
+      "base_date": "20250707",
+      "content_sha256": "ea4aaef4faf76af0718afbb1867f714020035f602a20b9819060ca11aa1521e4"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531568",
+      "base_date": "20250726",
+      "content_sha256": "94931118f2c0b1805d1e067f623a4a8a80b8ed51bf668e335d7aad0578f6b406"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506081",
+      "base_date": "20250707",
+      "content_sha256": "2e04ed9174e817172d4442d820002c41a3b03528349799b539006d9679e4d0dd"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162521",
+      "base_date": "20250725",
+      "content_sha256": "f2ec46e28dad139626ad1b1114d16409d0ed30de941b41148180fc67519c4bd6"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005517452",
+      "base_date": "20250701",
+      "content_sha256": "a817391a8a8e31dfa546ef5a80f4d01a889669eb68c801a78e2632542d2b44c5"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513079",
+      "base_date": "20250724",
+      "content_sha256": "34f73471e5d6cb7f3b5f23fe9bef925ff0c519975991128ded58801acc180bde"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158130",
+      "base_date": "20250715",
+      "content_sha256": "063fe7b50a1397168bdd142f94bfd89f930412ff0963870f707e049049efbbe2"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530830",
+      "base_date": "20250724",
+      "content_sha256": "86fd5140e86a5da2a44232922a9c7638097c6b2ed37fd23c9f6b6bd3312510a2"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509446",
+      "base_date": "20250715",
+      "content_sha256": "90e777366e6b1fcd1c7687d412ef37493baa4d8340810ceff73b9bb9bc61d7c2"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160202",
+      "base_date": "20250720",
+      "content_sha256": "680c09b8ed1860bc7dae430cfd1b9caad619a2cd8d23538c7b01e3896586e028"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531980",
+      "base_date": "20250728",
+      "content_sha256": "6fc490a26371ed46212b7a8e1310a9ca7eeb5f42e06cfd43cb6905b35b29c34a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510126",
+      "base_date": "20250717",
+      "content_sha256": "7a8b9ed594b2932b53f0dd07f01383ef7fc99e8ccce06ef3d6de69b76cdc5a95"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153995",
+      "base_date": "20250706",
+      "content_sha256": "ba8f8c1306aa94bd3d7e7054f67c9f08be9c9a0eae4e6ab0349011a6ca8cac80"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531110",
+      "base_date": "20250725",
+      "content_sha256": "1ea036a3e934ef9b7961759e4d9077fab8e635b41c2f2815472a2d8f8b77a232"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505654",
+      "base_date": "20250706",
+      "content_sha256": "fce5df1ec2b29e88c455a3dc68ccbb4785b36a4ccb248b4ea445989191188422"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158206",
+      "base_date": "20250715",
+      "content_sha256": "6bfd5a2efddb034ebd823308ce2eb38236f9dc1f89a22a6023465f3398ba27ad"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530448",
+      "base_date": "20250724",
+      "content_sha256": "3731a09f323b2d384896e3cf3ebdbf9060835cde1719c059efa32db564dae520"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509483",
+      "base_date": "20250715",
+      "content_sha256": "282b61e69a71ac06b5ad9717f0bac9fac6095eaf5f55f4ebe9b2f409bc074c17"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154721",
+      "base_date": "20250708",
+      "content_sha256": "2ad5d34ddd44a339cb197a1b5ff73f37667cf17ca9d31c31865b98f233f365d8"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532405",
+      "base_date": "20250728",
+      "content_sha256": "93bde371cecd9f7108ce25f71b0c90ec29f3e5bbe6b783ac05f8f58924ef597f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506401",
+      "base_date": "20250708",
+      "content_sha256": "1333651c7f81bdb1a0d7d16d79e049c84d471e07aaddf815098b85d356390573"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161998",
+      "base_date": "20250724",
+      "content_sha256": "a94f7ff808440fd752541f957c9d9fee8a1dfe0dd8d20f718745f03a4f360999"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523183",
+      "base_date": "20250711",
+      "content_sha256": "0ce695ca5c6b7c3f9459721d9b64dcc9ca77d038103a27849837af736d9df6d1"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512722",
+      "base_date": "20250723",
+      "content_sha256": "66b1590768486bf773024207a360837306b2daeb1da0c4636b0a85e119bacff9"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152021",
+      "base_date": "20250701",
+      "content_sha256": "1e5c9f165d26492c44127c857cb809214b5fd54b1658c8f9b97c485289505294"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523674",
+      "base_date": "20250711",
+      "content_sha256": "418ae06f1c39a71eecc9ef314352895efdfe1657e76761a4917ff640f2333e2d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503419",
+      "base_date": "20250701",
+      "content_sha256": "ea847eded61a9307abb2ed8bd017126e9e035c2c56bbc69f7a2828a70d29e603"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161906",
+      "base_date": "20250723",
+      "content_sha256": "c173d1dcfdae932d9f2a25ff81d4cfede8fae60303f05d99001cc1c8f85cdea4"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518697",
+      "base_date": "20250702",
+      "content_sha256": "b57d6fdf9c2d6f2e643e7bab71f5b4241e7bd8cff7a586ed0d1160ec1e2d0b94"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511663",
+      "base_date": "20250721",
+      "content_sha256": "2db388dc83d9d2884796c00926a6bb60c5003aae9141fb7246bc50d2d4721d03"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163026",
+      "base_date": "20250726",
+      "content_sha256": "64f150cb5097e2f5ffb4f139c91d23899cc5c37488827d1dbee561745aa25c73"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521472",
+      "base_date": "20250708",
+      "content_sha256": "8216a82e8a48461a7ee2bc099586630fa851391e445ff8ca38aa7d8a3469ff65"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513060",
+      "base_date": "20250724",
+      "content_sha256": "4c3c0677e422c4ce764cf39daa49f3757c98300f4d9899a996f9d70674fff517"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162157",
+      "base_date": "20250724",
+      "content_sha256": "20f527fdcf3f2fa30d2af7f13b7feac721f04febef7138d9f57405e898477286"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522281",
+      "base_date": "20250709",
+      "content_sha256": "fdeb2bd324f6a822eb1e2d22a61d54afa43693a059ff0c272e1b4bdd2d1a9584"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512806",
+      "base_date": "20250723",
+      "content_sha256": "da2d96643d5812340d90043e6001d2abbc22d4936b59b5848889ab4c178506d5"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161465",
+      "base_date": "20250723",
+      "content_sha256": "65ac22d4d2a56e160ca25cbee305bda691e5f969f5aac2d3c8ff27e124478690"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533760",
+      "base_date": "20250730",
+      "content_sha256": "529adadb61ed9f4c9a993f9bf8bbfc6dc903e301cbcfc4b02f216f619789b018"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512280",
+      "base_date": "20250722",
+      "content_sha256": "592b122e031def3cca2f40b8ede7135eaf8b031a34b78ec33e695697f480febb"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162634",
+      "base_date": "20250725",
+      "content_sha256": "04c9301cafc85a8b28ae7631e3205908cc46742a06c56adeb62d923220c687af"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526197",
+      "base_date": "20250716",
+      "content_sha256": "57317a902bc06dbd91b52d57bd9d90d8f6b07774e212ad5adb55af32272a9246"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513221",
+      "base_date": "20250724",
+      "content_sha256": "54738258fdb69f5a3522d1f3cfedfb6df3ac7d2c67f25f3a99f1926ac1bec997"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155864",
+      "base_date": "20250710",
+      "content_sha256": "20820634533918c36a220ac830084a380481519ec0125cbbd997bc361e500a80"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520977",
+      "base_date": "20250707",
+      "content_sha256": "e25cfb8119ccc6dadef6e4b3d807b98c9ac07a88d9fcdf3b232d28c3a9b01b26"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507304",
+      "base_date": "20250710",
+      "content_sha256": "60d730ea64cde69b4473a0a750a5c1b9c1c4659abe1d73926e7b9a68b530903f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005156300",
+      "base_date": "20250710",
+      "content_sha256": "f11e39345ec83b271f5f6597f4dad12a080aa5806a71790a2bfa768613fa6425"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533614",
+      "base_date": "20250730",
+      "content_sha256": "149f7307595387da082683eac61982de847b9428b0ffe611d5ba137444fb45cf"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507685",
+      "base_date": "20250710",
+      "content_sha256": "0a2da5fe38a131c468fbd9b71ee3087276aa4fb9496b9251b2d53712df074445"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005151855",
+      "base_date": "20250701",
+      "content_sha256": "e870efb1934f5c7198cbc7ff4d19c80e873f5b4e828bed6bbf9138a9e3243525"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521707",
+      "base_date": "20250708",
+      "content_sha256": "9b91dbd4babad09e114749cf68857692bcd2bdf19c14b9f5282e5f92d4e5dabe"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503351",
+      "base_date": "20250701",
+      "content_sha256": "a161d397cd828504ccde484106440b1bebf9220b41e663f9817a09743e07c8df"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155117",
+      "base_date": "20250708",
+      "content_sha256": "68b93faabb121ddce532324d4169d0db399ec85ae6e37aa45f444bd88efc8b47"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527571",
+      "base_date": "20250719",
+      "content_sha256": "d879ba992cf55db3adb97a6bd6460913be9c9ee342a5901117fa923022d592a3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505735",
+      "base_date": "20250707",
+      "content_sha256": "34336e8fd78edc4ce4ea69d517fe42d03f822f8a95f362c4e1d1dd6ef36dcf75"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154715",
+      "base_date": "20250708",
+      "content_sha256": "856ce3d95f046bb89fc81a0988acc34209981409e7a1b26cd37690ecb60cd944"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519047",
+      "base_date": "20250703",
+      "content_sha256": "22ae17d7ecc5dc66fe1144db9e8c3e0d3105d486f6c30f4ce189e640c4c4412d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517570",
+      "base_date": "20250805",
+      "content_sha256": "a1e7bbb6a6890f7cc18407137c7810bd7936bfedcb12d060156af78229da02d3"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163707",
+      "base_date": "20250728",
+      "content_sha256": "aacde91884d97e196267cda0103376560feefd409a759d48edc3bce9905fb866"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536735",
+      "base_date": "20250806",
+      "content_sha256": "504244ea6de7c87fa90d0083bba4429182f943240a02b2681003f16a0cba921a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506420",
+      "base_date": "20250708",
+      "content_sha256": "7b351d8af443741464915e84a6a9e58a8fa70a473d024c8820ce6509789e4237"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158185",
+      "base_date": "20250715",
+      "content_sha256": "966447765d75a9a495c26f8acedc7415fc072230ab126ba9d76f8448e217dd3f"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518807",
+      "base_date": "20250703",
+      "content_sha256": "a6cf4f8d1f017016d5c9888c77a7fee0a7f3384ce781ca92631b86838ad424ec"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513633",
+      "base_date": "20250725",
+      "content_sha256": "4ba6a381d3d3f499c1d882cc03e686651cf30d3b018f93a7e9c0176d21218b79"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154039",
+      "base_date": "20250706",
+      "content_sha256": "e7cea5942f2c1706050dc253acca2505ecb8fe6de3bb823e0a1befb4eec9a548"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533249",
+      "base_date": "20250730",
+      "content_sha256": "5d68455e8fd39d68a8428bf96d85ac2fe05b28aec0ef82326a54bd80c2ab700b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509484",
+      "base_date": "20250715",
+      "content_sha256": "9a6c434b50fc00dd3a8868a9fded141eafc2eb45b31e8cb1ff53b26957f8fc40"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163613",
+      "base_date": "20250728",
+      "content_sha256": "ce6996a90d7f864dd6095fc311e8e0ddd8570a0f013813cb28ce35ef578df827"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520231",
+      "base_date": "20250706",
+      "content_sha256": "9d02451559e46d539929d058995c95c240eefb6f9476c97272f56b7d3e9c36e6"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505698",
+      "base_date": "20250706",
+      "content_sha256": "93db83330fc58dcae17d708daffbbe41b5339a86ac02b37094ff39ab343de98a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154446",
+      "base_date": "20250707",
+      "content_sha256": "43720d9f2d6e85c66d4526c630f0978f26f3f4cf7662847b5a65fb423d25bfe9"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524010",
+      "base_date": "20250713",
+      "content_sha256": "c18bd41f5c7564d01aad80838432d45cd97c3672a7264bd0c21b28a3e34161bc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513558",
+      "base_date": "20250725",
+      "content_sha256": "048c354e5b4bfb4a9f67a8abfe3359885f56f44662becaeff94af81323b7d903"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159822",
+      "base_date": "20250718",
+      "content_sha256": "ee07c34a455940b813bcf48aafdea1160ec7511764c42f630f8f68ec386565e6"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528762",
+      "base_date": "20250721",
+      "content_sha256": "43751525baaf064b50940c48875e499ee2aee94c3295359c21bdf34706821144"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506116",
+      "base_date": "20250707",
+      "content_sha256": "ba5127e9c408caa4b84e02b2667f57244846e2f4307978dc6adf5ad0e254c149"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153315",
+      "base_date": "20250703",
+      "content_sha256": "7977f201702d7923a756ee2c5dae995f09f4e125a5defaf724a04d0d4b757ed4"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537784",
+      "base_date": "20250807",
+      "content_sha256": "09aac23baee48755bf87249a0141c42e39d03d77352cb5fb06c717935c4ea257"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510469",
+      "base_date": "20250717",
+      "content_sha256": "2312e1a1c23d605a970887fe7fd64d90ff8a483c851a18ea8867ab85125f5127"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167298",
+      "base_date": "20250806",
+      "content_sha256": "c51ddf8d78b8f4873e7691a2baac34af91dc38ad8150e292592517925f969b24"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521165",
+      "base_date": "20250708",
+      "content_sha256": "1e65b34d979265f19d2eb08ff6e25562c729c5793ceb52d99b268740222726ff"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504755",
+      "base_date": "20250703",
+      "content_sha256": "8546b9f45c846529081ebd6080b5d9c57634bee4e42d9279494c52304d9849c8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153170",
+      "base_date": "20250703",
+      "content_sha256": "9c0bbc15402583c0478e2c45bbc638fa606a3e86e5d2ac02f08982721782367e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531866",
+      "base_date": "20250727",
+      "content_sha256": "f771a297b7a61f8fb7a79cfda34a4162994d4a8f5389f280c874e8d023c38002"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004518619",
+      "base_date": "20250807",
+      "content_sha256": "090a166ef8bc15726961cbc06f01b15a9659e5677ee3b14f2648b23749fd7742"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163387",
+      "base_date": "20250728",
+      "content_sha256": "d415eb6158786cc3f9c2297ac844bd5af2e2209ac731544a411e5344be97233d"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518690",
+      "base_date": "20250702",
+      "content_sha256": "7d95c3b2cc6327a8500f42d77096610a994ceedc62c5ad04cfe03152179645f3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504615",
+      "base_date": "20250703",
+      "content_sha256": "2059f98fa3291871db8afd804eca4e3f432f9cbe47cd31f91720374bf8ccb579"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153879",
+      "base_date": "20250705",
+      "content_sha256": "fa300e4e6c41998aa833036abca09624e77e8d2889f0a9f92e0f44aa1ebf5d41"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525501",
+      "base_date": "20250715",
+      "content_sha256": "84262a0e32df8ea1b9392064599c304e8edd631ab33240c3b625c13c6df1e6cf"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513393",
+      "base_date": "20250725",
+      "content_sha256": "57ed67f46e63e1ddee1926b168174c17cf1c51a719df42da4996d8a5bde015b7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166279",
+      "base_date": "20250803",
+      "content_sha256": "718051bcd915cbe5e586be6a2df081903207f672e80e084465e7e22d39bebb22"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522200",
+      "base_date": "20250709",
+      "content_sha256": "07d7bd7ead1ac90f059c7eb96268bfd812072d097995ebf58b731443725dabf1"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504965",
+      "base_date": "20250704",
+      "content_sha256": "7e02b695955942423f4f51056af46e29c10c5b4af91373ff0d202196e4b90ec5"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166592",
+      "base_date": "20250804",
+      "content_sha256": "809af0fc9e65da87f8c3ff9a71ded1f392c2e20a449332147c576739d6aac663"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524497",
+      "base_date": "20250714",
+      "content_sha256": "b6431c74d87862f745c111e24075db43081c28d99ade3b8f10193035bb8a4793"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515912",
+      "base_date": "20250731",
+      "content_sha256": "058e575798fe68705955e8bb105224f7b3653c53d5b3251a293d6fb4de1c34e3"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005156530",
+      "base_date": "20250711",
+      "content_sha256": "c6d0713d9fbcee494458544edb19a71afe48200aac87f4f5b833c23c169df2e1"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522425",
+      "base_date": "20250709",
+      "content_sha256": "2abc1a6c0173b1ed1974de6e85ff5b73d9f0e5d943df14eec5084d0a8f4a4bed"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515528",
+      "base_date": "20250731",
+      "content_sha256": "1ec7432dbdbbeb4bca2b67beaa79d5fd439c23f3b654cb2d95c9c5d91e567b6f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160235",
+      "base_date": "20250720",
+      "content_sha256": "a45209f5e605ef1ce5d4dad0ffc127c3ffbcd1f888eda886c2f9451e63f25356"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533638",
+      "base_date": "20250730",
+      "content_sha256": "156588644659d496a593fb36db61626dd1bb4c47e86112a3a7000cd4f11cfc86"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507994",
+      "base_date": "20250711",
+      "content_sha256": "e1dd34f47baf3251620f6847016605db9ef66e50368eb0bf9fec9854a3bb34b7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005168001",
+      "base_date": "20250807",
+      "content_sha256": "a0e40faa943e8c42a6ae5d3c98c072624cb317e0b4d59b912bceae0763bfd61c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537148",
+      "base_date": "20250806",
+      "content_sha256": "5b270c7407ca762581a67c8b1fff97e4c6278324dfd173a541ec2f445ac99a4a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510187",
+      "base_date": "20250717",
+      "content_sha256": "ae887cf9f0f64d5b2fa3d0106620c9c9ffd66d7bae85df949a2b26eff8f10371"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154999",
+      "base_date": "20250708",
+      "content_sha256": "de82756055502f005051f234c57af1df7379ecdbddce48b07816d2941526e319"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522325",
+      "base_date": "20250709",
+      "content_sha256": "6bf38460de10a0f80ad5f9e124f61ce4793ada6271106cad0415d67ecf724cb2"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004518391",
+      "base_date": "20250807",
+      "content_sha256": "79e8afd01dd912b682b567a0f54add4bd798abaac222f2144a6bfe7b9878e00a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162902",
+      "base_date": "20250725",
+      "content_sha256": "af40c357742e2c8483c45431ecf19fabd1c99e5a7eae8f9d611c510ac9def1bd"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534285",
+      "base_date": "20250731",
+      "content_sha256": "b97140cee291a6a56443d00df9f76dae2d70e3844cba41824e5462ad4bfdea65"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506606",
+      "base_date": "20250708",
+      "content_sha256": "8a0d9b5312de02cb922f677b2ad2f6d361d66a46e908bf5f204d240d0662646b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005151919",
+      "base_date": "20250701",
+      "content_sha256": "b78c8e62f9b6dfdc140a7daa90b1fec0b4f645ffebe70f09c2ac00c603a0a0f3"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532528",
+      "base_date": "20250728",
+      "content_sha256": "db5917a6a974df6043fe42b6073583f718381a3000ed8af71864b51f40cf4d42"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517785",
+      "base_date": "20250806",
+      "content_sha256": "807c97dbffa5ae2969590d01c9e7be912d551879ae34c3cc84d07c6428848189"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157494",
+      "base_date": "20250714",
+      "content_sha256": "9b2725cf32f06284ab78dceab71cabb9234e2c34d9d336bf515fcb2e9f921223"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523163",
+      "base_date": "20250711",
+      "content_sha256": "c97e75854aabd64226ecbb051a4c230d11f50042886200701b80d358e0d106e8"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512501",
+      "base_date": "20250723",
+      "content_sha256": "94264c037ebd9c25a284a8fe8d11874d308f4b844429c9b95fe418180c0c11d1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155841",
+      "base_date": "20250709",
+      "content_sha256": "f75817f8ea55e8dc5031c581bae0e01097f4274b309f769e91b86acc6f0d8beb"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005517894",
+      "base_date": "20250701",
+      "content_sha256": "2d082adcd47b4b156f6d9ef7e5faf8ca29da1370f3ee3e25c1f441bdac4bbb47"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503397",
+      "base_date": "20250701",
+      "content_sha256": "15cd77bedfb85ae57a1b66e4eb06be2ffe45737022d8f3ed407568bedc502bc7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157727",
+      "base_date": "20250714",
+      "content_sha256": "d022c0f20ede67955f80ab1f43d257ae0828929631932ef6e5d020a364e0d55e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524620",
+      "base_date": "20250714",
+      "content_sha256": "12a81bb7b9ab514d80bede831f1e0dff07e6fb69647f8120e88fce1da7ab482f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508952",
+      "base_date": "20250714",
+      "content_sha256": "11d168dc2e55ea6d265d36a302837b6d43fb810f7b626e0b0c673594de977bd9"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154917",
+      "base_date": "20250708",
+      "content_sha256": "1a2689b0eab425ad0d1a2d127620b5fae0b58abe7cc6e80c7d09906723b99049"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526449",
+      "base_date": "20250717",
+      "content_sha256": "6273fdfd74f3b44b8403dfa43c649a1f13f95d10ed786c3598c0a769570b5a8f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506366",
+      "base_date": "20250708",
+      "content_sha256": "f03906565499eb3c16fd834d1be4034823cbf58c3e66a57fe043a5a6a8713d74"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163654",
+      "base_date": "20250728",
+      "content_sha256": "887c40bb8a4ad263d97c255562723a60e51f2d60f7de6c706ca877b7c367b6d0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537112",
+      "base_date": "20250806",
+      "content_sha256": "e75fc6a78fb2d3e939d2098fe201c817f9992b8670fb1abb6b11bd016526f88b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508438",
+      "base_date": "20250713",
+      "content_sha256": "eef08528a86bfafe62811d97f20841e56c3933e918a0f1b7e9849b5c095c395b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167579",
+      "base_date": "20250806",
+      "content_sha256": "73ad3be4e83feac92f90189db82114384a257e4393843823ad2aa9c2119bbe79"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524776",
+      "base_date": "20250714",
+      "content_sha256": "96291c58163f0f6c2e7e135ca8cde926d57f029174cb13246ce1bf520be0a31a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516454",
+      "base_date": "20250802",
+      "content_sha256": "40fba9e0fe21d2b432e85a6214a2096f8551879380d967c4b04eeb85e96ef589"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154796",
+      "base_date": "20250708",
+      "content_sha256": "cd19f13adc4cf97641f6092a11365e709d9185f355a3c1f57c26c22aca0794e1"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528883",
+      "base_date": "20250722",
+      "content_sha256": "ec0ea4e75b7d69ff3d3d80b07b32d10bdbe2c545137a0ed3a67b04da5c02af58"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506566",
+      "base_date": "20250708",
+      "content_sha256": "cc041d990d1d2bd54bc55f77baeacdfc36aee20c02ca0742f7831b56597b95a0"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164201",
+      "base_date": "20250729",
+      "content_sha256": "2e1a5406ce5f802a689de6a07b646ab909d636053701f60159065767d50ca3c2"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537092",
+      "base_date": "20250806",
+      "content_sha256": "59999a93496603c570aac2d81e55a58e79303a51ce929d9fdb56957b34369b81"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513596",
+      "base_date": "20250725",
+      "content_sha256": "931242fa3c2d96bc104916f02d4c49da96620e64caabfa31949dbddad567e51c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166020",
+      "base_date": "20250802",
+      "content_sha256": "7959518f94472ca2814c5d788f3058860b35aaa95edf9c5b7f063ce97539c0d0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530770",
+      "base_date": "20250724",
+      "content_sha256": "90961b156e5ca22f56fbfeb24278028d8b7b21c80fe53f31f3fac570a8afc979"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517913",
+      "base_date": "20250806",
+      "content_sha256": "08c94ca30f677ec8eaa480b02dcbdf36fde4cd24d763c79e867551cc1767e235"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162696",
+      "base_date": "20250725",
+      "content_sha256": "eff1a15073798566fb30737849e2c85ad25c4b558a9f251c7c4aa314f2e09efe"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526915",
+      "base_date": "20250717",
+      "content_sha256": "c39b2b0eb868d1697d63fe8fe9e0ac22e34cbc1590b58676aba2a749895dd324"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506461",
+      "base_date": "20250708",
+      "content_sha256": "2ec273a4b57920bb28f7648b8367d42a6cc764aefb457b38ab8d95fc938c124f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167032",
+      "base_date": "20250805",
+      "content_sha256": "1495bbc3c4f0c14934a9d28a586a6ccc9f6c3f9ea8c9708d114ca87c13b1d7c8"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530707",
+      "base_date": "20250724",
+      "content_sha256": "f9dff9fda0dad35e088294569fcf1452e063dd80ba463bdf5c950707d4f1d363"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514031",
+      "base_date": "20250727",
+      "content_sha256": "97b5e117ca40cd47057ca5aea479b27fbd3980bafd2d74bcec8d69f3ec163842"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155865",
+      "base_date": "20250710",
+      "content_sha256": "65a4277a78503c8fc021f000ef4b7f28c408a274c35c4f3e8c365df7d3f79fec"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534474",
+      "base_date": "20250801",
+      "content_sha256": "812938b01b812cf5449d4de029f7b751585a920888a754bf0995da288ce26c2e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515932",
+      "base_date": "20250731",
+      "content_sha256": "752b0469dfc560d498dc67bdcc6c56180e99353f5b104e854bae505c8d113c36"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152216",
+      "base_date": "20250701",
+      "content_sha256": "56788666ce907c27fc80e0ba9c9d84107b217e0273b46825ec92074623a19740"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537956",
+      "base_date": "20250807",
+      "content_sha256": "92b13ac55453522160a0007717b1bcbafacf2b1bde52696a40db0db3631a6a01"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513305",
+      "base_date": "20250724",
+      "content_sha256": "edf0cdf56cecf8e34af34e288ec2124e15a9d778c0774829ff71f53b30b78a46"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157746",
+      "base_date": "20250714",
+      "content_sha256": "de36867a0fea8578dd0d43fd3190aef7e422461217b09350563fd88987d07acb"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526272",
+      "base_date": "20250717",
+      "content_sha256": "d5504053f0290c443a1e6b67673aeae2b86a0fa465bb1308afbf3db17736d6aa"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516085",
+      "base_date": "20250801",
+      "content_sha256": "3a77da7f606254f9c4b8ad917d9454ad9cc38adc6afe150015faf61d82107154"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166445",
+      "base_date": "20250804",
+      "content_sha256": "f722ae5c49f6916a8070edc6ed3e99de12787f96ee8b918c46d8e83d1f0eda60"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518511",
+      "base_date": "20250702",
+      "content_sha256": "e543eee5ad7ec1e5d5f19ef02f9dd00741bcbc3d291d0349d475edad80583789"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517164",
+      "base_date": "20250804",
+      "content_sha256": "3caa6cb35b86dca0511481b64f61f4bfca7250658c6311571eba0344b7aeca7e"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158438",
+      "base_date": "20250716",
+      "content_sha256": "d8feb91e9dea7086e9bd170c0a8a8462d74d32b91ce0f003f9bab0027e372b17"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528283",
+      "base_date": "20250721",
+      "content_sha256": "1b089dd7b49a5f66ce4c2265d18d63060b63b760d893bfe32ef0cc9f569e8f80"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507305",
+      "base_date": "20250710",
+      "content_sha256": "5a14ff845ca0536f332c27fd4faba0fbbe421cdffe6b3a4ea1cc42df0bf2ff83"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167558",
+      "base_date": "20250806",
+      "content_sha256": "39cbd4b318af1e16b495bf8b467df3f4c9450bc6745b31f5d9e2a2f5125ab374"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534937",
+      "base_date": "20250801",
+      "content_sha256": "d0585123d3836ad59e5455c84b9ca0c89784f0ebe83f783c7d056d2fd18d3b04"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503752",
+      "base_date": "20250701",
+      "content_sha256": "c8a59e9921713f9568509d246881226a1e70072fddab67a19ea97be12c0e5891"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005156944",
+      "base_date": "20250712",
+      "content_sha256": "d85fc395fcdeac170419b08869d3d8bf48bc41cd045371b947a3f7d0b74dfb35"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526645",
+      "base_date": "20250717",
+      "content_sha256": "7590a539d05a65a4f6ea06c76cd304a00cd8862bf03e71613f1c8491febac8dc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508457",
+      "base_date": "20250713",
+      "content_sha256": "2a77b7906743f222308ed6d6c2633131d0fadcdec81ffaddc253910a4146ac12"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160328",
+      "base_date": "20250721",
+      "content_sha256": "549f6ed0d36d38f43dca4105f98e49437014dc4976ecaed7e584592802ddc559"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522787",
+      "base_date": "20250710",
+      "content_sha256": "5432aa4e34af4e0f50019fc6ac718d3b945d048d0b8086e5b5cb673dfd776492"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515446",
+      "base_date": "20250731",
+      "content_sha256": "07c723c8fa6343931a192d35f6c5d3acd66c766fae798a2d6f45ea7c93cd4a06"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167563",
+      "base_date": "20250806",
+      "content_sha256": "a6f21ee8453191e367200ae944c559db62833c774ff4badfe1544e8474a7f485"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520140",
+      "base_date": "20250706",
+      "content_sha256": "2d180ba23e7f7e744994b88c41b28b3740a459ef70736a2086a33310f373867d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516431",
+      "base_date": "20250802",
+      "content_sha256": "6380e67dd031c7efb3b425f81b8b2d62a07d88051a1a3de62acc78cf13727800"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161872",
+      "base_date": "20250723",
+      "content_sha256": "acde1a392c3801a03e7d765fc49414a90a82b80cb41359ec2186600eaa87a2ce"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523028",
+      "base_date": "20250710",
+      "content_sha256": "083273ef5b36087b23ff45947b287cba78f8ac778d81f2d9f7d16d65f3f0c1c1"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509920",
+      "base_date": "20250716",
+      "content_sha256": "c0f49ca3d5851e6e5ea0ea5f9b8fea21ca7ee046f5a04f73d9c7760763b36294"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158739",
+      "base_date": "20250716",
+      "content_sha256": "ec614fac968fb59c7335143743c510298dadbc2dc004e384443290b917707667"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532778",
+      "base_date": "20250729",
+      "content_sha256": "c41b66e21d49c8a131d239b52c08016368f07849f5f37d01f84831db25fee854"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517808",
+      "base_date": "20250806",
+      "content_sha256": "4538b52e6f93f69969ac2d88e6d5c1e39df0b892cdcc7a86d36ba75bcb4575f7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161746",
+      "base_date": "20250723",
+      "content_sha256": "7dddeb7b4cc2ff05c7ea2dd15536b01ddea9205a624ad0007955892d00de94eb"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519073",
+      "base_date": "20250703",
+      "content_sha256": "70068b8576619f976ae2b8b950a3919675949e3649115d70c01cb557f3ebcb06"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508279",
+      "base_date": "20250712",
+      "content_sha256": "6638748e892f21778b4790abdbf0b7e1d645fc10affdef7e87f69038b7d81e4a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164738",
+      "base_date": "20250730",
+      "content_sha256": "441d275b37f03db7e3721dd4526223bed91a14353c00ca4853e523aeffa1e4aa"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520653",
+      "base_date": "20250707",
+      "content_sha256": "15a8d19194ecea74e123f5ed280442b5fd5c7f37c1464ed64daa6ce5a5c1e97b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510571",
+      "base_date": "20250718",
+      "content_sha256": "368a60766fb9c0f73942a7942e681c7b43ef9eba5da30db7bf0f1bd46c45d73c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005168186",
+      "base_date": "20250807",
+      "content_sha256": "63b24c9b5da18f3bc44a4d2be9d02e5cacb76f0d452a86774c84ebe95cff455c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519252",
+      "base_date": "20250703",
+      "content_sha256": "4a67ed78cbf73e8c402467940cb004a91a3b478287a8ecb53064fa1ea5c6d9da"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517790",
+      "base_date": "20250806",
+      "content_sha256": "dbd76e9cf35d9463a316360135ae7832fed89fdaf7d410e878b25becbf80943a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158399",
+      "base_date": "20250716",
+      "content_sha256": "2fe5167cb5e143d75a3571bbabe0f32493f494e7a744de24ce60174980e7f185"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530855",
+      "base_date": "20250724",
+      "content_sha256": "d0b959f4ce0e3840bcfe8f2b16ca59e1e4082e688cb1540c0ef66304d24525f3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511599",
+      "base_date": "20250721",
+      "content_sha256": "ce05570a2f0235109a8a816f8b0ee6b7309e58e8b740fdc4962554ef1d4bb277"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152772",
+      "base_date": "20250702",
+      "content_sha256": "1b3b6c10dfef22c9b259b288a0bd8b3c8ec1758db80e9e86e7ab03be87e1c477"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529850",
+      "base_date": "20250723",
+      "content_sha256": "fc869effa0372ae629df1fd3a3ed0564c42621c4ad65d0ba950a6f5be8872801"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509058",
+      "base_date": "20250715",
+      "content_sha256": "6ccc0ecc96d41985fe9162f9e309daff3d5fc4a862d5aa20a2b170b5bd2994f1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160887",
+      "base_date": "20250721",
+      "content_sha256": "eb9b04e8e60deaf26ec7ca31ac7ed71e609f95df23640f990884eb7945f39d68"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519533",
+      "base_date": "20250704",
+      "content_sha256": "c43d5b804881df2eac54b81572acffc72929f66cc5d0c39b4f3876295c9c85eb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511460",
+      "base_date": "20250721",
+      "content_sha256": "2eea255c3560a85f338ede373c5e1c86878eaf5e8c8ac8b14350a8946094c22d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164865",
+      "base_date": "20250730",
+      "content_sha256": "0447945f16ecc3230a373a20344100a6cf5f439932163f3d72035ac76048a156"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528177",
+      "base_date": "20250721",
+      "content_sha256": "c248fd0ebf0d496bd19412e231ec9f5c9868b5882354e7ea6d74c3034f84a873"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514096",
+      "base_date": "20250728",
+      "content_sha256": "1b7db987dfd2f84dc885f1811261ab10a2013bdfb67cc41b950b119269edf795"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158601",
+      "base_date": "20250716",
+      "content_sha256": "6672b691cef6d5b5168143f3b756066bfebd9bf96108817e2d9c39ce9429fa19"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533690",
+      "base_date": "20250730",
+      "content_sha256": "5170546c36bdbfaeafb1500659c5aaf1f55620eb85b66d60a227fa7274e3960b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004518532",
+      "base_date": "20250807",
+      "content_sha256": "13f44ee119a73b1feaa318fde6d0afbd6e4964a9daf37324d69a0e7ea324f1b3"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155262",
+      "base_date": "20250709",
+      "content_sha256": "1312cc119d4a9c63dff7ae4cdbceeb3a87f0c01ab91b15eb00c6f4dd7a2afba9"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533210",
+      "base_date": "20250730",
+      "content_sha256": "a9af629440a9cf5fe66772fb4fa79c15238ba872e2ad50206ca0ffca2e74d8ba"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509815",
+      "base_date": "20250716",
+      "content_sha256": "614be4992bedaa64da6d69c2454883774f96b268938b7b7b5b8217473e45d798"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154121",
+      "base_date": "20250706",
+      "content_sha256": "6643e032c2ee9555f585764a66b4f9dad38739b42c96869fc466bf009d5fb63a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525696",
+      "base_date": "20250716",
+      "content_sha256": "560a8418500ecbe2d848b28414199dfd8a9127b2be87c9a668613e8f6fbbfe12"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504250",
+      "base_date": "20250702",
+      "content_sha256": "f08c201b1d8439b4fa5af8f19cb7544804b3ed0426a1ce878d00b0901c771b31"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155559",
+      "base_date": "20250709",
+      "content_sha256": "327e24f70934873b10bb12daacbbb21d54d954c633ef086ed4fe2f01bbce9272"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530004",
+      "base_date": "20250723",
+      "content_sha256": "d02832dc83e4162361fecc66827e0ba3a397b5437da3b9438b5c6e75830bad30"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510025",
+      "base_date": "20250717",
+      "content_sha256": "405e3268b86f2ddad3a9eb63f5780b6813a924db0a7b60d51d9fa0def12b8146"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163081",
+      "base_date": "20250727",
+      "content_sha256": "eec140034c6eee07af562a3b80ae82474ba56cc82c9a9dd61013a83a0f1d7aa5"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527249",
+      "base_date": "20250718",
+      "content_sha256": "6004ccac0c16921c96c70daf4ba499504f7237952e0783e1b6241bac45f75124"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514277",
+      "base_date": "20250728",
+      "content_sha256": "5b77a086491c900a100e5f76cc632043ac962606aa65fb0172a56c4b5e5d3bdf"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153310",
+      "base_date": "20250703",
+      "content_sha256": "933877be53f697e6024e865e76cbdabe9f461cc6aa71413a0fdaaacace51b458"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527982",
+      "base_date": "20250720",
+      "content_sha256": "80fe08ac29c23cd069acfcc95ee56ab227ab852427dbc7ef4b5d70613ae25f1c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509981",
+      "base_date": "20250716",
+      "content_sha256": "0fe6a5045e75a19feeeaa1ba9a5a7659fa63108dda671aea162b873ddc76b22c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154623",
+      "base_date": "20250707",
+      "content_sha256": "0833d5c8882359ba584fe8bfd797ee5ca5a6af49e6db6dce318e19d68f57219d"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525078",
+      "base_date": "20250715",
+      "content_sha256": "deb9dc46ad01b7b9536343d5dda61ebea3e85b367a9d98f66481b208c09399ad"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506846",
+      "base_date": "20250709",
+      "content_sha256": "e40f75c58c4f6088acb54774f80e92044aca468d2bd08c16b05ba74c5d8092b2"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152325",
+      "base_date": "20250702",
+      "content_sha256": "6a944d059ad4c8dcdd969a19ecd74850e22ae9ede5ec09faf45b92f11dc193c4"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519690",
+      "base_date": "20250704",
+      "content_sha256": "44e95c84621a0fb31ce6d387064f781ab98caeebf07a94dd6ae3b2f3c5b39300"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505416",
+      "base_date": "20250705",
+      "content_sha256": "34dd9459de808e99189d1c98206ac5882b0f3ef030047a326b2f4fd59ce2fc1b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167885",
+      "base_date": "20250807",
+      "content_sha256": "02cd946318890d72ebd7d98dc8f3ee9f5ddeb0b2baaf0fe6bb6cf3f730e4b8bc"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523393",
+      "base_date": "20250711",
+      "content_sha256": "23007f3c6135d29dbddab4086c4653cef067135c5f4b2e661d2084541a6b221d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507081",
+      "base_date": "20250709",
+      "content_sha256": "00d524c2aacf7ec1c02ea59c7cd81a65384bcf3f9179910348dc3ec9f701f86e"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166054",
+      "base_date": "20250803",
+      "content_sha256": "621deab93f8fe0e04f3074f9f2d90a5af158294ed453eef08e98322794bf3cc0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521710",
+      "base_date": "20250708",
+      "content_sha256": "f98ca99f0a969821d22eabe259f02c281f26ce56b4f976f32b07da64b3030473"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512867",
+      "base_date": "20250724",
+      "content_sha256": "4a2498017ae2b637ce6755750f5e91bdbe49f48676fe54d7db839f847b5ad805"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161931",
+      "base_date": "20250723",
+      "content_sha256": "62c48e2423749e607d18ebdf4f190e76922bcd00cfe825859768312f94bda350"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005535553",
+      "base_date": "20250804",
+      "content_sha256": "cba622573c0742a54534265d4d3fd82c9b039615cab0de18a66b55d656df246a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504783",
+      "base_date": "20250703",
+      "content_sha256": "32af32526287bfa6663d68de589b0ac7ded1a2303931a0a500877c64bac5e11f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161128",
+      "base_date": "20250722",
+      "content_sha256": "fb5e9050e53bef69a365b9141d2daa743e58e6763a065e3c8c8478d339ab047a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534830",
+      "base_date": "20250801",
+      "content_sha256": "e13be15970ccc5ccaa4351a167fee53ad16081dadd32b2a1dcee8011f07c3fae"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505516",
+      "base_date": "20250706",
+      "content_sha256": "de2bd2014ddef7b7f6b41465e60579e97e94358db4037a339aca7c4361228293"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153706",
+      "base_date": "20250704",
+      "content_sha256": "82afeb8b41a1a00c261e64353c87147d51e04ed118b0402fcb8fd4cc70b0f06c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527110",
+      "base_date": "20250718",
+      "content_sha256": "84bf57537c73d5560ce3969800414cdbd6ebef1bea144b24f1ffad0bdbcca63b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504879",
+      "base_date": "20250703",
+      "content_sha256": "f89ea4e1a5f42b6db6d1b82b7b09dc161e086b461164266c5a70eec9e058dd6b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005160890",
+      "base_date": "20250721",
+      "content_sha256": "d8f41bec1508ee98a5d7de36caf1b6fa9199fbe25c5ef15dcb9f141d1ad8ad36"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530673",
+      "base_date": "20250724",
+      "content_sha256": "af3d70b9b3aeca17ff810889cd4106b0bfcf18f4e6a113a8ca6389ad846aa758"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004518272",
+      "base_date": "20250807",
+      "content_sha256": "c3e7a78d2c1416decbbf028b7b58e27f31a930626042d44082b6062527dce79c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163649",
+      "base_date": "20250728",
+      "content_sha256": "f1618deae27d4915786b510e2b63ee95afe7b3a22903e5c4acaff97e8171ea6b"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519625",
+      "base_date": "20250704",
+      "content_sha256": "c7bea786b2b9a35f86003771f8b99feef210c5b442d56b93c117e504c302e145"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515747",
+      "base_date": "20250731",
+      "content_sha256": "53e50b29d391f601fb16d46c418d1241f3886acd7e35a43f7bba112a8b648b44"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164866",
+      "base_date": "20250731",
+      "content_sha256": "952c5c45dd37083e031c02c1f2252874f31a04da70f0e0cc1bdc600271c80400"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525799",
+      "base_date": "20250716",
+      "content_sha256": "6d9b119da8d22f925524550c2900f1c3c63728e02ed61c8be7324988c841e9dd"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511719",
+      "base_date": "20250721",
+      "content_sha256": "a4e02aad597c3d636aeb252c70c500e4e220f996f4952cbdcdc39cd7f6a89b08"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163325",
+      "base_date": "20250728",
+      "content_sha256": "c7e6db3f7a5d38c876a3648791efe48cc902e48f324c7356881fd134703b68db"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531884",
+      "base_date": "20250727",
+      "content_sha256": "6fa81d1d309d385a867f630dc6a0f91be78b8177fc097a6ae070e46f5ad66b81"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511169",
+      "base_date": "20250720",
+      "content_sha256": "0594e6b4138c9b22d048ea4477fbde2eae734b8819673428ee8cc2fc5f9ea77c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158867",
+      "base_date": "20250716",
+      "content_sha256": "a4f73b0892283a4f98cde23d1a10832bbdd67c863ce58b9bb2ed561ab4993adf"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518617",
+      "base_date": "20250702",
+      "content_sha256": "955f9d94a5bb117c645c35e87a5ee0c3b80e2d6ef2c04b32f892d1cebf2687dc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505265",
+      "base_date": "20250704",
+      "content_sha256": "1fe595fb95cc77cb795a11b39c8d94efd69083415216187c4d79de7bffd91bb7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161277",
+      "base_date": "20250722",
+      "content_sha256": "b4492d3e77fbc43808a00441e15fb2db0582a56c12c7b1f17306d59ae5ae12af"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005529871",
+      "base_date": "20250723",
+      "content_sha256": "1a516a55d18cf5d9929ea9132afdcc307e15f7ec0e0a4db432c5a94c9170e278"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510953",
+      "base_date": "20250718",
+      "content_sha256": "b3323e5861bd4c4b5d9d9f2d4b41454a7ab56edec922d122147381effd2b4a09"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159164",
+      "base_date": "20250717",
+      "content_sha256": "24f5f9f6acbfa22cac3d91ff799169b32b714514caea1713d0caae4c0a38603c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537963",
+      "base_date": "20250807",
+      "content_sha256": "35496d53654983253a23e1eb03c5b0a020183428af61cf02ecd331f862c39346"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513594",
+      "base_date": "20250725",
+      "content_sha256": "bb2208a272a4043a8d48788a194988fae4763ddacf84a9ae7eb5c10b4afe18b8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159522",
+      "base_date": "20250718",
+      "content_sha256": "45bee503cdb168436e67109fc94c8b0a2ea47299a59896a4d5fca2a1633cb85c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536300",
+      "base_date": "20250805",
+      "content_sha256": "de1aea95cc16625eb84a1a65c479443fad4e166172e85360e3bc1e63c6283251"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515302",
+      "base_date": "20250730",
+      "content_sha256": "8f919443451285a1e5bdb4d7950953dbc52227ea8e8ffd46e6b810e661af8fff"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158365",
+      "base_date": "20250715",
+      "content_sha256": "bd2da851598d558725561addd30977befaab320226f35cb14a9576dfe2aa68b0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536103",
+      "base_date": "20250804",
+      "content_sha256": "08b9ed52832db7d3a3c8ba4c2bce59fdda4206fd95ecb35b620c0d96dd4b9c77"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513379",
+      "base_date": "20250725",
+      "content_sha256": "6490fa53e6b6e49ec1557580ea0016070c74d6a5080bc1c203edab2a665b2121"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153843",
+      "base_date": "20250704",
+      "content_sha256": "4023f3222c25c02de7f1472312ac0cfdb74d18f763b5df9d0b13b60f7ae43c79"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005535456",
+      "base_date": "20250803",
+      "content_sha256": "da6d39828ffaefd84ae314925135022192d28c757d6cdc1b99f95517c8f54c3c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509181",
+      "base_date": "20250715",
+      "content_sha256": "6950fdb840cbcabc0f295c88c0aa87ad6a8c23d4529a7202a34c6dd957229235"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155942",
+      "base_date": "20250710",
+      "content_sha256": "d4fb1d706dbfe6405cd460fb3570ed117c5c256c87ed984f4a3f814d5a5b0921"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531349",
+      "base_date": "20250725",
+      "content_sha256": "c58855b07373c886d3f2e07420c30be437a26f119aa994379900a2a7fd54fd94"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511311",
+      "base_date": "20250720",
+      "content_sha256": "389d2594b157f9849b7bc16454783f6f5dc89416858afa70eae35865bc20e57d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154384",
+      "base_date": "20250707",
+      "content_sha256": "24dc3c9d5bc426d08c547f9f0aa3c82543665099872ca33bfe489aa8c44d70a5"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519693",
+      "base_date": "20250704",
+      "content_sha256": "1fe1ede980a156f5424f379c24753e169e94c14cc57b5761065df4af5d50138b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509635",
+      "base_date": "20250716",
+      "content_sha256": "3753ca0608df7c2264ca0dc933465331a574a2d28908df11ef78ba863a88741f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167219",
+      "base_date": "20250805",
+      "content_sha256": "66265ae9176cb9fbf8bef43b03f1b0bfcf88cf54f4ae998f71c1b7f3b333747d"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533178",
+      "base_date": "20250729",
+      "content_sha256": "1574609c28fe1b1b6e58630b25497c7cc2b99971f4ccbfb8d99b7e0c1bfbd5f8"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004510354",
+      "base_date": "20250717",
+      "content_sha256": "40285bbd06c6115080a272fe59dbbcc797dfcb712ab8c40b236ff84aeba49fc1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164816",
+      "base_date": "20250730",
+      "content_sha256": "85ae930bb28896ac2180d3bb0dcf9f4b8f7c3542f68fed50d582fcf62b484316"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522158",
+      "base_date": "20250709",
+      "content_sha256": "0646b9b27ee9f044c1d625947014fd819813a3b62d5034285d4c275939a04be4"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004508693",
+      "base_date": "20250714",
+      "content_sha256": "bda2701e2fbeb80de8ab24c1a3ed985eca085cc9d929d6a44416b49b7a72aacb"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159065",
+      "base_date": "20250717",
+      "content_sha256": "cfe0a4ea0c8b3d96a5878b2ed6e19c108a24fc08fab76bc3922530b5c5ad2c05"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536079",
+      "base_date": "20250804",
+      "content_sha256": "1f3e80430677f9ffd109e9e2ade69836a048a444d0dcf7a53bbdfdb6dc4499ed"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505327",
+      "base_date": "20250704",
+      "content_sha256": "d3fdfb43478c78838456f5f19bbc0c90e30e4eaf8cc3324b17e255c06f84fb6a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165914",
+      "base_date": "20250802",
+      "content_sha256": "d9235b640f21c8445a22316eedeeec462b2315cd44c7c866fe5301c1abc492cc"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534287",
+      "base_date": "20250731",
+      "content_sha256": "a9960abd95951cd40b53858d311a7cf7d3394b862913c3c538aa48d8dda1caeb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507359",
+      "base_date": "20250710",
+      "content_sha256": "4c728542463a6bc6b7c564b940a7364f133d43f138ab7633f256f4d3007c7981"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161672",
+      "base_date": "20250723",
+      "content_sha256": "930350b2fdfafc10b51f485bf4065ee3d285b3f5cd15a72096b4d5db483b04a3"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526529",
+      "base_date": "20250717",
+      "content_sha256": "8431ca215185c9d0d6ef745c03832f996be8905875bbc01e429622d577e32bfe"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506117",
+      "base_date": "20250707",
+      "content_sha256": "d22ab648a0e856a2fd3079d129ed7dd89bfab716b53925eb00f21763e235bdae"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153760",
+      "base_date": "20250704",
+      "content_sha256": "0583e4e0b7de2f7368afe5c161e503e172bcc43b10a0b51705c4a56ad0b62419"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521097",
+      "base_date": "20250707",
+      "content_sha256": "da68ba706b26a14ea87f6596d23819d6a2050dd5d2f6b99c34027d81fa4b3501"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516820",
+      "base_date": "20250804",
+      "content_sha256": "36324be82e39989f4313b5e30523f8aa2bc6343c8c7bed73f68defe01eeae4f6"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158942",
+      "base_date": "20250716",
+      "content_sha256": "22821497f9a207e89b24e5c2aebcc310590f2604492988e472b4cfc43c8628c1"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521571",
+      "base_date": "20250708",
+      "content_sha256": "88dc6a73a3fb12f613aad81f70911ec362f7a9ad5b4ed377d94b1c8034758d8f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514233",
+      "base_date": "20250728",
+      "content_sha256": "227418c111875bb2d5e437a8c80cd1fadfccd9b4ba198c856473d2713f32b400"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162897",
+      "base_date": "20250725",
+      "content_sha256": "ca4c6026aabe110cfed95a973e5b5f62a87a577dc05b17dc024ce59f1f3b5bde"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522259",
+      "base_date": "20250709",
+      "content_sha256": "b4a85ae2d6831c5cdfcbf711c4c331e173f94262a428f550a06a6595ae27c0c3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509576",
+      "base_date": "20250716",
+      "content_sha256": "4520a2cfc21b7359ecd91992cd090a388cedd28c7c00103abb4ee1fa44af7324"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005151722",
+      "base_date": "20250701",
+      "content_sha256": "de4fc6828938e1422fe5ac443c1e922822366b220a31bbdf2eb472a947509dd2"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005523618",
+      "base_date": "20250711",
+      "content_sha256": "9b43d8ebf9f0dcc903e776dee84b51e54c2b6df3f355464b29f1b2d85829791b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515910",
+      "base_date": "20250731",
+      "content_sha256": "321f4a69b9d22c82a535494db2635e0bf595bec5ba52fa1e14b27b9fa97cfad7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161188",
+      "base_date": "20250722",
+      "content_sha256": "88cf1925babe024d7a2373f4c1a6abc0629c0a5eb1b64f44b75c4bba8a8d004a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525962",
+      "base_date": "20250716",
+      "content_sha256": "4ebb20ec0de971f3d3c94559133a9d250b0ece15fe6476a4e458e293e153bb4e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511424",
+      "base_date": "20250721",
+      "content_sha256": "8e0ca365f886bf0a79b85c6a370bffe5cdff108a0416b9c963c23bec057d62aa"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005168126",
+      "base_date": "20250807",
+      "content_sha256": "c78c3d94834145eb1a69a8026a581fe30a9d046c97ef6ee52522676582384f90"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531905",
+      "base_date": "20250727",
+      "content_sha256": "c54830e2f71cee1162906ad64864462b3d302448ae60c702077ddca672b74209"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505303",
+      "base_date": "20250704",
+      "content_sha256": "15fdbead2575b16c1917f54ae536229a3bb0eaca245e91f09d3221d9426df331"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166914",
+      "base_date": "20250805",
+      "content_sha256": "24a12d54d801ac409e6bb4852cdc4e31d5c20fa48fb7fccf84f0c1c5cea2bbeb"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005535377",
+      "base_date": "20250803",
+      "content_sha256": "afd7dbfe5eff16ed062e4f5c59888476ac4fe6f9fecce23d10a5d2d025984d0d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509240",
+      "base_date": "20250715",
+      "content_sha256": "e8b3b49f92ea78d6f7df10aad79e68e08f334e96e24adfb1fa1e4d52827d8e8d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165422",
+      "base_date": "20250731",
+      "content_sha256": "39a2777a87201da28c7bb3b9e28856de068d43b965a44eb9402294db2ea8112e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537008",
+      "base_date": "20250806",
+      "content_sha256": "238646d03f33b080f1e08fda590e2b78dc6bf5011a0d5a464ab652b0b228a2bb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512545",
+      "base_date": "20250723",
+      "content_sha256": "9116831e6be9dab2f3ad5ab742d5ef6161ae2abda0ee691315327cb2d514ba0d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164658",
+      "base_date": "20250730",
+      "content_sha256": "ec95cbaba0ec6d9fcec9424b9dde12f3ff38a0bb8e598363666090a006f2c9ad"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519754",
+      "base_date": "20250704",
+      "content_sha256": "2555ce1a094387d6b852ec6cd194e1fa51077d3e6249d2451cd347c1fdea8cd5"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504334",
+      "base_date": "20250702",
+      "content_sha256": "2807a3caef402512742c8aee443889eb9f61638ada2cb10b9317d6087f9db655"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162335",
+      "base_date": "20250724",
+      "content_sha256": "8ef68c39f47e149cee7bcdb07188354c84e7dcb855d65dc1b598d14fd16a08aa"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005517467",
+      "base_date": "20250701",
+      "content_sha256": "cf7310fdb37ab04c372c0d21e0545c0510937ecf05b695444c7ad520d173359b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516788",
+      "base_date": "20250803",
+      "content_sha256": "a55e991770161b6ea2f2efcd69251706514712350e0e0d8dbe255e94aac21f32"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153809",
+      "base_date": "20250704",
+      "content_sha256": "a9fc4a1a33037943e6e6ce27578b7dcd0a8f0ba7619ea30a2fd321a314866849"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518636",
+      "base_date": "20250702",
+      "content_sha256": "f512eccbba1813abf53d8fbbd570aa61bbfde82d205ae0bd6b24a4f77eb01096"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511192",
+      "base_date": "20250720",
+      "content_sha256": "153b0344014c296f9a0880d21af639512e42546348004e9efa25cfb3398e2775"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163274",
+      "base_date": "20250727",
+      "content_sha256": "625e40a8bd9328f77f59403d67708c127a7476221bcb0431c901ff643257ff92"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526648",
+      "base_date": "20250717",
+      "content_sha256": "1c81947d796280d641957593bf54373a005948332e8b3aaebb527ae7b38d7309"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004518491",
+      "base_date": "20250807",
+      "content_sha256": "b82e00cec2843cfcaeab3d4a3f6532b3a4fbb8b75d9023eb0ffcb4de9cf0cbee"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155843",
+      "base_date": "20250709",
+      "content_sha256": "9c731fc42cf3fb1fc36719716bfa4c9681db87aac9d16269b694f80c6362434c"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534409",
+      "base_date": "20250731",
+      "content_sha256": "1a27e691688e6dc00ef815bb6d39ceeadd2a3b8c381821506e128407846ef193"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517412",
+      "base_date": "20250805",
+      "content_sha256": "3df56e7456342c1698ae6e3791f33ccefee3095a81c14e7cd815e3749addad1c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165404",
+      "base_date": "20250731",
+      "content_sha256": "0f1326fe7dfe7a0f7089cdbfc8da06d857fec31fb7c68c4c2d79ce92752150c7"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536124",
+      "base_date": "20250805",
+      "content_sha256": "34905d5113e668e45df967c0359b41f6008164f2f17269b4fcd1fee1f5d2a2cc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514722",
+      "base_date": "20250729",
+      "content_sha256": "58912cbfae318a177ea8e6b49ba36eea8960067248153179a0c0d658fc5e06ed"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164184",
+      "base_date": "20250729",
+      "content_sha256": "2e3108fd5b6c12eb25b4080b281445281c1a9efa04295862c5fd22f1851fa243"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531029",
+      "base_date": "20250725",
+      "content_sha256": "62c4e1a9de7e431e0e62e7ba71fdfe8246babd05e597027e43303cad7678f917"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514991",
+      "base_date": "20250729",
+      "content_sha256": "bce5ed7b212dab509f7a701e29acee6f31139806ed223dee4807bb3f9a6ff675"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158502",
+      "base_date": "20250716",
+      "content_sha256": "0e1506733999ca1e6769590660c4eb3aaac0c1daa27a22d1403fcd702d999f85"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520635",
+      "base_date": "20250707",
+      "content_sha256": "2ee8f35771c127166b4b6c7ea4125318cee00cd34d4796e46d1464a330fe9f4b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004511937",
+      "base_date": "20250722",
+      "content_sha256": "3a3969ba824c3a5f8d5ffb08724793c259ae81d127e8d47bed1a6393350b85bc"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154122",
+      "base_date": "20250706",
+      "content_sha256": "5c6054529e725ba7d64e1f4d8ef0b37d67c0f8799cf8df41e4749a122b57f0ae"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005518651",
+      "base_date": "20250702",
+      "content_sha256": "955c9b3ce6bf859bb837eae38d2f867033e8eb21495cd2e9445777c3cfa11a4e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516712",
+      "base_date": "20250803",
+      "content_sha256": "41eede5f457f6771e788da809ca9893a8aadd39604826ce1b6d482d23759b4ab"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155222",
+      "base_date": "20250708",
+      "content_sha256": "f546124e4933733d03f5dc052c9577edf57acea3e00e2ff19c38f93f7503e4ac"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519487",
+      "base_date": "20250704",
+      "content_sha256": "759986ba54a6b17a1783f90f2f9be2a4c4ef517475749619b15bfc5de4a1052c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516467",
+      "base_date": "20250802",
+      "content_sha256": "95bb84bc87a822dc05f809b8ac5d96de8f63fe04397261ed32b3a490c264dbba"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165570",
+      "base_date": "20250801",
+      "content_sha256": "dfcc773c0ce9dae8c91f3c1e3690752f62fc07563050d587a7fd74fa8f33917e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521448",
+      "base_date": "20250708",
+      "content_sha256": "1f07439e42ea6be93fdd15134610883a1f8c35d8b29ef771f85afd9333030cdc"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505328",
+      "base_date": "20250704",
+      "content_sha256": "8fd5f3863253712e9987c7128a3ca11e116de455a9c033a9c2398a83f3cc2955"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154724",
+      "base_date": "20250708",
+      "content_sha256": "776ae45bfd33dc258a58079d82f37ae6a618f232ff0e7a296402a389fb39fcd6"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519686",
+      "base_date": "20250704",
+      "content_sha256": "5d212f16c58fd6e9d297664967ed3ac668b238387bef7990e23b2c440f56dbd3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512979",
+      "base_date": "20250724",
+      "content_sha256": "4ad847ed0a749e7a0b1e85dd78960f9ac5709c57f1e8baf29aa8b80f5477b74a"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005156137",
+      "base_date": "20250710",
+      "content_sha256": "3e9c9bd064b158fe8e3115af9ae7309f4cc7b0c6fd9b578d5fe07243a9dee0a1"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519772",
+      "base_date": "20250704",
+      "content_sha256": "a483d8ba4aa3bc8879c73f303eda24daff4453a9022ff91e4f69fa87f7f5e22d"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506368",
+      "base_date": "20250708",
+      "content_sha256": "e18b063e353c7f5584ad9fdb2ceb5f38fb91a7325adf8637309badcc7bb49b87"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157950",
+      "base_date": "20250715",
+      "content_sha256": "7d2d43dc5210bf10ea514c00ec79fb2b54f7d5ac3ac09245eb90d5d748cf36d1"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519294",
+      "base_date": "20250703",
+      "content_sha256": "c9465de0d1e9a44889dc1b8389d7a0dd6e48ec01b0282295e0b65d77239aec06"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514708",
+      "base_date": "20250729",
+      "content_sha256": "bfce72f4bd0df79c44daa6fe59362bec212d0dd6c999fb9ad9b56f04424ba3a6"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162914",
+      "base_date": "20250725",
+      "content_sha256": "a1587a54a501948566082e63b6e72b0ceab93ad199afad2842375aea41d083dc"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521839",
+      "base_date": "20250709",
+      "content_sha256": "a21138313cdd9fc8d92588c856ab2db4587c4c294486727043774a9823f38ee3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514037",
+      "base_date": "20250727",
+      "content_sha256": "2c5575abd2d867b3b0ab38f20a5da97c16e9e9e9ace047e2a7c7996d52f4d2d9"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164415",
+      "base_date": "20250730",
+      "content_sha256": "d5425015071093af0270df14145ff2890f3f37e7e73e36ec51aee9b18e4a9206"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526143",
+      "base_date": "20250716",
+      "content_sha256": "8ff750b04296180c70d44439730e7e698c4c42d0d9af1fa794ecdbf75b12293e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509941",
+      "base_date": "20250716",
+      "content_sha256": "9d5404728e06c2c2ae03aab0212d0c0bc3185e7a3996cb5a0b5b7f97713423d8"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167497",
+      "base_date": "20250806",
+      "content_sha256": "75fc40c44711d569efd08d2fb524674724cc66a0d1dcd27ee8ad62b2ef5874db"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005520294",
+      "base_date": "20250706",
+      "content_sha256": "708dc6803f2fbae8a0c49fd21ee22c949548335ec9ca856e8002d41c0fa0bec0"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516631",
+      "base_date": "20250803",
+      "content_sha256": "04a6ff9f8d5ae00bbe743168b477605d3d1eb4a10919c151243d2486b76bfa07"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152849",
+      "base_date": "20250703",
+      "content_sha256": "15d67d36f9220c981dc9e334defeb72775d0cb2992dfccb36c281f6d21da9572"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528091",
+      "base_date": "20250720",
+      "content_sha256": "70ae410b2ec16e18662e30f7e648e40133e655ca19e5fca1b743b891ce9f714b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505370",
+      "base_date": "20250705",
+      "content_sha256": "10375ede6ca9b455a222f2d8bd7e762895679162a6eb85fa6cf251c83821fd7b"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152081",
+      "base_date": "20250701",
+      "content_sha256": "4951524a7e0455e8d9d3d481eec37eee8a4d996b76ee91841f4639dc797b4d12"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005533230",
+      "base_date": "20250730",
+      "content_sha256": "b7ebd6585c454a47bb28cfaca25a9bd18513dd2e3bcb7349dcee9a6f16ae4d3a"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505839",
+      "base_date": "20250707",
+      "content_sha256": "074e122085f302059c2e5dabfab20d3c4f7f8f0ec209c30938a71246c57dd3d1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005151760",
+      "base_date": "20250701",
+      "content_sha256": "8da5a4a90ad589797e149424adeaca661badccd218479a23b8284bef2e7447ef"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005530111",
+      "base_date": "20250723",
+      "content_sha256": "4cc33ea1a0cb3a6eb8941bf34a174958613901149fa4c5efb7cdf69f33d3b533"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515003",
+      "base_date": "20250730",
+      "content_sha256": "a2af085ff8cd4169aa3d62307e6c3cd4d65c70869b2df5f9bdac91cd4d192f51"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158583",
+      "base_date": "20250716",
+      "content_sha256": "3f41eb1f0378f3f0ccc8473088f14b658aebf4ce76ed5e993696005cf965aa17"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537494",
+      "base_date": "20250807",
+      "content_sha256": "289d042e4e8540426d19a120e8e75df6af69aded479be3cda37738c2a896a4fb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506383",
+      "base_date": "20250708",
+      "content_sha256": "3e4170e5893b3bfb58031565bf81fb87337b18040bdd60bc0b4cba89ac150853"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005164348",
+      "base_date": "20250729",
+      "content_sha256": "cd19bd941dbff307345458091cb1f04f901d40e34a80cdfc073f3122f40ea6e5"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005537151",
+      "base_date": "20250806",
+      "content_sha256": "fe805bbe7beba6a101eb31db19c90789538572301714db32f9ab3a7a407c0907"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004507630",
+      "base_date": "20250710",
+      "content_sha256": "e10a028b3b6596b1b9f7283f755ab021e8d77dc0a922e77dfda73a8ea3534549"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166853",
+      "base_date": "20250805",
+      "content_sha256": "d88a062e544d340caa7df53277a87f493f7f94aac5ebb0fd60adab32f7044cb0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005525959",
+      "base_date": "20250716",
+      "content_sha256": "f297ed21e61ba068bf59b8a8173a4cbeba9d66ef8a91292181d29cfaaf73b4b3"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509322",
+      "base_date": "20250715",
+      "content_sha256": "01c43931afce9c1e5f552f859c73362b8480998863d186bcd3a620920491347d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005162121",
+      "base_date": "20250724",
+      "content_sha256": "22ccb4ac133b1925d60fde8be5e8d7d63b7ebc82e34ee1047f579a1ca0306129"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536730",
+      "base_date": "20250806",
+      "content_sha256": "08d4af19d165c5bdb94679cb8def0c68df23155e78fa4b373a0a490dacdfb55f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512561",
+      "base_date": "20250723",
+      "content_sha256": "aa7d0cdc642f64950fd6596709a759107e2253af57b9d86dee08dbcfda07430e"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005154558",
+      "base_date": "20250707",
+      "content_sha256": "d5298459ca1129fb559dcf89fd7bd32ea33e140f98d67012f92b6720b440975e"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526101",
+      "base_date": "20250716",
+      "content_sha256": "ad0865f75aaa5dcf866be827c9e8a7074743449f2dda31e60095c1b06b43d22f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514888",
+      "base_date": "20250729",
+      "content_sha256": "6b125648eeef074dc1bfddb39374f747a32f9db480623a8809c3bc36f8720ae2"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005151799",
+      "base_date": "20250701",
+      "content_sha256": "45e2b96c9e4cef17e80bc8c370b7055229729100c235467c0a1800435b109de0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531446",
+      "base_date": "20250726",
+      "content_sha256": "35cebcd3f280f73636c8c18ed98cc0db260eb9fa14c48e1c6b7d6161e7d9b394"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517772",
+      "base_date": "20250806",
+      "content_sha256": "d37c53e4936af63b2164186f5bb8b5f93a286b814bf5cc440b417a90f4ef7c6d"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153685",
+      "base_date": "20250704",
+      "content_sha256": "fedb487ee59cc8d5f99a6aab217b34bc67d5901fcffbefaf011fc571b0fb6b66"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536486",
+      "base_date": "20250805",
+      "content_sha256": "270a1615c228b93810fa92076c59a75eaf85f812aca7a0f50c68704a0b538f14"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504401",
+      "base_date": "20250703",
+      "content_sha256": "08e6c533ce247082cf7c0aa2a92c7b1a2cb6e7e8330db3ef372623c64b57d0ab"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165160",
+      "base_date": "20250731",
+      "content_sha256": "2aba197297973ba44f5208c19f0b6e8f6e469e3a8c1e4ec8a6982bf058358857"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005534992",
+      "base_date": "20250801",
+      "content_sha256": "9bc37ac39e7c7a208d3aac3b9c7cd5db287e612a033a71e1e35669e20eaba930"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503417",
+      "base_date": "20250701",
+      "content_sha256": "f1641cf566d0c010f73069407a21ce476e16e5517f7bd2c2b5b493dd14ef716f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155123",
+      "base_date": "20250708",
+      "content_sha256": "d6dd6c3d55066427619a33f5fcf6184bd23628b674a2fe3161a1e3472c2643df"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522464",
+      "base_date": "20250710",
+      "content_sha256": "41db7bc09a8b05204a2591314d0a3a6ab6690d9b98badee35deb7ac304fd87fb"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504351",
+      "base_date": "20250702",
+      "content_sha256": "8945e869c8c4d78a77dcc921ba4b702eb31fcd4932085fa910c3592567270a4c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152828",
+      "base_date": "20250703",
+      "content_sha256": "aba0702b1656379cfdc040ff275e0dd6566e92a834d4e07f2b020efba541ddc8"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524890",
+      "base_date": "20250715",
+      "content_sha256": "f30320569ba80105c0cbb2d87c77614c8089e309cc847a7f32887e3a8c13165b"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004509959",
+      "base_date": "20250716",
+      "content_sha256": "d205e628ca444d3d84de18b3941ca7881e472d69475168d7b8a0321681ddb919"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005165471",
+      "base_date": "20250801",
+      "content_sha256": "3887b9fdd752f176faecb555da077279d49aaf044bc19e661749e083315f217a"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532078",
+      "base_date": "20250728",
+      "content_sha256": "7e80dd0ae8990ef0018cb8d466a7d560c866f78ca1e9898f23e25abf963785f7"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004513748",
+      "base_date": "20250726",
+      "content_sha256": "c7645c5cec37c94cf02b23cd145a99fe3c9adf6d185853be9a1c521bc3292ce1"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152872",
+      "base_date": "20250703",
+      "content_sha256": "4d74425250e8a86356c03e6c8d643e4d57d1ca420a79f5b77df05dc405eb9a22"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005519976",
+      "base_date": "20250704",
+      "content_sha256": "9fa38e4f768134b5210c6b704b798f8f7d7784376e23ebf597d66039139a83ce"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004517328",
+      "base_date": "20250805",
+      "content_sha256": "2bc4e4b88eaa1e56080142a3f565390c4f9af16f9ba7d7ff093e2f5fe5322854"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005152406",
+      "base_date": "20250702",
+      "content_sha256": "fcd2b8ea31b6b4e518b5faf25333de231c9237597b91fbeea673b6e0b61b1589"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005528763",
+      "base_date": "20250721",
+      "content_sha256": "cebdc43562909a61159ea31665572374acd614e32254b45d6f244d56949fb1a7"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004512740",
+      "base_date": "20250723",
+      "content_sha256": "0ad563b1983cf9869f5634b818a9ba4cfb3959cc4abe6f152df329e70aa3e25f"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005166324",
+      "base_date": "20250804",
+      "content_sha256": "47655f87892e78a31bb551ebe1921dd49051c70171b33df700670588588c25e9"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005536035",
+      "base_date": "20250804",
+      "content_sha256": "611ff540a15b5488c00b8a44b33f32769797c516e7e7c3e5f47f5dd8fea43690"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004506221",
+      "base_date": "20250707",
+      "content_sha256": "e6b62870c50fbf7686947ed655a80ee1daad044549cb5f41a00f1ef3eba1bfe7"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005155720",
+      "base_date": "20250709",
+      "content_sha256": "17cd7541e452e8888720bc21d56c2fee448a7d89f17aa1a7f87170941492c2f0"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522239",
+      "base_date": "20250709",
+      "content_sha256": "a78c3233a0761ba4d83a8303abc42f2d32fcc9f49e553759cf3e43bdcf7c269c"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503358",
+      "base_date": "20250701",
+      "content_sha256": "584306eab1593fd3c6c98faef60fd5dc4277bd1c1900ba10199fa7602b4cb9a9"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005158063",
+      "base_date": "20250715",
+      "content_sha256": "91526dd32f9092a5c3cc462b8b8b412e38598735c2d8c1951d8f7c2c26a5ca76"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524857",
+      "base_date": "20250715",
+      "content_sha256": "25df7ab6622cf0720f32f4b63db21217dcba165ad240ce70104a4c31d6603c0f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505247",
+      "base_date": "20250704",
+      "content_sha256": "c2ca53404dcf5af9f6466eddd0ee2bdf5a687ff111bdde88a083b02e8c66097c"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005153902",
+      "base_date": "20250705",
+      "content_sha256": "d5285c9307da134a5f062959f0b81cc45651a2063d022c7bfc1ef38a5eb56a50"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005521504",
+      "base_date": "20250708",
+      "content_sha256": "33d5a1b1a45ac64d4d2dd94471404cba51def885947f6f72cbbb197abde95f6f"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004514527",
+      "base_date": "20250729",
+      "content_sha256": "d32e0892fed8e9f9be9f2b0112a8b94e120238613d98ab1308b82a8eb239a163"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005159800",
+      "base_date": "20250718",
+      "content_sha256": "4720869261446e42b83490975dbce431bc1e42c91dc6b0697ff5c0d8cfffa6dc"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005527255",
+      "base_date": "20250718",
+      "content_sha256": "15027d5b720344b53311dc7212e4d22f92ab23daa262b970455eade9c7ab86c0"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505738",
+      "base_date": "20250707",
+      "content_sha256": "1325d4d9cc5207f39038576cfc6df3f1475b849f6e739f036798137b784516ea"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005163364",
+      "base_date": "20250728",
+      "content_sha256": "c454e7785a99228d2e7c7566d28b29f61956342835192c1fbca3e35b11398c06"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005524237",
+      "base_date": "20250714",
+      "content_sha256": "2c1e12c8c6dda9a324304d1e4c9bfa608024375dd9664e20b11bbdf7c354ef8e"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004505326",
+      "base_date": "20250704",
+      "content_sha256": "b246f9fd0a960cb804bc62129ffb671873e2749e4d3ac2fe9f72d9aa05198ed2"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005161353",
+      "base_date": "20250722",
+      "content_sha256": "70814d0df1984850e219f4d7c890395a8a69c99f6d758ee1aa78e0e046a65f1b"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005531747",
+      "base_date": "20250727",
+      "content_sha256": "d9da645477237e6b335ad840d8a469d4d5a2090603ccd1e1c6b72027e2f96f84"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004515927",
+      "base_date": "20250731",
+      "content_sha256": "e591ab26033193c3976d8e03a6fa08e5cbadc0dc4c1dce47deb9b42cd149f673"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167783",
+      "base_date": "20250807",
+      "content_sha256": "825c8a98d424144fa01399cc3ab2d01e91a3e4719fa154b91cc88d248b86578f"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005526293",
+      "base_date": "20250717",
+      "content_sha256": "a5d870c1e4a2906a445784063537c5c879dd467f905c697be764012b4ef07550"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004504420",
+      "base_date": "20250703",
+      "content_sha256": "75a146a222d9afc779614d71d781ba9509f21c0a8968a2c05b30eef1fab60d79"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167580",
+      "base_date": "20250806",
+      "content_sha256": "2afba230ad63e33079f114599d80ec9894d067707c2e907db01d3b40fcb4a823"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005522634",
+      "base_date": "20250710",
+      "content_sha256": "8f61e3f576f3107a72d22562b271dccc2e8180a69a85fd1506631c5318f30458"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004503893",
+      "base_date": "20250702",
+      "content_sha256": "78fcf0b628a4709c019e02bcc74f488b79658bb375b344316536de41049157ad"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005157944",
+      "base_date": "20250715",
+      "content_sha256": "adb7d91f5783e03cf6ce2fdd5beb1bc4d1ef39b0e5c5ad2167aaf6eef20013bd"
+    },
+    {
+      "oid": "009",
+      "article_id": "0005532343",
+      "base_date": "20250728",
+      "content_sha256": "4a31a2e3710fc6cc4668822500a0356eb6e058ac397da5cb9546cd9fcb339f93"
+    },
+    {
+      "oid": "011",
+      "article_id": "0004516082",
+      "base_date": "20250801",
+      "content_sha256": "1ce4847c670bb616bab22998cca69d4db941dcd6688d60c494f9b68986f0ed75"
+    },
+    {
+      "oid": "015",
+      "article_id": "0005167344",
+      "base_date": "20250806",
+      "content_sha256": "062533cb32db8ad4dd9eb77baf1179728435a4e6d4b652d428b1bf0ba980f574"
+    }
+  ],
+  "cases": []
+}

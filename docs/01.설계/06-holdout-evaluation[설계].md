@@ -84,5 +84,8 @@ uv run --no-sync python -m newscontext.verification.holdout --version 20261210-r
 ```
 
 - 현재 상태: DB 기동 후 선별 완료. `data/holdout/20261210-report/` 600건·20그룹, `configs/holdout-report-20261210.json`(status selection). 30기사 입력 20개를 `data/holdout-pilots/20261210-report/`에 생성했다.
-- r0 30기사 pilot(`report-runs/02923dd9eeaa`): `needs_review`, supported 0·partial/insufficient 8, verification `needs_revision`. 30기사만으로 report known_good이 나오지 않았고, 남은 병목은 report 생성·선택 품질이다.
-- report holdout은 20케이스 규모라 v0 20/20을 채우려면 후보 생성·라벨 결과를 보고 창을 확장하거나 추가 선별이 필요하다. 현재 r0는 known_bad 후보로만 쓸 수 있다.
+- 2025-09~10월 랜덤 30기사 r0(`report-runs/02923dd9eeaa`): `needs_review`, supported 0. 초기 통보·명령·평가 근거가 없어 보고서 질문의 사건 흐름을 채우지 못했다.
+- 2025-07-01~08-07 **사건 완결 창**에서 600건·20케이스를 다시 선별했다(`holdout-report-20261210-event`). r0 30기사 `report-runs/b329a7ddb055`는 **6검사 verified(shadow)**, coverage 0, supported 4였다.
+- 완전한 기존 30기사 입력 `db-reconstructed-20261208`도 `report-runs/874252dcc2e4`에서 **6검사 verified(shadow)** 였다. report 생성기 자체보다 holdout 기사 창 선택이 핵심이었다.
+- `자동차·부품 관세`를 automobile scope로 인식하고, supported `agreement`의 automobile 범위를 허용하도록 수정했다. `pytest` 184 passed.
+- report holdout은 20케이스 규모라 v0 20/20을 채우려면 후보 생성·라벨 결과를 보고 창을 확장하거나 추가 선별이 필요하다. 현재 r0는 인간 blind 라벨 전 known_good 후보로만 둔다.

@@ -14,7 +14,8 @@ REQUIRED_ACTOR = {"notice", "assessment_a", "assessment_b"}
 REQUIRED_TIME = {"observed", "market"}
 SCOPE_TERMS = {
     "reciprocal": ("상호관세", "상호 관세", "reciprocal"),
-    "automobile": ("자동차 관세", "자동차 부품", "자동차 산업", "automobile tariff", "auto tariff"),
+    "automobile": ("자동차 관세", "자동차 부품", "자동차 산업", "자동차·부품", "자동차부품",
+                   "자동차·부품 관세", "automobile tariff", "auto tariff"),
 }
 SCOPE_ROWS = {"notice", "agreement", "observed", "market"}
 GENERIC_ACTORS = {"주요 외신", "주요외신", "복수 외신", "외신", "전문가", "관계자"}
@@ -324,9 +325,10 @@ def validate_table(table: Table, segments: dict[str, Segment], candidates: dict[
         if row.row_id == "order" and not re.search(r"서명했|서명한|서명했다", item.text):
             add(row.row_id, "evidence_id", "signature_support_requires_review")
         if row.row_id in {"notice", "agreement", "order", "scheduled", "observed"}:
-            if row.status == "supported" and row.policy_scope != "reciprocal":
+            if row.status == "supported" and row.policy_scope not in {"reciprocal", "automobile"}:
                 add(row.row_id, "policy_scope", "policy_scope_mismatch")
-            elif row.status == "partial" and row.policy_scope not in {"unspecified", "reciprocal"}:
+            elif (row.status == "partial"
+                  and row.policy_scope not in {"unspecified", "reciprocal", "automobile"}):
                 add(row.row_id, "policy_scope", "policy_scope_mismatch")
         if row.row_id == "market" and not re.search(r"\d", item.text):
             add(row.row_id, "evidence_id", "market_number_missing")
