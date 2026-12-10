@@ -209,7 +209,7 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 5. `create_agent` Part B는 1~4 이후, 읽기 전용 도구·예산 하네스·고정 baseline 비교를 거쳐 핵심으로 승격
 6. DB·Crawler 통합: PostgreSQL 쓰기 실검증 → `article_versions`·해시 스키마 → 그래프/snapshot DDL
 7. 이후 FastAPI·PWA·CI
-8. **holdout 후보·라벨**: 40그룹 온톨로지 후보 생성(유료 승인) → 독립 라벨 → `configs/holdout-20261210.json` `cases` 고정 → shadow 측정. 보고서 후보는 별도다.
+8. **holdout 측정**: 16케이스(batch1·batch2) 라벨 확정 완료. 다음은 **blind 독립 재라벨 + 새 검증 실행(유료)** 으로 activation 근거를 만들고, 필요하면 그룹을 늘린다. 보고서 후보는 별도다.
 
 ## 8. 로컬 산출물 (Git 제외, 다른 PC로 복사 필요 시)
 
@@ -220,6 +220,8 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - `data/comparisons/` (raw-vs-web, deepseek-web)
 - `data/temporal-probes/`, `data/temporal-holdout-20261208/`, `data/temporal-frozen-holdout-20261208/`
 - `data/holdout/20261210-tariff/` (400건 비공개 번들·매니페스트·워크시트)
+- `data/holdout-pilots/20261210-batch1/`·`data/holdout-pilots/20261210-batch2/` (16그룹 후보·검증)
+- `data/holdout/labeling/` (batch1·batch2 라벨링 패킷)
 
 - 이 PC에는 현재 `data/` 폴더가 없다. `articles` 데이터는 PostgreSQL로 이관했지만 보고서 입력·기존 실행 결과는 별도 복사가 필요하다.
 
