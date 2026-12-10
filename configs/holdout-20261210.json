@@ -1,6 +1,6 @@
 {
   "version": "holdout-20261210-tariff",
-  "status": "selection",
+  "status": "labeled",
   "rubric_version": "adr-015-v1",
   "max_false_fail": 0,
   "registration": {
@@ -46,7 +46,1000 @@
     "labeler": "string",
     "reason": "string (원문 문장 인용 없이)"
   },
-  "cases": [],
+  "cases": [
+    {
+      "case_id": "ontology-b1-g0",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g0",
+      "path": "data/holdout-pilots/20261210-batch1/g0/ontology-run-de6714ac",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005569842",
+          "content_sha256": "fb555969bde9b3b306614496acd1430e47a3e3196f6bee8b4013eb225726469f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004548934",
+          "content_sha256": "86a94c66e86766024aeb9ea51fb8f407388372acc007012ad4bbeb5d33c5ec24"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005205076",
+          "content_sha256": "3d4e86134afc658ff227948486d3e3e7785cc364e97860c62a7b1e501f8dedb9"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005580633",
+          "content_sha256": "6a9704c8e0fe334ab73d503b7b6ad6893070a8bece25438b9542f7e649d8fbb7"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004540043",
+          "content_sha256": "42b30e4f798f99b7e04808c48f7239e32ec7a9272d901dac27ef135f9fd242bd"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005193927",
+          "content_sha256": "ea4afb07d9b3f900f5a4010e89106e80ef320c1cdffba3cfd2b1d6369d4872e7"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005580039",
+          "content_sha256": "8eb7af883e58f4be3868c373dc38c1cbf29b00bf106ee59205452866f0f060b2"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004546937",
+          "content_sha256": "139f0f1fd714fba15b42966e171f32e979c1eb94e7cc1c2f486b091ed586295b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202365",
+          "content_sha256": "4ccf9547fa61d35349bd1916c678ac6afda307448af7a66f4d7c91a3eca5a068"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005566977",
+          "content_sha256": "db11892fb4843bc389a2355731f7067578a038d077d0a7b3afe2aa7bf067f0f1"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "6타입·5관계, 5검사 PASS·red 0, 정의-예시 충돌 소견 없음"
+    },
+    {
+      "case_id": "ontology-b1-g1",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g1",
+      "path": "data/holdout-pilots/20261210-batch1/g1/ontology-run-13136333",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004546403",
+          "content_sha256": "051b80333d55acb983b96e96918fd5c6e5958768ba4152a739067deca4b49259"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202032",
+          "content_sha256": "aed011a06cf9abfddbd6b5592d7ea263d44d245933161288d3eb3b03541a15cc"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005560111",
+          "content_sha256": "dbdf0e4880125c756ad3f4a60d425cfe0e5cd716ef1081c0b58fb76efd0c6718"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004537597",
+          "content_sha256": "d762c751dc5848608e7f8b962719b757db6c92180070163a92a0135d2d8da42d"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005191123",
+          "content_sha256": "2d9179f03d2c8ad978a7bdff684af30f1a849f1b163519c1e5c2d9d12519fa03"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005575640",
+          "content_sha256": "44be14907e0ad5fe3336e33a5b4b4bc588d889ec17a8ed5c865a5bbb4a316e7f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004533227",
+          "content_sha256": "f232de39d06fbd947e99846c306039532157386680d514f1c8bd2350a901a26a"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185364",
+          "content_sha256": "e0912deb279d4314a9a0370a52898252b56b6a8768ba57ae5ca5535137ab29cb"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005570154",
+          "content_sha256": "d45203531e3721c03cbb13401049bb1d750848f6c39236cea3fb4b49c3abeb7f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004544679",
+          "content_sha256": "076a823efaf11c32a463c00fc8c921814c8ab4dce1d8480eb4e51a17a0817bf3"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "관계 source_type HanmiInvestmentDemand의 근거가 전문가 해석 발언이라 타입 불일치"
+    },
+    {
+      "case_id": "ontology-b1-g2",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g2",
+      "path": "data/holdout-pilots/20261210-batch1/g2/ontology-run-ac72c941",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005199515",
+          "content_sha256": "cde8d76cd30732763ab7cc0b835f27e28fcf2b7fc256417134f444005e486ec8"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005567726",
+          "content_sha256": "dbca1a944ac2ff8c427e3787aead2b449eeee3209e466656d9bd8c5d03b8ce32"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004539640",
+          "content_sha256": "4c6cabbc1abb6bf418b9f2d613fc7a1111e30ef60b18c12ac2cf35cf1e43875f"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005194458",
+          "content_sha256": "f446b4ba2f31fdca9390b544fc0f4c40776d24a67db5151c4cd4e9f26b5ec305"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005557571",
+          "content_sha256": "fc20ec28831d03c75e10797796640a0fc5e1fe6009fc79d49d01e753ef9b3431"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004538705",
+          "content_sha256": "e004023ab362d4489814c4eedf88f9ba86afc26e81dfa10dbdfd6e7f64c0babc"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005192484",
+          "content_sha256": "071209da688be57ba426dd5adfa30c7b893b9e06ad6a96c8959a42d851b1532c"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005572253",
+          "content_sha256": "4abcfcb283ade06ea366de5c2d416eb0da605ce0dcbdbb951f06fbe0fb1625cb"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004532157",
+          "content_sha256": "14105a06751dffd1499597f973b4f84850fb8572964b0f69d7e7ed8da2611036"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005184421",
+          "content_sha256": "cb094a59ed7fccb8339b4568dd8832c4bc69457c25dd78722b595a4efb4ba423"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "단순 영향 언급을 '한미 통상 연계 쟁점' 타입 정의로 과잉 해석"
+    },
+    {
+      "case_id": "ontology-b1-g3",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g3",
+      "path": "data/holdout-pilots/20261210-batch1/g3/ontology-run-809d49c2",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005558393",
+          "content_sha256": "46b08115233f0115184b9ae5de8bc491b97efb410590c6f083373c3880cb04b1"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004542138",
+          "content_sha256": "ec7f6493d54b05ea837d456f2d133cf84ea78141aa8b29bf12db6398f6a88faf"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005196198",
+          "content_sha256": "ea4e5e5f28cc504db0af8559143a0883e8d5018c330c941ddb76c648e613129c"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005561782",
+          "content_sha256": "804141ead6576f060825e9b0354c9fadffc9d31efec4528b1c3f6636f2b1189f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004549363",
+          "content_sha256": "3c7f516597af997e3e0fe5187dae54a59454cf08f01d2488820c5edfac7c9820"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005204228",
+          "content_sha256": "132fc62fc0cf74aae71ee6051b6036a14cea60b36076ba14f91560c50b258f45"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005577556",
+          "content_sha256": "a02234e63b7e32d8fee4b683f4cce41f757af2e8e7f0aabcc88dfeb20505712e"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004532263",
+          "content_sha256": "f7a6829eee9c48fe24327ba831e69d94cfabbc0f387dd9b5bb56ed58c38abf30"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185039",
+          "content_sha256": "5724f392daa55c5b1817941bc4ab6e80a94af1a176429484d89291492ac4fd51"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005555133",
+          "content_sha256": "0999e1f089ec63102233b438e0ec6e1e05b511773ab1ccb3cef172698448995b"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "NegotiationStatus와 Interpretation 경계가 모호해 중복 분류 위험"
+    },
+    {
+      "case_id": "ontology-b1-g4",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g4",
+      "path": "data/holdout-pilots/20261210-batch1/g4/ontology-run-a8570726",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004534359",
+          "content_sha256": "c1b3710d587bcb5ea07db013cc668318594a50d550e4390f7316dc7adea216bc"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005186840",
+          "content_sha256": "a7faae87d393e830b391b6e4b6ffebd74d60e0e5d95559ce0e18cc5118a7b5f1"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005581051",
+          "content_sha256": "b5a313765fe8abaae06bed54344b1d371b07289cc000faa57f85895dfe8def21"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004545324",
+          "content_sha256": "94d47d6cc52d2fce31afb7667a47b295f8621d14502a6f904f3f3aef4f67136f"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201070",
+          "content_sha256": "ec25151a15184ceaba56dc19149d0d8168e1b754dfbedb537704e7f2d403228b"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005554870",
+          "content_sha256": "654add7335e6ee3bbaa2629f938ff573bd39278450373858c5e3bc837a5a2b35"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004549216",
+          "content_sha256": "5059d6b5be04eba47d293799a562b1bcf71a08a64360b1644936123cffbbfea5"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005204119",
+          "content_sha256": "71818ec72a7aaf6964a99fa2ee007a0a46215be411bfd9cf70536e20a4089348"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005566141",
+          "content_sha256": "602e06338482f161a1a46e6f43c17ee8b0ff83d69e80f03089fac696052c3477"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004549520",
+          "content_sha256": "11bd9b6769f650e00bc784fd042bc4ba3856fde4180d371128eba4aad21a734d"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "타입 정의(조치 상태와 구분)와 관계 예시(상태 언급) 충돌"
+    },
+    {
+      "case_id": "ontology-b1-g5",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g5",
+      "path": "data/holdout-pilots/20261210-batch1/g5/ontology-run-62389a88",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005181530",
+          "content_sha256": "9d4cf433c5d4db34c01a6e643c34cb7894b0d5dfd7e52cc3b54517e49c145fd5"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005579102",
+          "content_sha256": "186d0b994914d6baf3be9b8a6df50cb0d44d15a72c074263e0d97ad90196973f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004529421",
+          "content_sha256": "7e33b19548ea052b8dc2eb76eb3113d7fdcb409c22c42941a4f8aa0c213892fa"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005204084",
+          "content_sha256": "7270020d039674429491929d5aff190daa541f098f7a5b3ad15d511df93f474b"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005557754",
+          "content_sha256": "9eeaf0a7d31cbe64fe20a28205e4fc6cb407f62c79a671b71d2330b867e66bee"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004547559",
+          "content_sha256": "583051418c0818f22a4026522b7dd8addee82bac8e780d6d97ce868b1b64e64b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005181403",
+          "content_sha256": "86df7aae69736542e33ec4ae6dba8a9712e8354691f58888ce1908d8a40bef26"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005571530",
+          "content_sha256": "1ff64e0bef5ed0cc644c56c6e155a9ded1919cc8c76b733a243b23658c0ec935"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004550051",
+          "content_sha256": "2acb96948b9929e6fa7c54f79fe4828ef8df949c229ea06df87f8f8a542add1b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005191204",
+          "content_sha256": "060d0fda3108b0e6513a7f69241432298494ce6a18c49c4d3cbada290140c65d"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "OfficialStatement/PolicyAnnouncement 중복, reported_with가 인과를 암시"
+    },
+    {
+      "case_id": "ontology-b1-g6",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g6",
+      "path": "data/holdout-pilots/20261210-batch1/g6/ontology-run-669c9a0b",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005574871",
+          "content_sha256": "b914b17dbd488bae8b9da7775b1326298cb7541f0ee08f3714fae98fffbe821e"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004529845",
+          "content_sha256": "976d7a859dee1353e464074d5b4ec9a35b35c3adf7161bc0a9c0f74c7a51f7e1"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202066",
+          "content_sha256": "862cb9079c89f977b2ced21b2127581d71ce74b3640af8e94267cb2cf931fd6e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005579674",
+          "content_sha256": "c2b43852c85e1566a1e95b366d433b4dd30dee211afeb69fb3ebd3b533147c1d"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004537727",
+          "content_sha256": "beef381bd5416eb40bcbca192d138d2aeac59b401b2a511fa63a67f77253112c"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005183426",
+          "content_sha256": "1d683a7874316210992d5677c6af966971630dbc99f73b6f9e51125ff005d398"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005550910",
+          "content_sha256": "001bd0d4a9b4586ccf1852dd01ed8a4c0c3953b7dc6746be285bd2c22dda8f78"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004546518",
+          "content_sha256": "dd47709016faee4fd6e78c4c316dadd4dc7eb847135dd28d67d7700e41506292"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005196162",
+          "content_sha256": "42d9c8f2a664128b7d1ebcdb75ae5f7099caede1dde48688586acaa87f04bc0e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005574833",
+          "content_sha256": "cf5bca9f86474bff55f2b6aa33b96086121fe86de6c5debe4ad8c217d5d707ff"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "TariffAgreement/TariffRateTerm 중복, 동일 예시 공유"
+    },
+    {
+      "case_id": "ontology-b1-g7",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch1/g7",
+      "path": "data/holdout-pilots/20261210-batch1/g7/ontology-run-1f53407e",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004531217",
+          "content_sha256": "a2c1f11c3077585f43c98c6d423a9d03094be34a11f39a23518614f6a2243a8b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005197608",
+          "content_sha256": "528702ab44587dc7cc23a72c5680b74db36f70c4b843316d57cd6e4e011f553e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005574850",
+          "content_sha256": "0df3e3ba11c9682dc2f4bc7a89c185015ede83fe64e3c450e56fdb66b63ac610"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004541314",
+          "content_sha256": "f003e1aa43ff647eec273ea773e7aae0a61a7711c8598ff49f9b68326a7a41f2"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005202628",
+          "content_sha256": "e6289052ed7adde05ed4840ef5a8466079b26694bdc2f81b7bff108448086fad"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005571050",
+          "content_sha256": "6149fba6e7abd3625262af6fa93440e1e58a169408ca061dc286380702bf11c7"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004542862",
+          "content_sha256": "e67a8a8b82c74e317d9337f1437c0934552e3e2072fc806eda16c1008991493e"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005178341",
+          "content_sha256": "61777f1f7feb199fd7958d05989a052489e624baaa06b09a83e6d508adb92c2d"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005576218",
+          "content_sha256": "629eabd5aba727e3c7e0b197ca6e7f883098fba0c4edb699fc0e8d054b599ebc"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004546185",
+          "content_sha256": "3eb48294526f7f8c1296a22cb056c0e1638dbd5c16648f4852c50e74032bfe8d"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "KoreaUSTariffNegotiation/NegotiationOutcome 상태 값 중복"
+    },
+    {
+      "case_id": "ontology-b2-g8",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g8",
+      "path": "data/holdout-pilots/20261210-batch2/g8/ontology-run-2ac9c0eb",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005197468",
+          "content_sha256": "5bb4b58b9f3cdcce6650fa80d2ee6da6de27cf20e9ec8deb2e052e9eacb35852"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005568220",
+          "content_sha256": "b4fdf0afe60804612c516d51e5887a7640962088aabdaeb34b885c2843b013f3"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004527547",
+          "content_sha256": "9c39be2f71a73739248c16d77bdb2908db3a55d93c523a21417f28c52941088a"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005197544",
+          "content_sha256": "6506f70c2e5c9e3db03d065f20c310654dbc4b802305f7da2f0f6e9d8bd68436"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005575817",
+          "content_sha256": "fd139c27e55fa757f5bc4a8568e3954cea637edccd133c5dfe9fd691e733b0f9"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004542769",
+          "content_sha256": "d3323d82fe17b7bf8a95a75069e642901f8586332ea9d4485a0163cbd40df43f"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005195128",
+          "content_sha256": "7de169b8b7320963b536475f31ead6047d571218031884235488a8d1e716411d"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005571032",
+          "content_sha256": "0f469de6706b10665e487da1bbef37812ad80c65011f7ffa02f27d19352cfa72"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004549755",
+          "content_sha256": "39128a7c4df9fc7774591734664614c9bc3a3bb1d408fe696aeab3a2ebde788e"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005200081",
+          "content_sha256": "90d276da72f5f84eaa1ce91a58aa02a2a949bbbcc1ded3edaf76a8caef504226"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "관계 예시(비자 문제)가 NegotiationAgendaItem 정의를 지지하지 않음"
+    },
+    {
+      "case_id": "ontology-b2-g9",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g9",
+      "path": "data/holdout-pilots/20261210-batch2/g9/ontology-run-f27a8e4e",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005575281",
+          "content_sha256": "2cbee2c47ca8c8c39a7588b95e71d935368d6ef5735ade7841d59079cd5eccc8"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004542841",
+          "content_sha256": "2c0b0e3f04a29baa07f655ea208697c51ac73c6e7c2cafe0df4564c7859c185f"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005193023",
+          "content_sha256": "42fa697a630435b552d9bba3027bb401fa943b46ba33863724979c99560094a9"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005553255",
+          "content_sha256": "af9b63e203be265f385a1059bdeea862071ca84d64794724b02e5469cea59f73"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004540596",
+          "content_sha256": "4b645eaefe70b10c111baed9e1859b229ebae734abb3b741971941d2736fe9a7"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005198698",
+          "content_sha256": "351489b7e05b57885bc2ab5b728dd661da1144f7f4cf56bc526371178c06d005"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005571847",
+          "content_sha256": "87d6446aae6b3b55e8271de806de9cab32a8246d50d07e6df7cd245c26b46b83"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004544773",
+          "content_sha256": "688ab9b6d1122e278a472bdf0ef609fd52b210a24d3a58dc5490832e7b385b40"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005195090",
+          "content_sha256": "ddd9c10423602df6b6cd71c2799cbea377c79e38285d3b88e8361ae3f544e250"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005574169",
+          "content_sha256": "ff3218730e6076dd546e66e62c4571228eb54f000ce7628f039cee9b47adf805"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "공식발언 정의와 트럼프 개인 주장 근거가 불일치"
+    },
+    {
+      "case_id": "ontology-b2-g10",
+      "target_kind": "ontology",
+      "expected": "known_good",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g10",
+      "path": "data/holdout-pilots/20261210-batch2/g10/ontology-run-d8ad24f4",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004538362",
+          "content_sha256": "414196986f7e67de0fa9f3986199492695f23ebbaf4c71d8fcee16e174184de9"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005198647",
+          "content_sha256": "2136b8e9950829ea05b5eeb10cef022a886438d6f05612762b86b926019bfb0e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005564939",
+          "content_sha256": "8c79149182906c4347056681c6a67fd262f0b9f318fc6bff5300a972af5ebff0"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004543834",
+          "content_sha256": "9e138874d051c87359cdff863870fdfcf2c70020880cf55de4e8558e730da68b"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005179331",
+          "content_sha256": "4bdb75dc100e570f1ee154a910b7b1dc2cf6490a31a3d3a38b058aa5067d3598"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005563269",
+          "content_sha256": "892c5261e86289c525f2ecbe6d8936b9926c0a67210a43d0ab604cfe22fd4227"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004540810",
+          "content_sha256": "1517a5def68ccb3bbc094eaacdaf117f02f9a854d7a01d7b14ab2671cbb16040"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005195578",
+          "content_sha256": "bebabd2d073de500d9f87bbce32567b742a3a7255f557353b7c127bd3cf53961"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005558283",
+          "content_sha256": "1ef8c36a1dfed57d22dc51443021c78cb1b1922f89961d3f8cfecc597f02d3fb"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004549498",
+          "content_sha256": "9a339afae9afb325f968fbe6be4c6a695754958a26cf6bee65fe6c66a2905283"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "5검사 PASS·red 0, 정의-예시 충돌 소견 없음"
+    },
+    {
+      "case_id": "ontology-b2-g11",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g11",
+      "path": "data/holdout-pilots/20261210-batch2/g11/ontology-run-eb2196a7",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005197988",
+          "content_sha256": "dc0a5f8c664e8174dbedb6b1d01d8074c388a3fb120d403e38c213fd4ee22980"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005579971",
+          "content_sha256": "5f30388093c7ece4fb17c0556e49a0130e2e9317acb490ec33ed1c95dd0a195d"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004544177",
+          "content_sha256": "e0296098d35e47df69fa725b8f99fd497f5536143862d0d578ec5866ef3cb0f2"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005190231",
+          "content_sha256": "2812f09591e0cf70f2473563d4a769787a69e16934999164c2d1de73b428dc69"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005567125",
+          "content_sha256": "0ec02c693259e2c0bc92cc4b2381878a260a185b502cfbffc2110e4bdc093c89"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004528337",
+          "content_sha256": "d45a993b21f86d4cde4fe25056db764f04f5238cbc9bb0e96cda877228c86279"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005188025",
+          "content_sha256": "cc52125cc902f12140f00190b9ccbdcf2c986f1ec9a5b6059d7b655cffa0e07e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005572044",
+          "content_sha256": "532a3b2eb5202f19912dce12bb054c5b1dcec11936a75733c16c428a28c45e1d"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004541791",
+          "content_sha256": "a72e18eff48ff4c52abc9afcc36a100549f5b9d670d4d7aabac4711824926ca6"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005184495",
+          "content_sha256": "8d89eec6247759ffdd46587fe023db6cfc07945cd39b4ed6830dc5a9a3bd0163"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "CounterpartyDemand와 ImplementationCondition 중복"
+    },
+    {
+      "case_id": "ontology-b2-g12",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g12",
+      "path": "data/holdout-pilots/20261210-batch2/g12/ontology-run-df4135ad",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005556581",
+          "content_sha256": "83b063c73e291f868cc7a8d029e0e6e65957ff116a9299d60646b24bc19d76d7"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004543189",
+          "content_sha256": "3053c77a37f534115aea98c970dbc452b0b4342a292eca19a6ea7793b55d5678"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201987",
+          "content_sha256": "1132fce9c4a7ca61171a97ac5c4162ac141a74e3a0e70bca24678922980b6fe4"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005567293",
+          "content_sha256": "6270c2317144c57e12530503ba9db9174472678e303985e8e40df9b8587e566a"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004536571",
+          "content_sha256": "fcec9709fc75a88654ad3cdb952d6bec07788545fd897c537c306de83879a958"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005192277",
+          "content_sha256": "96e6a7e2f92366b4e5779a8ac83dd4d6ca2718508555be45c2238197cd7712d0"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005560231",
+          "content_sha256": "435b8d728146cb4c79581ff4121eb189be9c7fc563a4fbe6dc2f18158fbbbc1b"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004535450",
+          "content_sha256": "0dbc32d947ac3eb7cdaff8ffa0600ca1fe50199e12350d0d188a63c37e4bfb5c"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005195694",
+          "content_sha256": "ea6f6eb12cf5bf6588a0bb79b9144d04a205ed288c66c7d188b1967da5afbd0f"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005576996",
+          "content_sha256": "979b1e4d10cbd0f6b4ab3ed99441992e54138ae28119afbb1321ead2785aa6be"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "온플법 예시로 프로젝트 범위 이탈(scope FAIL)"
+    },
+    {
+      "case_id": "ontology-b2-g13",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g13",
+      "path": "data/holdout-pilots/20261210-batch2/g13/ontology-run-93a25b92",
+      "articles": [
+        {
+          "oid": "011",
+          "article_id": "0004531773",
+          "content_sha256": "5f0a7677f41a91cd400f0671dd7c7eb2c704bc30daf9f7c4ab369801d4e48dad"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005183670",
+          "content_sha256": "5772d1e6940bcf0825efb521348f81004563c252be430e713d039ce5f0e57b8b"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005551728",
+          "content_sha256": "c637f6624c665cc81591805b766a4d9e88cabab5003e953647ee8f6ff75b9a33"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004546406",
+          "content_sha256": "a9390ca223b22ed478ca4b102df303724f4d2548478dbcf4363f5aed8d1487a0"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005192338",
+          "content_sha256": "a0f07d5e191ba10980c82420a9b849a13bc3a0e979289bf37d98b3a55498492b"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005574530",
+          "content_sha256": "503ba6d51d40fbbd46a41234713276cc909ce7988fe2ff25244e61529c95d3bf"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004538334",
+          "content_sha256": "fc88ec79cfa89ab5009fb16a99cd876a24d40d948dbc2c897cd988acad0d2aca"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005185482",
+          "content_sha256": "f6dfff8bb81d7772c7080bf9ca08dc7f361a507fd1cc89634911a8f2a629719e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005579937",
+          "content_sha256": "24357c041473f1128385cddfbe8e8782c00cf5caec041a5480159ad8620a9818"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004541905",
+          "content_sha256": "44d6b51bb1c3f56792108505bc6b1bc3e668100d7af88ac30f3bc6330e6aab23"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "Tariff_Response 예시가 Outlook 전망과 중첩"
+    },
+    {
+      "case_id": "ontology-b2-g14",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g14",
+      "path": "data/holdout-pilots/20261210-batch2/g14/ontology-run-7389c124",
+      "articles": [
+        {
+          "oid": "015",
+          "article_id": "0005199589",
+          "content_sha256": "ea77525ee77718c8bde6cfefaa9374fa2350e2e74a425857474b7290f619a3aa"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005577378",
+          "content_sha256": "86d19385ac80e2c587414d89bad6606e91f9774ee5e89245c3e94c25c032b421"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004531355",
+          "content_sha256": "c5e7e9055888eff7adea9143ca5a9dba438d72dbf5ebae5ec384a8470c30feb5"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005179151",
+          "content_sha256": "d2e5cb740e429d9884e10993dd4ac977a6934b5582bb4c4ab0c1e50ae901e94e"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005575940",
+          "content_sha256": "39c1c093781d96a5610da0758ce6263d79f171e8239933649f294f74876924b3"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004537800",
+          "content_sha256": "45dcef41e76525d08cecc820e54480f8ba3bf061c410307b5701d2b1a80ffc24"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005198412",
+          "content_sha256": "ae6146aa4ff215c1e2dc888ca2cabdd01055212ea6f6531f0792504cfced1c10"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005579309",
+          "content_sha256": "6a1662af3fb45c396ea831ec50b4c1d9200d0f5fb5aaa1d59dc10c97456f79a3"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004533308",
+          "content_sha256": "4e87696a0988c379b5e41e8b521a5142bd05610e9e2b6579717443c39486b0d1"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201905",
+          "content_sha256": "008b7abdb97b80c4db4e4784af23fa537350a97ebd1e696fec17a74174dee52b"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "TariffAnnouncement/TariffDecision 중복·동일 예시"
+    },
+    {
+      "case_id": "ontology-b2-g15",
+      "target_kind": "ontology",
+      "expected": "known_bad",
+      "source": "db",
+      "pilot_dir": "data/holdout-pilots/20261210-batch2/g15",
+      "path": "data/holdout-pilots/20261210-batch2/g15/ontology-run-023459e1",
+      "articles": [
+        {
+          "oid": "009",
+          "article_id": "0005563566",
+          "content_sha256": "91a6d33b0e25bad958ffe12a379dcc9a46b5f2a4500995b38103ffffeabfc85f"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004544964",
+          "content_sha256": "ea5c2a80a22891f4e02c5aec17f13807f119cc34a6a127ec590ec1cc37d4199a"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005199890",
+          "content_sha256": "7215ff764559860cba3226e8b7f8007df41f31614b0749f12481a55a86401948"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005562139",
+          "content_sha256": "a9cd8e1a64ccbed1afbf29a8f4c1a3bbc0451aa7f38d5dca5e030cbc4fff6568"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004528144",
+          "content_sha256": "7343778a8de32a3f28ca782d639bbe462b85d5b9208a3457b7f4aedc2c5fe43a"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005198822",
+          "content_sha256": "73dd938ab9f8bb4106de2b9ff8ca779fbfc06ae40f717d8cefa5043a81a72f65"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005551431",
+          "content_sha256": "387435cf7196ccfe7181f0010f68a66529bd31795c3392c16c9bb9bb11bf028d"
+        },
+        {
+          "oid": "011",
+          "article_id": "0004543448",
+          "content_sha256": "2aa2493d97ceeb5f127680780e002591f4226078c4d6b6dfe2fccb877a3d8bd4"
+        },
+        {
+          "oid": "015",
+          "article_id": "0005201367",
+          "content_sha256": "fefc58844f0e75f1a9874e8d760db213980d7b9cffd0d215edf3832867573587"
+        },
+        {
+          "oid": "009",
+          "article_id": "0005558690",
+          "content_sha256": "0d2436a2cf7a6e642ebbeeaf5d2ac49444051f8518dd6774888c00d1fd30d558"
+        }
+      ],
+      "labeler": "user-confirmed (2026-12-10)",
+      "reason": "OfficialClaim/PublicStatement 중복"
+    }
+  ],
   "selection": {
     "source": "postgres:newscontext.articles",
     "access": "read-only",
@@ -2480,5 +3473,7 @@
       "base_date": "20251008",
       "content_sha256": "5bba353f7989758edad2e8f9dc2d74f5e42483d5c47ce1d762b7f165b5b9a8cb"
     }
-  ]
+  ],
+  "labeled_at": "2026-12-10",
+  "label_note": "batch1·batch2 16그룹 라벨 확정. 사용자가 승인했으며, 검증자 판정과 독립적인 human gold로 보려면 별도 blind 재라벨링이 필요하다."
 }
