@@ -1,6 +1,7 @@
 """CLI 적대 검증 게이트: 블라인드 대상·근거, 섀도 게이트 확인, 기록 저장 연결."""
 import copy
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,6 +17,24 @@ from .verification_runtime import (
 )
 
 RUBRIC_VERSION = "adr-015-v1"
+
+# ontology_pilot.article_excerpts가 만드는 12자리 excerpt ID. 검증 실패 근거에서 추출한다.
+_EXCERPT_ID = re.compile(r"\b[a-f0-9]{12}\b")
+
+
+def failed_example_ids(record: VerificationRecord) -> set[str]:
+    """검증 실패·소견에서 언급된 excerpt ID를 모은다.
+
+    입력: record 검증 기록. 출력: non-PASS 검사 evidence/reason과 findings에 나온 12자리 ID 집합.
+    모델이 ID를 언급하지 않으면 빈 집합이며, 의미 추측으로 예시를 지우지 않는다."""
+    found: set[str] = set()
+    for role in record.roles:
+        for check in role.checks:
+            if check.verdict != "PASS":
+                found.update(_EXCERPT_ID.findall(f"{check.evidence} {check.reason}"))
+        for finding in role.findings:
+            found.update(_EXCERPT_ID.findall(finding))
+    return found
 
 
 def blind_ontology_target(proposal: dict) -> dict:

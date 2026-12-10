@@ -153,7 +153,8 @@ def build_record(target_kind: TargetKind, target: dict, roles: Sequence[RoleRepo
 
 
 def summarize_shadow(rubric_version: str, results: Sequence[ShadowCaseResult], *,
-                     max_false_fail: int = 0) -> ShadowMeasurement:
+                     max_false_fail: int = 0, aborted: bool = False,
+                     aborted_case: str = "") -> ShadowMeasurement:
     """섀도 측정 결과를 집계하고 활성 허용 여부를 낸다.
 
     입력: rubric_version 규칙 버전, results 사례 결과, max_false_fail 정상 사례 오탐 허용 수.
@@ -180,6 +181,8 @@ def summarize_shadow(rubric_version: str, results: Sequence[ShadowCaseResult], *
         reasons.append("known_good 표본 없음")
     if false_fail > max_false_fail:
         reasons.append(f"정상 사례 오탐 {false_fail}건 > {max_false_fail}")
+    if aborted:
+        reasons.append(f"검증자 오류로 조기 중단: {aborted_case or 'unknown'}")
     activation_allowed = not reasons
     reason = "측정 통과" if activation_allowed else "; ".join(reasons)
     return ShadowMeasurement(
@@ -191,5 +194,7 @@ def summarize_shadow(rubric_version: str, results: Sequence[ShadowCaseResult], *
         known_good_passed=known_good_passed,
         false_fail=false_fail,
         activation_allowed=activation_allowed,
+        aborted=aborted,
+        aborted_case=aborted_case,
         reason=reason,
     )

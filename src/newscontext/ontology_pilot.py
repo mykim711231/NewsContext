@@ -1,4 +1,5 @@
 """온톨로지 제안·검사·수정·검토 카드 시제품. DB 쓰기·승인·KG 구축은 하지 않는다."""
+import copy
 import json
 from pathlib import Path
 from typing import Callable, Literal, TypedDict
@@ -122,6 +123,32 @@ def validate_proposal(proposal: OntologyProposal, articles: dict[str, dict]) -> 
             if example.excerpt_id not in excerpt_ids:
                 errors.append(f"unknown excerpt: {definition.name}/{example.excerpt_id}")
     return sorted(set(errors))
+
+
+def prune_examples(proposal: dict, remove: set[str]) -> tuple[dict, list[str]]:
+    """검증 실패로 지목된 excerpt 예시를 제거하고 예시가 빈 정의는 버린다.
+
+    입력: proposal 후보 사전, remove 제거할 excerpt_id 집합.
+    출력: (정규화한 사본, 실제 제거한 excerpt_id 정렬 목록).
+    excerpt_id 일치만 결정적으로 처리하며 의미 판정·새 예시 생성은 하지 않는다."""
+    if not isinstance(proposal, dict):
+        return {}, []
+    result = copy.deepcopy(proposal)
+    removed: list[str] = []
+    for key in ("types", "relations"):
+        kept = []
+        for definition in result.get(key, []) or []:
+            remaining = []
+            for example in definition.get("examples", []) or []:
+                if example.get("excerpt_id") in remove:
+                    removed.append(example["excerpt_id"])
+                else:
+                    remaining.append(example)
+            if remaining:
+                definition["examples"] = remaining
+                kept.append(definition)
+        result[key] = kept
+    return result, sorted(set(removed))
 
 
 class PilotState(TypedDict):

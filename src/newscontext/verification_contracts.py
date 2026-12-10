@@ -154,4 +154,6 @@ class ShadowMeasurement(Contract):
     known_good_passed: int = Field(ge=0)
     false_fail: int = Field(ge=0)
     activation_allowed: bool
+    aborted: bool = False
+    aborted_case: str = Field(default="", max_length=64)
     reason: str = Field(default="", max_length=4000)

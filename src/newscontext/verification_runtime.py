@@ -91,13 +91,20 @@ def run_shadow_measurement(cases: Sequence[ShadowCase], verifier: CaseVerifier, 
     입력: cases 고정 평가 사례, verifier 사례→검증 기록, rubric_version, max_false_fail 허용 오탐 수.
     출력: ShadowMeasurement. 검증자 호출 실패가 있는 사례는 valid로 세지 않으며, 실제 공개·KG 쓰기는 하지 않는다."""
     results = []
+    aborted, aborted_case = False, ""
     for case in cases:
         record = verifier(case)
+        errors = verifier_error_count(record)
         results.append(ShadowCaseResult(case_id=case.case_id, expected=case.expected,
                                         final_decision=record.final_decision,
                                         activation_allowed=record.activation_allowed,
-                                        verifier_errors=verifier_error_count(record)))
-    return summarize_shadow(rubric_version, tuple(results), max_false_fail=max_false_fail)
+                                        verifier_errors=errors))
+        # 검증자 호출 실패가 나오면 남은 사례 호출을 중단해 비용·시간을 낭비하지 않는다.
+        if errors:
+            aborted, aborted_case = True, case.case_id
+            break
+    return summarize_shadow(rubric_version, tuple(results), max_false_fail=max_false_fail,
+                            aborted=aborted, aborted_case=aborted_case)
 
 
 def ontology_target(result: dict) -> dict:

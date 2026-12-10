@@ -6,6 +6,8 @@ import pytest
 from newscontext.adversarial_verification import (
     build_record, summarize_shadow, verification_request,
 )
+from newscontext.ontology_pilot import prune_examples
+from newscontext.verification_gate import failed_example_ids
 from newscontext.verification_contracts import RoleReport, ShadowCase, ShadowCaseResult
 from newscontext.verification_runtime import (
     load_verification_record, ontology_target, report_target, run_shadow_measurement,
@@ -223,3 +225,61 @@ def test_verifier_error_count_only_counts_failure_reasons():
                           rubric_version="v1", created_at="t")
     assert verifier_error_count(failed) == 1
     assert verifier_error_count(judged) == 0
+
+
+def test_shadow_measurement_aborts_on_verifier_error():
+    failure = RoleReport.model_validate({
+        "role": "scope_auditor", "model_id": "m", "prompt_hash": PROMPT_HASH,
+        "checks": [{"check_id": "scope", "verdict": "UNKNOWN", "reason": "verifier error: X"}]})
+    record = build_record("ontology", {"a": 1}, (failure,), mode="shadow",
+                          run_id="r", rubric_version="v1", created_at="t")
+    calls = []
+
+    def verifier(case):
+        calls.append(case.case_id)
+        return record
+
+    cases = (ShadowCase(case_id="bad1", target_kind="ontology", target={}, expected="known_bad"),
+             ShadowCase(case_id="bad2", target_kind="ontology", target={}, expected="known_bad"))
+    measurement = run_shadow_measurement(cases, verifier, rubric_version="v1")
+    assert calls == ["bad1"]
+    assert measurement.aborted is True
+    assert measurement.aborted_case == "bad1"
+    assert measurement.activation_allowed is False
+
+
+def test_prune_examples_removes_examples_and_empty_definitions():
+    proposal = {
+        "types": [
+            {"name": "A", "examples": [{"excerpt_id": "aaaaaaaaaaaa"},
+                                        {"excerpt_id": "bbbbbbbbbbbb"}]},
+            {"name": "B", "examples": [{"excerpt_id": "aaaaaaaaaaaa"}]},
+        ],
+        "relations": [{"name": "r", "examples": [{"excerpt_id": "bbbbbbbbbbbb"}]}],
+    }
+    pruned, removed = prune_examples(proposal, {"aaaaaaaaaaaa"})
+    assert removed == ["aaaaaaaaaaaa"]
+    assert [item["name"] for item in pruned["types"]] == ["A"]
+    assert [ex["excerpt_id"] for ex in pruned["types"][0]["examples"]] == ["bbbbbbbbbbbb"]
+    assert pruned["relations"][0]["name"] == "r"
+    assert proposal["types"][0]["examples"][0]["excerpt_id"] == "aaaaaaaaaaaa"
+
+
+def test_failed_example_ids_only_reads_non_pass_evidence():
+    record = build_record("ontology", {"a": 1}, (
+        RoleReport.model_validate({
+            "role": "scope_auditor", "model_id": "m", "prompt_hash": PROMPT_HASH,
+            "checks": [{"check_id": "scope", "verdict": "FAIL",
+                        "reason": "out of scope aaaaaaaaaaaa"}]}),
+        RoleReport.model_validate({
+            "role": "red_team", "model_id": "m", "prompt_hash": PROMPT_HASH,
+            "findings": ["weak bbbbbbbbbbbb"]}),
+        RoleReport.model_validate({
+            "role": "semantic_auditor", "model_id": "m", "prompt_hash": PROMPT_HASH,
+            "checks": [{"check_id": "semantic_support", "verdict": "PASS",
+                        "reason": "ok cccccccccccc"}]}),
+    ), mode="shadow", run_id="r", rubric_version="v1", created_at="t")
+    ids = failed_example_ids(record)
+    assert "aaaaaaaaaaaa" in ids
+    assert "bbbbbbbbbbbb" in ids
+    assert "cccccccccccc" not in ids

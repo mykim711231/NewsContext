@@ -14,10 +14,12 @@ from langsmith import tracing_context
 from .checkpointing import checkpoint_exists, open_checkpointer
 from .contracts import sha256
 from .llm import invoke_model, make_chat_model, settings_from, supports_structured_output
-from .ontology_pilot import OntologyProposal, article_excerpts, load_inputs, render_cards, run_loop
+from .ontology_pilot import (
+    OntologyProposal, article_excerpts, load_inputs, prune_examples, render_cards, run_loop,
+)
 from .prompts import ONTOLOGY_SYSTEM as SYSTEM, ONTOLOGY_USER_RULES, json_block, render_user_prompt
 from .review_runtime import build_decision, file_hashes, load_run_record, verify_resume, write_review_result
-from .verification_gate import live_status, verification_feedback, verify_result
+from .verification_gate import failed_example_ids, live_status, verification_feedback, verify_result
 
 
 # 이 실험(관세 온톨로지) 전용 입력. 다른 도메인은 이 상수를 교체한다.
@@ -305,6 +307,13 @@ def main():
                     break
                 initial_state = {key: result.get(key) for key in
                                  ("attempt", "proposal", "errors", "history", "status", "review")}
+                # 검증 실패가 지목한 excerpt 예시를 다음 제안 전에 정규화로 제거한다.
+                remove_examples = failed_example_ids(record)
+                if remove_examples and isinstance(initial_state.get("proposal"), dict):
+                    pruned, removed = prune_examples(initial_state["proposal"], remove_examples)
+                    if removed:
+                        initial_state["proposal"] = pruned
+                        metadata.setdefault("feedback_pruned_examples", []).extend(removed)
                 initial_state.update(errors=feedback, status="starting")
                 try:
                     candidate = run_loop(caller, articles, args.max_attempts,
