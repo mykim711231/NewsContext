@@ -21,8 +21,8 @@
 |---|---|---|
 | `00.메타/` | 문서 체계·하네스·폴더 구조 | 2 |
 | `01.설계/` | 시스템·파이프라인 설계 | 6 |
-| `02.기획_계획/` | 기획서·검증계획·참조 구현 계획·보고서 실험 | 8 |
-| `03.연구_분석/` | 연구 방법론·기술 스택·활용 가능성·서비스 설계 | 5 |
+| `02.기획_계획/` | 기획서·검증계획·참조 구현 계획·보고서 실험 | 10 |
+| `03.연구_분석/` | 연구 방법론·기술 스택·활용 가능성·서비스 설계 | 6 |
 | `04.결정_감사/` | 결정 기록(ADR)·소스 감사 | 2 |
 | `05.가이드/` | 작성·운영 가이드, 코드 규칙 | 5 |
 | `06.다이어그램/` | 시퀀스 다이어그램 | 1 |
@@ -55,6 +55,8 @@
 | 03 | [03-reference-implementation-plan[계획]](02.기획_계획/03-reference-implementation-plan[계획].md) | 논문·GitHub 참조 구현·실험·학습 계획 |
 | 04~06·기타 | [Claude](02.기획_계획/04-claude-market-report[실험].md) · [ChatGPT](02.기획_계획/05-chatgpt-market-report[실험].md) · [Google](02.기획_계획/06-google-market-report[실험].md) · [Perplexity](02.기획_계획/perplexity.md) | 다른 AI의 시장 변화 보고서 예시 |
 | 07 | [07-question-report-mvp[임시기획]](02.기획_계획/07-question-report-mvp[임시기획].md) | 관심 주제 보고서 첫 버전의 화면·공개 범위·구현 순서 |
+| 08 | [08-expectation-observation-screen[화면기획]](02.기획_계획/08-expectation-observation-screen[화면기획].md) | 개인 추적의 예상·관측 카드·자료 상태·변화 이력 |
+| 09 | [09-shared-draft-transparency[임시기획]](02.기획_계획/09-shared-draft-transparency[임시기획].md) | 공유 초안의 표시·공유 안전장치·평가 재정의 |
 
 ### 03.연구_분석
 | 번호 | 문서 | 요약 |
@@ -64,6 +66,7 @@
 | 03 | [03-project-use-cases[분석]](03.연구_분석/03-project-use-cases[분석].md) | 대화 주제별 정리·주간 보고서·다른 활용 방향과 비교 실험 |
 | 04 | [04-question-report-service[분석]](03.연구_분석/04-question-report-service[분석].md) | 내 질문·보고서 생성과 저장·날짜별 추적·기간별 열람 |
 | 05 | [05-question-tracking-and-judgment-history[분석]](03.연구_분석/05-question-tracking-and-judgment-history[분석].md) | 질문별 추적·품목표에 따른 판단 변경·보고서 이력 |
+| 06 | [06-single-article-ontology-topic-density[연구]](03.연구_분석/06-single-article-ontology-topic-density[연구].md) | 기사 단위 온톨로지·주제 signature·밀집도·유의성 연구 초안 |
 
 ### 04.결정_감사
 | 번호 | 문서 | 요약 |
