@@ -283,3 +283,9 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - `uv run --no-sync newscontext-pilot schemas`: 과거 newscontext.cli 진입점 오류 후 `uv sync --locked --offline --inexact --reinstall-package newscontext`로 로컬 설치 갱신, 재실행 통과. 소스·lock 변경 없음.
 - 학습 재개: docs/ontology/learning_status.md → 대화 17의 발표/계획된 건설 구분. 대화 18은 종료 기록이다.
 - 제외·보존: com/llm.py 변경, labeling/objective 모듈·테스트·holdout-objective 설정.
+
+## 2026-12-18 학습 지침 정본 병합
+
+- AGENTS.md에 온톨로지 학습 원문 누적·체크포인트 갱신·재개 규칙을 병합했다. 기존 규칙은 보존하고 동적 체크포인트를 기준으로 삼았다.
+- 부록은 위치 안내로 전환하고 INSTALL.md·학습 목차를 갱신했다. 대화 20 기록, 실제 학습 재개는 대화 17이다.
+- 문서 작업으로 링크·추가 보존·형식 검사를 수행했다. 기존 소스 변경은 제외한다.

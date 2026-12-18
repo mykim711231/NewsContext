@@ -4,6 +4,8 @@
 
 ## 학습 재개
 
+[AGENTS.md](../../AGENTS.md)에 학습 원문 자동 기록 지침이 병합돼 있다. 다른 PC에서는 [이전 안내](../../INSTALL.md)에 따라 저장소를 받고 AGENTS.md·체크포인트·해당 원문을 읽는다. 별도 부록 재병합은 필요하지 않다.
+
 **[learning_status.md](learning_status.md)** → 현재는 STEP 03 개념화 도입 질문에 대한 답변을 기다리는 상태.
 
 ## 학습 원문 목차
@@ -12,7 +14,7 @@
 |---|---|---|
 | 01 | [01.Ontology_vs_Data_Model.md](01.Ontology_vs_Data_Model.md) | 대화 01–04, STEP 01~01-4: RDB, 추이성, 의미, 선언적 정의, 고객 VIP 사례 |
 | 02 | [02.World_Assumption.md](02.World_Assumption.md) | 대화 05–08, STEP 01-5~01-8: 개방·폐쇄 세계, 사실·근거·인과·가설, 두 가지 사용자 가설 |
-| 03 | [03.Philosophical_Foundation.md](03.Philosophical_Foundation.md) | 대화 09–19, STEP 02~02-1: 프로젝트 기준 합의, 존재론, 관점, 개념화, 마지막 미해결 질문 |
+| 03 | [03.Philosophical_Foundation.md](03.Philosophical_Foundation.md) | 대화 09–20, STEP 02~02-1: 프로젝트 기준 합의, 존재론, 관점, 개념화, 마지막 미해결 질문 |
 
 후속 학습은 파일이 실제로 작성될 때 목차에 추가한다. 빈 학습 원문 파일이나 잘못된 링크는 만들지 않는다.
 
