@@ -275,3 +275,11 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - 주요 용어 표는 유지하며 이후 학습은 온톨로지에 한정한다. 지식그래프·구현 기술 확장은 보류한다.
 - 연구 문서 06에 3차 검토와 실제 기사 3건 수작업 비교·검증 한계를 기록했다. 성능 우위를 입증한 실험은 아니다.
 - 문서 변경만 커밋 대상으로 선정했다. 기존 검증 코드·설정·테스트 변경은 제외했다.
+
+## 2026-12-18 종료 검증
+
+- `uv run --no-sync ruff check .`: 통과.
+- `uv run --no-sync pytest -q --basetemp=.pytest_tmp_close_20261218`: 195 passed (41.63s). 기존 미커밋 코드도 포함한 작업 트리 검사이며 해당 코드는 커밋에서 제외한다.
+- `uv run --no-sync newscontext-pilot schemas`: 과거 newscontext.cli 진입점 오류 후 `uv sync --locked --offline --inexact --reinstall-package newscontext`로 로컬 설치 갱신, 재실행 통과. 소스·lock 변경 없음.
+- 학습 재개: docs/ontology/learning_status.md → 대화 17의 발표/계획된 건설 구분. 대화 18은 종료 기록이다.
+- 제외·보존: com/llm.py 변경, labeling/objective 모듈·테스트·holdout-objective 설정.
