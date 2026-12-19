@@ -4,17 +4,25 @@
 
 ## 학습 재개
 
-[AGENTS.md](../../AGENTS.md)에 학습 원문 자동 기록 지침이 병합돼 있다. 다른 PC에서는 [이전 안내](../../INSTALL.md)에 따라 저장소를 받고 AGENTS.md·체크포인트·해당 원문을 읽는다. 별도 부록 재병합은 필요하지 않다.
+다른 PC에서는 [이전 안내](../../INSTALL.md)에 따라 저장소를 받는다. [AGENTS.md](../../AGENTS.md) → [학습 지도·자동 기록 지침](../05.가이드/08-ontology-learning.md) → [체크포인트](learning_status.md) → 해당 원문 순으로 읽는다. 별도 부록 재병합은 필요하지 않다.
 
-**[learning_status.md](learning_status.md)** → 현재는 STEP 03 개념화 도입 질문에 대한 답변을 기다리는 상태.
+**[현재 로드맵과 진도](learning_status.md#4-진행-로드맵)** 기준으로 STEP 07 의미론의 기초 학습을 마치고 **STEP 08-1 공리**를 학습 중이다.
+
+[01번 문서의 전체 로드맵](01.Ontology_vs_Data_Model.md#2-전체-학습-로드맵)과 [대화 09의 개정안](03.Philosophical_Foundation.md#2-온톨로지-기본-학습-로드맵-재정의)은 같은 12단계 계획을 사용한다. 파일 번호는 기록 순서, STEP은 학습 순서다.
 
 ## 학습 원문 목차
 
 | 순서 | 파일 | 기록 범위 |
 |---|---|---|
 | 01 | [01.Ontology_vs_Data_Model.md](01.Ontology_vs_Data_Model.md) | 대화 01–04, STEP 01~01-4: RDB, 추이성, 의미, 선언적 정의, 고객 VIP 사례 |
-| 02 | [02.World_Assumption.md](02.World_Assumption.md) | 대화 05–08, STEP 01-5~01-8: 개방·폐쇄 세계, 사실·근거·인과·가설, 두 가지 사용자 가설 |
-| 03 | [03.Philosophical_Foundation.md](03.Philosophical_Foundation.md) | 대화 09–20, STEP 02~02-1: 프로젝트 기준 합의, 존재론, 관점, 개념화, 마지막 미해결 질문 |
+| 02 | [02.World_Assumption.md](02.World_Assumption.md) | 대화 05–08, STEP 10 세계 가정 선행 학습(당시 STEP 01-5~01-8), 개방·폐쇄 세계와 사용자 가설 |
+| 03 | [03.Philosophical_Foundation.md](03.Philosophical_Foundation.md) | 대화 09–21, STEP 02~03 도입: 프로젝트 기준 합의, 존재론, 관점, 개념화, 발표와 공장 건설의 구분 질문 |
+| 04 | [04.Conceptualization.md](04.Conceptualization.md) | 대화 22–28, STEP 03 개념화, 계획·발표·건설의 정의와 관계, 동일성, 학습 깊이와 종료 기준 |
+| 05 | [05.Class_and_Instance.md](05.Class_and_Instance.md) | 대화 29–31, STEP 04 클래스와 인스턴스, 유형 소속과 하위 유형의 구분 |
+| 06 | [06.Property.md](06.Property.md) | 대화 32–37, STEP 05 속성과 값의 구분, 직원 수와 신규 채용 인원, 기준 시점과 집계 대상의 역할 |
+| 07 | [07.Relationship.md](07.Relationship.md) | 대화 38–45, STEP 06 공급 관계의 방향과 역할, 역관계와 대칭성, 요약과 추론, 미확인 기록 및 검토 범위 기준 |
+| 08 | [08.Semantics.md](08.Semantics.md) | 대화 46–50, STEP 07 의미론, 공급사의 진리 조건과 용어의 구분 |
+| 09 | [09.Axiom_and_Constraint.md](09.Axiom_and_Constraint.md) | 대화 51–52, STEP 08 공리와 제약조건, 공리의 채택과 검증, 구매팀의 분류 기준과 공리의 방향 |
 
 후속 학습은 파일이 실제로 작성될 때 목차에 추가한다. 빈 학습 원문 파일이나 잘못된 링크는 만들지 않는다.
 
