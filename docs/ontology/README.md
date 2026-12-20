@@ -6,7 +6,7 @@
 
 다른 PC에서는 [이전 안내](../../INSTALL.md)에 따라 저장소를 받는다. [AGENTS.md](../../AGENTS.md) → [학습 지도·자동 기록 지침](../05.가이드/08-ontology-learning.md) → [체크포인트](learning_status.md) → 해당 원문 순으로 읽는다. 별도 부록 재병합은 필요하지 않다.
 
-**[현재 로드맵과 진도](learning_status.md#4-진행-로드맵)** 기준으로 STEP 07 의미론의 기초 학습을 마치고 **STEP 08-1 공리**를 학습 중이다.
+**[현재 로드맵과 진도](learning_status.md#4-진행-로드맵)** 기준으로 STEP 08 기초 학습을 마치고 STEP 09 추론을 학습 중이다.
 
 [01번 문서의 전체 로드맵](01.Ontology_vs_Data_Model.md#2-전체-학습-로드맵)과 [대화 09의 개정안](03.Philosophical_Foundation.md#2-온톨로지-기본-학습-로드맵-재정의)은 같은 12단계 계획을 사용한다. 파일 번호는 기록 순서, STEP은 학습 순서다.
 
@@ -22,7 +22,8 @@
 | 06 | [06.Property.md](06.Property.md) | 대화 32–37, STEP 05 속성과 값의 구분, 직원 수와 신규 채용 인원, 기준 시점과 집계 대상의 역할 |
 | 07 | [07.Relationship.md](07.Relationship.md) | 대화 38–45, STEP 06 공급 관계의 방향과 역할, 역관계와 대칭성, 요약과 추론, 미확인 기록 및 검토 범위 기준 |
 | 08 | [08.Semantics.md](08.Semantics.md) | 대화 46–50, STEP 07 의미론, 공급사의 진리 조건과 용어의 구분 |
-| 09 | [09.Axiom_and_Constraint.md](09.Axiom_and_Constraint.md) | 대화 51–52, STEP 08 공리와 제약조건, 공리의 채택과 검증, 구매팀의 분류 기준과 공리의 방향 |
+| 09 | [09.Axiom_and_Constraint.md](09.Axiom_and_Constraint.md) | 대화 51–65, STEP 08 공리와 제약조건, 필요조건·충분조건과 계약 정보 검증 |
+| 10 | [10.Reasoning.md](10.Reasoning.md) | 대화 66, STEP 09 추론과 논리적 함의 |
 
 후속 학습은 파일이 실제로 작성될 때 목차에 추가한다. 빈 학습 원문 파일이나 잘못된 링크는 만들지 않는다.
 

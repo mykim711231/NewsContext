@@ -296,3 +296,9 @@ uv run --no-sync python -m newscontext.report.run data/comparisons/raw-vs-web-20
 - docs/ontology/의 12단계 계획을 통일하고 대화 21~52를 기록했다. STEP 07 의미론의 기초 학습을 마치고 STEP 08-1 공리에서 전제의 채택과 검증을 구분했다.
 - 다음 학습은 [체크포인트](docs/ontology/learning_status.md)와 [대화 52](docs/ontology/09.Axiom_and_Constraint.md)를 읽고 구매팀의 의도에 맞게 공리의 조건을 다시 쓰는 질문에서 재개한다. 사용자 답변은 아직 없으며 제약조건은 다루지 않았다.
 - 문서 검증으로 로컬 링크와 앵커, 대화 01~52의 연속성, 로드맵과 체크포인트, 비밀값 패턴 및 `git diff --check`를 확인했다. 코드 변경이 없어 코드 테스트·DB·수집·LLM 호출은 실행하지 않았다.
+
+## 2026-12-20 온톨로지 학습 종료
+
+- 대화 53~65에서 공리의 필요조건·충분조건, 제약조건의 충족·위반·미확인, 계약 시점과 검증 시점을 검토했다.
+- 대화 66에서 STEP 09-1 추론을 도입했다. 다음 세션에는 [체크포인트](docs/ontology/learning_status.md)를 따라 STEP 09-1 도입부터 다시 시작한다.
+- `uv sync --locked`, Ruff, pytest 184개, 스키마 출력 검증을 통과했다.
