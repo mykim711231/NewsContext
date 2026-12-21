@@ -24,10 +24,11 @@
 | `02.기획_계획/` | 기획서·검증계획·참조 구현 계획·보고서 실험 | 10 |
 | `03.연구_분석/` | 연구 방법론·기술 스택·활용 가능성·서비스 설계 | 6 |
 | `04.결정_감사/` | 결정 기록(ADR)·소스 감사 | 2 |
-| `05.가이드/` | 작성·운영 가이드, 코드 규칙 | 5 |
+| `05.가이드/` | 개발·검증·협업·학습 지침과 코드 규칙 | 8 |
 | `06.다이어그램/` | 시퀀스 다이어그램 | 1 |
 | `07.운영_실험/` | CI/CD·모의 실험 | 2 |
 | `handoff/` | 세션별 인수인계(이력) | - |
+| [ontology/](ontology/README.md) | 온톨로지 학습 원문과 체크포인트 | - |
 
 ## 3. 문서 목록
 
@@ -82,6 +83,9 @@
 | 03 | [03-langchain-langgraph-pitfalls[가이드]](05.가이드/03-langchain-langgraph-pitfalls[가이드].md) | LangChain·LangGraph 실무 주의점 |
 | 04 | [04-code-conventions](05.가이드/04-code-conventions.md) | 모듈 분해·docstring 코드 규칙 |
 | 05 | [05-langchain-langgraph-starter](05.가이드/05-langchain-langgraph-starter.md) | LangChain·LangGraph 시작 템플릿·의사결정표 |
+| 06 | [06-development](05.가이드/06-development.md) | 설계 참조, 구현 원칙, 데이터 보호, 검증 명령 |
+| 07 | [07-collaboration](05.가이드/07-collaboration.md) | 문서 작성, 적대적 검토, GitHub 계정, 인계·종료 |
+| 08 | [08-ontology-learning](05.가이드/08-ontology-learning.md) | 온톨로지 실무 전문가 역할, 학습 검토·재개·원문 자동 기록 |
 
 ### 06.다이어그램
 | 번호 | 문서 | 요약 |

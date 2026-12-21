@@ -215,7 +215,11 @@ NewsContext/
    │  ├─ 01-postgres-vscode-connect[가이드].md # PostgreSQL VS Code 접속
    │  ├─ 02-prompt-engineering[가이드].md    # 프롬프트 작성·수정 기준
    │  ├─ 03-langchain-langgraph-pitfalls[가이드].md # LangChain·LangGraph 실무 주의점
-   │  └─ 04-code-conventions.md             # 모듈 분해·docstring 코드 규칙
+   │  ├─ 04-code-conventions.md             # 모듈 분해·docstring 코드 규칙
+   │  ├─ 05-langchain-langgraph-starter.md # LangChain·LangGraph 시작 가이드
+   │  ├─ 06-development.md                  # 구현·데이터 보호·검증
+   │  ├─ 07-collaboration.md                # 문서·검토·GitHub·인계
+   │  └─ 08-ontology-learning.md            # 학습 지도·자동 기록
    ├─ 06.다이어그램/
    │  └─ 01-sequences[다이어그램].md          # 대단위·하위 기능별 시퀀스 다이어그램
    ├─ 07.운영_실험/

@@ -1,6 +1,6 @@
 # 코드 규칙 — 모듈 분해·docstring
 
-상태: 가이드. `AGENTS.md`에서 분리한 상세 코딩 규칙이다. AGENTS의 구현 원칙과 함께 적용한다.
+[작업 규칙](../../AGENTS.md)과 [개발 가이드](06-development.md)의 구현 원칙을 함께 적용한다.
 
 ## 1. 모듈 분해와 파일 책임
 
@@ -14,7 +14,7 @@
   7. 실행 진입점(CLI·프롬프트·env·경로 조립)
 - 의존 방향은 `contracts → search/validation → orchestration → runtime(entrypoint)`이다. 상위가 하위를 import하며, 역방향·순환·entrypoint 역참조를 만들지 않는다.
 - 규모는 신호일 뿐 절대 기준이 아니다. 대략 200줄·공개 함수 7개를 넘거나, 같은 파일의 테스트에 무거운 I/O 대역이 필요하거나, import 묶음이 이질적이면 분리한다.
-- 분해 이름은 `<도메인>_contracts|search|validation|orchestration|render.py`, 실행은 `run_<도메인>.py`로 둔다. 패키지로 나눠도 같은 경계를 유지한다.
+- 영역 패키지 안에서 책임에 따라 `contracts.py`, `search.py`, `validation.py`, `orchestration.py`, `render.py` 등으로 나눈다. 기본 실행 진입점은 각 영역의 `run.py`다. 기존 검증용 CLI는 [소스 안내](../../src/newscontext/README.md)를 따른다.
 - 이동·분리는 동작을 바꾸지 않는다. 이동 커밋과 동작 변경 커밋을 나누고, 이동 후 기존 테스트·정적 검사로 동등성을 확인한다.
 - 여러 실험이 같은 골격(계약→검증→경계→루프→진입점)을 반복하면 공통 모듈로 올리고, 실험별 차이는 파라미터·서브클래스·별도 파일로 둔다.
 - 리팩터링 보고에는 "이동한 것"과 "동작이 바뀐 것"을 구분해 적는다.
